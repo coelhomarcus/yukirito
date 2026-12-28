@@ -1,0 +1,48 @@
+# O daemon e os servidores. O passo a passo está no README. Suba este antes do painel: é ele que cria a rede dos dois.
+services:
+  daemon:
+    build:
+      context: .
+      dockerfile: daemon/Dockerfile
+    restart: unless-stopped
+    # recolhe os processos que um servidor deixar para trás
+    init: true
+    environment:
+      # a senha entre o painel e o daemon, com 32 letras ou mais: openssl rand -hex 32
+      DAEMON_TOKEN: ${DAEMON_TOKEN:?defina DAEMON_TOKEN em Environment}
+      # as portas dos servidores. Nenhuma pode estar em uso por outra coisa na máquina
+      PORTS: ${PORTS:-25565-25600}
+      # o endereço do painel, com que ele se identifica ao baixar os programas
+      CONTACT: ${CONTACT:-}
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports:
+      # só as dos servidores. A 8090, do daemon, nunca
+      - "${PORTS:-25565-25600}:${PORTS:-25565-25600}"
+    volumes:
+      # fora do Docker, para que apagar o serviço não apague os mundos
+      - ${DATA_FOLDER:-/opt/yukirito}:/data
+    # de propósito fora da dokploy-network: um plugin não alcança os bancos dos outros projetos
+    networks:
+      yukirito:
+        aliases:
+          - yukirito-daemon
+    # tudo o que os servidores podem usar juntos, como 6g. O daemon recusa ligar o que não couber
+    mem_limit: ${MEMORY:?defina MEMORY em Environment, como 6g}
+    memswap_limit: ${MEMORY}
+    pids_limit: 4096
+    # só o que ele usa para entregar cada servidor ao próprio usuário
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETGID, SETPCAP, SETUID]
+    security_opt:
+      - no-new-privileges:true
+    # tempo para os mundos serem salvos num deploy
+    stop_grace_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  yukirito:
+    name: yukirito

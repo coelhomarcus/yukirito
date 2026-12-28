@@ -1,0 +1,10 @@
+.git
+.claude
+.idea
+.vscode
+**/.DS_Store
+**/.env
+**/target
+**/node_modules
+panel/web/dist
+data

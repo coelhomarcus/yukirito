@@ -1,0 +1,36 @@
+# O painel. O passo a passo está no README. Suba depois do daemon.
+services:
+  painel:
+    build:
+      context: .
+      dockerfile: panel/Dockerfile
+    restart: unless-stopped
+    environment:
+      # postgresql://usuario:senha@servidor:5432/banco
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL em Environment}
+      # a mesma do daemon
+      DAEMON_TOKEN: ${DAEMON_TOKEN:?defina DAEMON_TOKEN em Environment}
+      DAEMON_URL: http://yukirito-daemon:8090
+      TZ: ${TZ:-America/Sao_Paulo}
+    # sem ports: só o domínio, com HTTPS, chega aqui
+    expose:
+      - "8080"
+    networks:
+      - yukirito
+      # onde ficam o domínio e o banco
+      - dokploy-network
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+
+networks:
+  yukirito:
+    external: true
+  dokploy-network:
+    external: true
