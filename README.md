@@ -52,6 +52,10 @@ bun run check  # its tests, types and build
 
 Yukirito uses Bun, TypeScript, React, React Router, Vite and Tailwind CSS on the page, and Java and PostgreSQL behind it.
 
+## 📄 License
+
+[MIT](LICENSE).
+
 ## 🤝 Contributing and credits
 
 Found a bug or have an idea? [Open an issue](https://github.com/coelhomarcus/yukirito/issues). See the [repository conventions](CLAUDE.md) before contributing.
