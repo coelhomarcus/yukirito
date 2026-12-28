@@ -1,0 +1,7 @@
+.picture { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--raised); color: var(--faint); object-fit: cover }
+.addon { min-height: 68px; padding: 12px 0; .about { color: var(--soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden } .about + small { margin-top: 2px } }
+.waiting { opacity: .5 }
+.next { padding-top: 18px; text-align: center }
+.with { color: var(--text) }
+.slim .link svg { display: inline; vertical-align: -2px }
+@media (max-width: 760px) { .addon:has(> .button.small) { flex-wrap: wrap; .grow { flex-basis: calc(100% - 80px) } > .button.small { flex: 1 } } }

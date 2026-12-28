@@ -60,6 +60,8 @@ final class Web {
     private static final Map<String, String> ACTIONS = Map.of("start", "Ligou", "stop", "Desligou", "restart", "Reiniciou", "kill", "Encerrou à força");
 
     private static final Map<String, String> PLAYERS = Map.of("op", "Deu OP a", "deop", "Tirou o OP de", "allow", "Pôs na whitelist", "disallow", "Tirou da whitelist", "kick", "Expulsou", "ban", "Baniu", "pardon", "Desbaniu");
+    /** Where the pictures of the plugins and mods are, the only thing the page takes from outside. */
+    private static final String PICTURES = "https://cdn.modrinth.com";
 
     private final Accounts accounts;
     private final Store store;
@@ -85,7 +87,7 @@ final class Web {
         put("state", this::state);
         put("log", this::log);
         for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
-        put("versions", request -> daemon.ask("/versions", request.body, 60));
+        for (String path : List.of("versions", "addons", "search", "releases")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("create", this::create);
         put("command", this::command);
         put("power", this::power);
@@ -102,6 +104,8 @@ final class Web {
         act("setoptions", "servidor", request -> "Mudou as opções do Minecraft", Web::options);
         act("seticon", "servidor", request -> request.text("icon").isEmpty() ? "Tirou o ícone" : "Mudou o ícone", request -> "");
         act("player", "jogador", request -> PLAYERS.getOrDefault(request.text("action"), "Mudou"), request -> request.text("name").strip() + (request.body.has("reason") && !request.text("reason").isBlank() ? ", " + request.text("reason").strip() : ""));
+        act("install", "arquivo", request -> "Instalou", request -> request.text("name"));
+        act("uninstall", "arquivo", request -> "Removeu", request -> request.text("file"));
         act("makebackup", "backup", request -> "Mandou fazer um backup", request -> request.text("title"));
         act("labelbackup", "backup", request -> "Mudou o backup", request -> request.text("name") + (request.text("title").isBlank() ? "" : ", " + request.text("title").strip()) + (request.body.get("locked").getAsBoolean() ? ", protegido de apagar" : ""));
         act("dropbackup", "backup", request -> "Apagou o backup", request -> request.text("name"));
@@ -382,7 +386,7 @@ final class Web {
 
     /** Nothing from other sites, and no styles or scripts written in the page itself. */
     private static String policy(String styles) {
-        return "default-src 'none'; script-src 'self'; style-src " + styles + "; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+        return "default-src 'none'; script-src 'self'; style-src " + styles + "; img-src 'self' data: " + PICTURES + "; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     }
 
     private static boolean isText(String type) {

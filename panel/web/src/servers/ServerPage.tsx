@@ -1,6 +1,7 @@
 import {ServerOff} from 'lucide-react'
 import type {ReactNode} from 'react'
 import {link, split} from '../address'
+import {AddonsPage} from '../addons/Addons'
 import {AgendaPage} from '../agenda/Agenda'
 import type {Server} from '../api/types'
 import {BackupsPage} from '../backups/Backups'
@@ -24,6 +25,7 @@ const PAGES: Record<TabPath, (server: Server, rest: string) => ReactNode> = {
   '': server => <ConsolePage server={server}/>,
   jogadores: server => <PlayersPage server={server}/>,
   minecraft: server => <GamePage server={server}/>,
+  plugins: (server, rest) => <AddonsPage server={server} path={rest}/>,
   arquivos: (server, rest) => <Files server={server} path={rest}/>,
   agenda: (server, rest) => <AgendaPage server={server} path={rest}/>,
   backups: server => <BackupsPage server={server}/>,

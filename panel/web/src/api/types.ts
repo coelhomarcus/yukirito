@@ -158,6 +158,32 @@ export interface Players {
   whitelist: boolean
 }
 
+export interface Project {
+  project: string
+  title: string
+  slug: string
+  icon?: string
+}
+/** Um .jar da pasta. O que não é do Modrinth só tem o arquivo. */
+export interface Addon extends Partial<Project> {
+  file: string
+  size: number
+  version?: string
+  update?: {id: string, version: string}
+}
+/** @see silent o Modrinth não respondeu, e só se sabe dos arquivos */
+export interface Addons { installed: Addon[], silent?: boolean }
+export interface Found extends Project { about: string, author: string, downloads: number }
+export interface Release {
+  id: string
+  version: string
+  type: 'release' | 'beta' | 'alpha'
+  at: number
+  size: number
+  /** O que vem junto, porque ele não funciona sem. */
+  needs: string[]
+}
+
 export interface Backup {
   name: string
   at: number
@@ -259,6 +285,11 @@ export interface Calls {
   seticon: [Of<{icon: string}>, ServerIcon]
   players: [Of, Players]
   player: [Of<{action: PlayerAction, name: string, reason?: string}>, Players]
+  addons: [Of, Addons]
+  search: [Of<{text: string, from: number}>, {found: Found[], total: number}]
+  releases: [Of<{project: string}>, {releases: Release[], choice?: string}]
+  install: [Of<{release: string, name: string}>, {names: string[]}]
+  uninstall: [Of<{file: string}>, None]
   backups: [Of, Backups]
   makebackup: [Of<{title: string, locked: boolean}>, None]
   labelbackup: [Of<{name: string, title: string, locked: boolean}>, None]

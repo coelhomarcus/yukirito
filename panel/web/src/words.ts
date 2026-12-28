@@ -16,3 +16,5 @@ export function duration(seconds: number) {
 
 export const decimal = (value: number) => value.toLocaleString('pt-BR', {maximumFractionDigits: 1})
 export const percent = (part: number, whole: number) => whole ? Math.round(part / whole * 100) + '%' : '0%'
+/** "118 mi", para quando o número exato não importa. */
+export const compact = (value: number) => new Intl.NumberFormat('pt-BR', {notation: 'compact', maximumFractionDigits: 1}).format(value)
