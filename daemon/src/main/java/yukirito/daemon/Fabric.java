@@ -48,8 +48,14 @@ final class Fabric implements Software {
 
     @Override
     public Installed install(String version, Workshop workshop) throws IOException {
+        return install(version, stable("loader"), workshop);
+    }
+
+    @Override
+    public Installed install(String version, String loader, Workshop workshop) throws IOException {
         if (!catalog().versions().contains(version)) throw Software.missing(name(), version);
-        String loader = stable("loader"), installer = stable("installer");
+        if (downloads.json(API + "loader").getAsJsonArray().asList().stream().noneMatch(one -> one.getAsJsonObject().get("version").getAsString().equals(loader))) throw Software.missing("Fabric Loader", loader);
+        String installer = stable("installer");
         workshop.say("Fabric " + loader + " para o Minecraft " + version + ". O Minecraft ele baixa ao ligar pela primeira vez.");
         Software.fetch(workshop, new Downloads.File(API + "loader/" + version + "/" + loader + "/" + installer + "/server/jar", null, null, 0), JAR);
         return new Installed(loader, mojang.java(version), Mojang.secured(version, workshop.folder()));

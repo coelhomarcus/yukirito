@@ -14,6 +14,8 @@ export interface Server {
   proxy?: boolean
   /** Empty in a jar of one's own. */
   version: string
+  /** What it was created with. With `needed`, who plays has to have the same one. */
+  pack?: {title: string, version: string, slug: string, needed?: boolean}
   install: 'INSTALLING' | 'FAILED' | 'READY'
   /** Where the installation is, in bytes. Missing while it looks for what to download. `total` is 0 if the source doesn't say, and with `setup` it is already the installer that runs. */
   progress?: {done: number, total: number, setup: boolean}
@@ -83,8 +85,10 @@ export interface Versions { versions: string[], recommended?: string }
 
 export interface NewServer {
   name: string
-  software: string
-  version: string
+  software?: string
+  version?: string
+  /** A release of a modpack, which says the program and the version by itself. */
+  pack?: string
   memory: number
   java?: number
   port?: number
@@ -175,10 +179,36 @@ export interface Addon extends Partial<Project> {
   size: number
   version?: string
   update?: {id: string, version: string}
+  /** Where what it lets change is: a file, or a folder with a / at the end. Missing before it starts for the first time. */
+  settings?: string
 }
 /** @see silent Modrinth didn't answer, and only the files are known */
 export interface Addons { installed: Addon[], silent?: boolean }
-export interface Found extends Project { about: string, author: string, downloads: number }
+export type SearchOrder = 'relevance' | 'downloads' | 'follows' | 'updated' | 'newest'
+export interface Asked { text: string, from: number, count: number, order: SearchOrder, with: string[], without: string[], hidden: string[], alone: boolean, open: boolean }
+export interface Found extends Project {
+  about: string
+  author: string
+  downloads: number
+  followers: number
+  updated: number
+  categories: string[]
+  /** The newest one it is made for. Only in a search. */
+  minecraft?: string
+  /** If who plays has to have it too. */
+  client: 'required' | 'optional' | 'unsupported' | 'unknown' | ''
+}
+/** All about a project. The body is Markdown. */
+export interface Sheet extends Found {
+  type: 'plugin' | 'mod' | 'modpack' | string
+  body: string
+  published: number
+  license?: string
+  links: Partial<Record<'source' | 'issues' | 'wiki' | 'discord', string>>
+  /** Of Minecraft, from the oldest to the newest. */
+  versions: string[]
+  gallery: {url: string, title: string}[]
+}
 export interface Release {
   id: string
   version: string
@@ -187,6 +217,12 @@ export interface Release {
   size: number
   /** What comes along, because it doesn't work without it. */
   needs: string[]
+}
+
+export interface PackRelease extends Release {
+  /** The id of a program, and the version of Minecraft. */
+  software: string
+  minecraft: string
 }
 
 export interface Backup {
@@ -292,7 +328,12 @@ export interface Calls {
   skin: [{name: string}, SkinOf]
   player: [Of<{action: PlayerAction, name: string, reason?: string}>, Players]
   addons: [Of, Addons]
-  search: [Of<{text: string, from: number}>, {found: Found[], total: number}]
+  search: [Of<Asked>, {found: Found[], total: number}]
+  project: [{project: string}, Sheet]
+  news: [{release: string}, {text: string}]
+  /** `program` and `minecraft` are empty for any. */
+  modpacks: [Asked & {program: string, minecraft: string}, {found: Found[], total: number}]
+  modpack: [{project: string}, {releases: PackRelease[], choice?: string}]
   releases: [Of<{project: string}>, {releases: Release[], choice?: string}]
   install: [Of<{release: string, name: string}>, {names: string[]}]
   uninstall: [Of<{file: string}>, None]

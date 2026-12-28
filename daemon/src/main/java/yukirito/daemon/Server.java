@@ -284,37 +284,49 @@ final class Server {
 
     /** @return what went wrong, null if nothing */
     private String install() {
-        Software software = servers.software(read(one -> one.software));
-        String version = read(one -> one.version);
-        say("Instalando " + software.name() + (version.isEmpty() ? "" : " " + version) + ".");
+        Software.Workshop workshop = new Software.Workshop() {
+            @Override
+            public Folder folder() {
+                return folder;
+            }
+
+            @Override
+            public Downloads downloads() {
+                return servers.downloads();
+            }
+
+            @Override
+            public void say(String text) {
+                Server.this.say(text);
+            }
+
+            @Override
+            public void downloading(long done, long total) {
+                progress = new Progress(done, total, false);
+            }
+
+            @Override
+            public void run(int java, String jar, String... arguments) throws IOException {
+                progress = new Progress(0, 0, true);
+                runInstaller(java, jar, arguments);
+            }
+        };
         try {
-            Software.Installed done = software.install(version, new Software.Workshop() {
-                @Override
-                public Folder folder() {
-                    return folder;
-                }
-
-                @Override
-                public Downloads downloads() {
-                    return servers.downloads();
-                }
-
-                @Override
-                public void say(String text) {
-                    Server.this.say(text);
-                }
-
-                @Override
-                public void downloading(long done, long total) {
-                    progress = new Progress(done, total, false);
-                }
-
-                @Override
-                public void run(int java, String jar, String... arguments) throws IOException {
-                    progress = new Progress(0, 0, true);
-                    runInstaller(java, jar, arguments);
-                }
-            });
+            Definition.Pack pack = read(one -> one.pack);
+            if (pack != null && pack.build().isEmpty()) {
+                say("Instalando o modpack " + pack.title() + " " + pack.version() + ".");
+                Modpack.Index index = Modpack.install(pack, workshop, new Modrinth(servers.downloads()));
+                change(one -> { //it knows better than the catalogue
+                    one.software = index.software();
+                    one.version = index.version();
+                    one.pack = new Definition.Pack(pack.project(), pack.slug(), pack.title(), pack.version(), pack.file(), pack.needed(), index.build());
+                });
+            }
+            progress = null;
+            Software software = servers.software(read(one -> one.software));
+            String version = read(one -> one.version), build = read(one -> one.pack == null ? null : one.pack.build());
+            say("Instalando " + software.name() + (version.isEmpty() ? "" : " " + version) + ".");
+            Software.Installed done = build == null ? software.install(version, workshop) : software.install(version, build, workshop);
             if (read(one -> one.eulaAt) > 0) Properties.acceptEula(folder);
             change(one -> {
                 one.build = done.build();

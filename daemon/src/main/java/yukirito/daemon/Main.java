@@ -23,7 +23,8 @@ public final class Main {
         Servers servers = new Servers(Path.of(env("DATA", "data")), ports, javas, downloads, Software.all(downloads), Memory.all());
         Backups backups = new Backups(servers);
         Agenda agenda = new Agenda(servers, backups);
-        Api api = new Api(servers, backups, agenda, new Addons(servers, new Modrinth(downloads)), address, env("DAEMON_HOST", "127.0.0.1"), port, token);
+        Modrinth modrinth = new Modrinth(downloads);
+        Api api = new Api(servers, backups, agenda, new Addons(servers, modrinth), new Modpacks(modrinth), address, env("DAEMON_HOST", "127.0.0.1"), port, token);
         servers.start();
         agenda.start();
         address.start();

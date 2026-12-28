@@ -18,10 +18,16 @@ final class Definition {
     record Schedule(long id, String name, Cron cron, boolean active, boolean once, boolean online, long at, long lastAt, String lastError, List<Task> tasks) {
     }
 
+    /** The modpack it was created with. @param needed if who plays has to have it too @param build of its program, empty while its files aren't in the folder yet */
+    record Pack(String project, String slug, String title, String version, Downloads.File file, boolean needed, String build) {
+    }
+
     /** Never changes. The name is only what people read. */
     String id, name;
     /** The id of a Software, a version of it, and which build of that version. */
     String software, version = "", build = "";
+    /** Null in one made without a modpack. */
+    Pack pack;
     Install install = Install.INSTALLING;
     /** Why it was not installed. */
     String error = "";

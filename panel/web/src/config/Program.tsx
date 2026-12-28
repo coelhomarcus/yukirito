@@ -1,14 +1,15 @@
 import {Copy, Plus, RefreshCw, X} from 'lucide-react'
-import {useNavigate} from 'react-router'
+import {Link, useNavigate} from 'react-router'
 import {serverPath} from '../address'
 import {api} from '../api/client'
 import type {Details, Server} from '../api/types'
 import {Mark} from '../marks/Mark'
+import {packPath} from '../modpacks/Packs'
 import {useBusy} from '../servers/actions'
 import {isRunning, kindOf} from '../state'
 import {ask, Block, Button, copy, Failed, Field, Input, Loading, Pending, Select, tell} from '../ui'
 import {ADVANCED, Opens} from '../ui/Advanced'
-import {AREA, AT_END, cx} from '../ui/looks'
+import {AREA, AT_END, cx, LINK} from '../ui/looks'
 import {change, said, useDetails, useDraft} from './changes'
 
 /** What runs, with which Java, and the command that starts it. */
@@ -28,7 +29,7 @@ function Form({server, details}: {server: Server, details: Details}) {
     void save(() => change(server.id, Object.fromEntries(touched.map(key => [key, all[key]])), said(isRunning(server))))
   }
   const edit = (i: number, pair: [string, string]) => set({environment: environment.map((one, at) => at === i ? pair : one)})
-  return <><Block title="Programa"><div className="grid grid-cols-1 gap-5"><div className="flex items-center gap-3.5"><Mark software={server.software} size={44}/><div className="min-w-0"><p>{kindOf(server)}</p><p className="text-faint">{[build && `Compilação ${build}`, needs > 0 && `pede o Java ${needs}`].filter(Boolean).join(', ') || 'O server.jar que você enviou'}</p></div></div>
+  return <><Block title="Programa"><div className="grid grid-cols-1 gap-5"><div className="flex items-center gap-3.5 max-md:flex-wrap"><Mark software={server.software} size={44}/><div className="min-w-0"><p>{kindOf(server)}</p><p className="text-faint">{[build && `Compilação ${build}`, needs > 0 && `pede o Java ${needs}`].filter(Boolean).join(', ') || 'O server.jar que você enviou'}</p>{server.pack && <p className="text-faint">Criado com o modpack <Link className={LINK} to={packPath(server.pack.slug)}>{server.pack.title}</Link> {server.pack.version}</p>}</div></div>
       <Field label="Versão do Java" hint="Um Java errado para a versão do Minecraft não liga."><Select options={[['0', needs ? `O que a versão pede, ${needs}` : 'O que a versão pede'], ...javas.map(one => [String(one), 'Java ' + one] as const)]} className="h-11 w-full max-w-90" value={java} change={java => set({java})}/></Field></div></Block>
     <Reinstall server={server}/>
     <details className={cx(ADVANCED, 'mt-1')} open={details.flags !== '' || Object.keys(details.environment).length > 0 || undefined}><summary><Opens/>Avançado</summary>
@@ -40,10 +41,10 @@ function Form({server, details}: {server: Server, details: Details}) {
 }
 
 function Reinstall({server}: {server: Server}) {
-  const navigate = useNavigate(), [busy, work] = useBusy(), {id, name, install, software, version} = server, on = isRunning(server), own = software === 'custom'
+  const navigate = useNavigate(), [busy, work] = useBusy(), {id, name, install, software, version, pack} = server, on = isRunning(server), own = software === 'custom'
   async function start() {
     if (await ask(`Reinstalar ${name}?`, 'O programa é baixado de novo, na mesma versão. O mundo, os plugins e as configurações ficam.', 'Reinstalar', false) && await work(() => api('reinstall', {server: id}))) navigate(serverPath(id))
   }
-  return <Block title="Reinstalar"><p className="max-w-[75ch] text-soft">{own ? 'Um jar próprio não se reinstala: envie outro server.jar em Arquivos.' : `Baixa de novo o programa da versão ${version}, com a compilação mais nova. O mundo, os plugins e as configurações ficam.${on ? ' Desligue o servidor primeiro.' : ''}`}</p>
+  return <Block title="Reinstalar"><p className="max-w-[75ch] text-soft">{own ? 'Um jar próprio não se reinstala: envie outro server.jar em Arquivos.' : `Baixa de novo o programa da versão ${version}, ${pack ? 'com a compilação que o modpack pede' : 'com a compilação mais nova'}. O mundo, os plugins e as configurações ficam.${on ? ' Desligue o servidor primeiro.' : ''}`}</p>
     {!own && <Button className="mt-3.5" icon={RefreshCw} disabled={busy || on || install === 'INSTALLING' || !!server.busy} onClick={start}>Reinstalar</Button>}</Block>
 }

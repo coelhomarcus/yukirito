@@ -1,0 +1,53 @@
+// What the list, the search and the page of a plugin or mod have in common.
+import {Blocks, ExternalLink} from 'lucide-react'
+import {useState} from 'react'
+import {serverPath} from '../address'
+import {api} from '../api/client'
+import type {Project, Server} from '../api/types'
+import {refresh, useWatch} from '../api/watch'
+import {useBusy} from '../servers/actions'
+import {addonsOf} from '../servers/tabs'
+import {isRunning, kindOf} from '../state'
+import {Button, Field, Loading, Modal, Select} from '../ui'
+import {cx, LINK} from '../ui/looks'
+import {bytes, moment} from '../words'
+
+/** What they are called in this server, and one of them. */
+export function called(server: Server) {
+  const many = addonsOf(server)!
+  return {many, few: many.toLowerCase(), one: many.slice(0, -1).toLowerCase()}
+}
+export const listPath = (server: string) => serverPath(server, 'plugins')
+export const searchPath = (server: string) => serverPath(server, 'plugins/buscar')
+export const projectPath = (server: string, slug: string) => serverPath(server, 'plugins/buscar/' + slug)
+export const later = (server: Server) => isRunning(server) ? ' Vale quando o servidor reiniciar.' : ''
+
+export const useInstalled = (server: string) => useWatch('addons', {server}, 60_000)
+
+/** Its picture in the catalogue, or the same one for all. */
+export function Picture({icon, className = 'size-11 rounded-[13px]', size = 22}: Partial<Pick<Project, 'icon'>> & {className?: string, size?: number}) {
+  const [broken, setBroken] = useState(''), look = cx('flex-none bg-raised', className)
+  return icon && broken !== icon ? <img className={cx(look, 'object-cover')} src={icon} alt="" loading="lazy" onError={() => setBroken(icon)}/> : <span className={cx(look, 'grid place-items-center text-faint')}><Blocks size={size} strokeWidth={1.5} aria-hidden/></span>
+}
+
+/** Installs a release and says what happened. */
+export function useInstall(server: Server) {
+  const [busy, work] = useBusy()
+  return [busy, async (project: Project, release: {id: string, version: string}) => {
+    const good = await work(() => api('install', {server: server.id, release: release.id, name: `${project.title} ${release.version}`}), `${project.title} ${release.version} instalado.${later(server)}`)
+    await refresh('addons')
+    return good
+  }] as const
+}
+
+export const RELEASES = {release: '', beta: 'Beta', alpha: 'Alfa'}
+
+/** Chooses the version and installs it. */
+export function Install({server, project, close}: {server: Server, project: Project & {about?: string}, close: () => void}) {
+  const {title, about, slug} = project, {data, error} = useWatch('releases', {server: server.id, project: project.project}, 600_000), [picked, pick] = useState(''), [busy, install] = useInstall(server), release = data?.releases.find(one => one.id === (picked || data.choice))
+  return <Modal size="slim" title={'Instalar ' + title} about={about} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" disabled={busy || !release} onClick={async () => { if (await install(project, release!)) close() }}>{busy ? 'Instalando' : 'Instalar'}</Button></>}>
+    <div className="grid grid-cols-1 gap-5">{!data ? error ? <p className="text-red">{error.message}</p> : <Loading/> : !release ? <p>Nenhuma versão dele serve no {kindOf(server)}.</p> : <>
+      <Field label="Versão" hint={`De ${moment(release.at)}, com ${bytes(release.size)}.${release.type === 'release' ? '' : ' Ainda está em teste e pode ter erros.'}`}><Select options={data.releases.map(one => [one.id, one.version + (RELEASES[one.type] && `, ${RELEASES[one.type].toLowerCase()}`)] as const)} value={release.id} change={pick}/></Field>
+      {release.needs.length > 0 && <p className="text-soft">Ele não funciona sozinho. Vem junto: <span className="text-ink">{release.needs.join(', ')}</span>.</p>}</>}
+      <p><a className={LINK} href={'https://modrinth.com/project/' + slug} target="_blank" rel="noreferrer">Ver no Modrinth <ExternalLink className="inline align-[-2px]" size={14} aria-hidden/></a></p></div></Modal>
+}

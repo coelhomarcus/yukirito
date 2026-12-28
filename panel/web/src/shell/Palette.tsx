@@ -1,7 +1,7 @@
-import {CornerDownLeft, History, Layers, Plus, Power, RotateCw, Search, UserCog, UserRound, type LucideIcon} from 'lucide-react'
+import {CornerDownLeft, History, Layers, Package, Plus, Power, RotateCw, Search, UserCog, UserRound, type LucideIcon} from 'lucide-react'
 import {useEffect, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {useLocation, useNavigate} from 'react-router'
-import {ACCOUNT, ADMIN, HOME, serverPath} from '../address'
+import {ACCOUNT, ADMIN, HOME, MODPACKS, serverPath} from '../address'
 import type {Server} from '../api/types'
 import {openCreate} from '../home/Create'
 import {Mark} from '../marks/Mark'
@@ -31,7 +31,7 @@ interface Group { title: string, items: Item[] }
 const icon = (Icon: LucideIcon) => <Icon size={19} aria-hidden/>
 const page = (name: string, to: string, Icon: LucideIcon, also = ''): Item => ({key: to, name, also, to, picture: icon(Icon)})
 /** `also` are other words it is searched by. */
-const PAGES: Item[] = [page('Servidores', HOME, Layers, 'início lista'), page('Administração', ADMIN, UserCog, 'visão geral máquina memória ram processador disco portas'),
+const PAGES: Item[] = [page('Servidores', HOME, Layers, 'início lista'), page('Modpacks', MODPACKS, Package, 'criar servidor mods'), page('Administração', ADMIN, UserCog, 'visão geral máquina memória ram processador disco portas'),
   page('Atividade', ADMIN + '/atividade', History, 'registro quem mudou log'), page('Conta', ACCOUNT, UserRound, 'senha')]
 
 /** What can be done now with each server. */

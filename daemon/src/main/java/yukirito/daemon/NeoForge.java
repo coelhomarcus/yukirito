@@ -1,6 +1,7 @@
 package yukirito.daemon;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 
 import java.io.IOException;
 import java.util.List;
@@ -58,7 +59,13 @@ final class NeoForge implements Software {
     public Installed install(String version, Workshop workshop) throws IOException {
         String build = builds().get(version);
         if (build == null) throw Software.missing(name(), version);
-        workshop.say("NeoForge " + build + " para o Minecraft " + version + (build.endsWith("-beta") ? ". Esta versão ainda só tem betas." : "."));
+        return install(version, build, workshop);
+    }
+
+    @Override
+    public Installed install(String version, String build, Workshop workshop) throws IOException {
+        if (!version.equals(minecraft(build)) || !downloads.json(API).getAsJsonObject().getAsJsonArray("versions").contains(new JsonPrimitive(build))) throw Software.missing(name(), build);
+        workshop.say("NeoForge " + build + " para o Minecraft " + version + (build.endsWith("-beta") ? ", que ainda é uma beta." : "."));
         return Installers.run(workshop, MAVEN + build + "/neoforge-" + build + "-installer.jar", build, Versions.java(version), "libraries/net/neoforged/neoforge/" + build, List.of());
     }
 }

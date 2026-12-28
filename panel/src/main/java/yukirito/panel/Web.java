@@ -88,7 +88,7 @@ final class Web {
         put("state", this::state);
         put("log", this::log);
         for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
-        for (String path : List.of("versions", "addons", "search", "releases")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
+        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("skin", this::skin);
         put("create", this::create);
         put("command", this::command);
@@ -224,9 +224,9 @@ final class Web {
     private JsonObject create(Request request) throws SQLException {
         request.body.addProperty("user", request.account.username());
         JsonObject answer = daemon.ask("/create", request.body, 90);
-        String id = answer.get("id").getAsString(), version = request.body.has("version") ? request.text("version") : "";
+        String id = answer.get("id").getAsString(), what = answer.has("pack") ? "modpack " + answer.remove("pack").getAsString() : request.text("software") + " " + (request.body.has("version") ? request.text("version") : "");
         names.put(id, request.text("name").strip());
-        store.log(new Store.Entry(0, 0, request.account.username(), "servidor", "Criou o servidor", (request.text("software") + " " + version).strip() + (request.body.has("eula") && request.body.get("eula").getAsBoolean() ? ", e aceitou a EULA" : ""), id, nameOf(request, id), request.ip));
+        store.log(new Store.Entry(0, 0, request.account.username(), "servidor", "Criou o servidor", what.strip() + (request.body.has("eula") && request.body.get("eula").getAsBoolean() ? ", e aceitou a EULA" : ""), id, nameOf(request, id), request.ip));
         return answer;
     }
 

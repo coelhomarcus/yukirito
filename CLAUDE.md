@@ -50,7 +50,11 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - Who is on comes from `Query`, and the lists of players from the files of the game, which only the game writes: the daemon types the command and waits for the file to change.
   A name or a reason that goes in a command is always checked first: it can't become another command.
 - An option of the game (`Options`) is written in `server.properties` and kept in `Definition.options` until the next start, because the server writes its old values over the file. A new option goes in `Options.RULES` in `config/Game.tsx` and in the `has` of its part, in `servers/tabs.ts`.
+- **Configurar**, in a plugin, opens what `Descriptor` found by the name written inside its .jar, which is somebody else's text: it is only compared with the folders that exist, never used as a path.
 - Plugins and mods come only from Modrinth, checked against the SHA-512, and nothing goes to the folder before everything needed has arrived. One the catalogue doesn't know is never replaced.
+- A modpack (`Modpack`) is a list written by anyone: a path that leaves the folder, a site out of `HOSTS` or a file without a SHA-512 refuses it whole. Only the sum decides if a file is right, since the sizes in the lists are often wrong.
+  Everything arrives in a temporary folder first, and the program goes in after it, from its official source, in the build that the list asks for (`Definition.Pack.build`).
+  The authors say that almost everything goes to the server: what the page of each mod says doesn't work there is left out, except what another mod needs (`Needs`), and the console says what was left out.
 - No containers per server and no access to the Docker socket: it runs beside Dokploy.
 
 ## The page

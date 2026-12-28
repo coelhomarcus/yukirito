@@ -48,6 +48,11 @@ interface Software {
     /** Never takes another version in the place of one that is missing. */
     Installed install(String version, Workshop workshop) throws IOException;
 
+    /** With the build a modpack was made with, and no other. */
+    default Installed install(String version, String build, Workshop workshop) throws IOException {
+        throw new IllegalArgumentException("O " + name() + " não usa modpacks.");
+    }
+
     /** What is typed for it to end. */
     default String stop() {
         return "stop";

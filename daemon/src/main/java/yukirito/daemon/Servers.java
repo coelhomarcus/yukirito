@@ -199,14 +199,20 @@ final class Servers {
 
     // ---- what the panel asks
 
-    synchronized Server create(JsonObject body) throws IOException {
+    Server create(JsonObject body) throws IOException {
+        return create(body, null);
+    }
+
+    /** @param chosen the modpack that says the program and the version, null for none */
+    synchronized Server create(JsonObject body, Modpacks.Choice chosen) throws IOException {
         if (closing) throw new IllegalArgumentException("O daemon está desligando.");
         Definition one = new Definition();
         one.name = checkName(body.get("name").getAsString(), null);
-        one.software = body.get("software").getAsString();
+        one.software = chosen == null ? body.get("software").getAsString() : chosen.software();
         Software program = software(one.software);
         boolean custom = one.software.equals("custom");
-        one.version = custom ? "" : body.get("version").getAsString();
+        one.version = custom ? "" : chosen == null ? body.get("version").getAsString() : chosen.version();
+        if (chosen != null) one.pack = chosen.pack();
         if (!custom && !program.catalog().versions().contains(one.version)) throw Software.missing(program.name(), one.version);
         one.memory = body.get("memory").getAsInt();
         checkMemory(one.memory, program.isProxy(), 17);

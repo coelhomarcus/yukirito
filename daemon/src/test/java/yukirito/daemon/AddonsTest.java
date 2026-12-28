@@ -199,6 +199,58 @@ class AddonsTest {
         assertThrows(IllegalArgumentException.class, () -> addons.list(create("Dois", "custom")));
     }
 
+    /** A .jar with only what it says about itself. */
+    private void own(String file, String inside, String text) throws IOException {
+        Files.createDirectories(server.folder.root.resolve("plugins"));
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(server.folder.root.resolve("plugins/" + file)))) {
+            zip.putNextEntry(new ZipEntry("com/example/Main.class"));
+            zip.write(new byte[2000]);
+            zip.putNextEntry(new ZipEntry("fabric.mod.json")); //the same file can be a mod too, with another name
+            zip.write("{\"id\": \"outro\"}".getBytes());
+            zip.putNextEntry(new ZipEntry(inside));
+            zip.write(text.getBytes());
+        }
+    }
+
+    private String settings() throws IOException {
+        JsonObject one = addons.list(server).getAsJsonArray("installed").get(0).getAsJsonObject();
+        return one.has("settings") ? one.get("settings").getAsString() : "";
+    }
+
+    @Test
+    void knowsWhereTheSettingsAre() throws IOException {
+        own("casa-1.0.jar", "plugin.yml", "main: com.example.Main\nname: \"Casa\" # a nossa\nversion: 1");
+        assertEquals("", settings());
+        Files.createDirectories(server.folder.root.resolve("plugins/Casa/idiomas"));
+        assertEquals("plugins/Casa/", settings());
+        Files.writeString(server.folder.root.resolve("plugins/Casa/config.yml"), "a: 1");
+        assertEquals("plugins/Casa/config.yml", settings());
+    }
+
+    @Test
+    void theNameInsideNeverLeadsOutOfTheFolder() throws IOException {
+        Files.createDirectories(server.folder.root.resolve("world"));
+        for (String name : new String[]{"../world", "..", "/etc", "a/../../world", "."}) {
+            own("mau.jar", "plugin.yml", "name: " + name + "\n#" + "x".repeat(name.length() * 7));
+            assertEquals("", settings(), name);
+        }
+        Files.writeString(server.folder.root.resolve("plugins/mau.jar"), "nem é um jar");
+        assertEquals("", settings());
+    }
+
+    @Test
+    void aSearchOnlyTakesWhatTheCatalogueHas() {
+        for (String category : new String[]{"economy\"],[\"", "Economy", "a b", ""}) assertThrows(IllegalArgumentException.class, () -> search("downloads", 20, List.of(category), List.of()), category);
+        assertThrows(IllegalArgumentException.class, () -> search("price", 20, List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> search("downloads", 5000, List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> search("downloads", 20, List.of(), List.of("../../x")));
+        for (String project : new String[]{"..", "a/b/c", "x?y=1", ""}) assertThrows(IllegalArgumentException.class, () -> addons.project(project), project);
+    }
+
+    private static Modrinth.Search search(String order, int count, List<String> with, List<String> hidden) {
+        return new Modrinth.Search("", 0, count, order, with, List.of(), hidden, false, false);
+    }
+
     @Test
     void neverOverWhatIsOfSomebodyElse() throws IOException {
         Files.createDirectories(server.folder.root.resolve("plugins"));

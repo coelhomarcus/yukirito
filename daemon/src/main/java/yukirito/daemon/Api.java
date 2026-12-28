@@ -54,17 +54,19 @@ final class Api {
     private final Agenda agenda;
     private final Transfers transfers;
     private final Addons addons;
+    private final Modpacks modpacks;
     private final Address address;
     private final byte[] token;
     private final HttpServer server;
     /** Changes when this program starts again, and the lines of the consoles count from 0. */
     private final String start = Long.toString(System.currentTimeMillis(), 36);
 
-    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Address address, String host, int port, String token) throws IOException {
+    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Modpacks modpacks, Address address, String host, int port, String token) throws IOException {
         this.servers = servers;
         this.backups = backups;
         this.agenda = agenda;
         this.addons = addons;
+        this.modpacks = modpacks;
         this.address = address;
         this.token = token.getBytes(StandardCharsets.UTF_8);
         transfers = new Transfers(servers.temporary());
@@ -74,7 +76,16 @@ final class Api {
         json("/usage", body -> servers.usage().hour(body.has("server") ? servers.get(body.get("server").getAsString()).id : Usage.ALL));
         json("/software", body -> software());
         json("/versions", this::versions);
-        json("/create", body -> answer("id", servers.create(body).id));
+        json("/create", body -> {
+            Modpacks.Choice pack = body.has("pack") ? choose(body.get("pack").getAsString()) : null;
+            JsonObject made = answer("id", servers.create(body, pack).id);
+            if (pack != null) made.addProperty("pack", pack.pack().title() + " " + pack.pack().version());
+            return made;
+        });
+        json("/modpacks", body -> catalogue(() -> modpacks.search(body.get("program").getAsString(), body.get("minecraft").getAsString(), asked(body))));
+        json("/modpack", body -> catalogue(() -> modpacks.releases(body.get("project").getAsString())));
+        json("/project", body -> catalogue(() -> addons.project(body.get("project").getAsString())));
+        json("/news", body -> catalogue(() -> addons.news(body.get("release").getAsString())));
         own("/console", this::console);
         own("/command", this::command);
         own("/power", (one, body) -> {
@@ -143,7 +154,7 @@ final class Api {
             return Players.list(one);
         });
         own("/addons", (one, body) -> addons.list(one));
-        own("/search", (one, body) -> catalogue(() -> addons.search(one, body.get("text").getAsString(), body.get("from").getAsInt())));
+        own("/search", (one, body) -> catalogue(() -> addons.search(one, asked(body))));
         own("/releases", (one, body) -> catalogue(() -> addons.releases(one, body.get("project").getAsString())));
         own("/install", (one, body) -> addons.install(one, body.get("release").getAsString()));
         own("/uninstall", (one, body) -> {
@@ -178,6 +189,19 @@ final class Api {
 
     void stop() {
         server.stop(0);
+    }
+
+    private static Modrinth.Search asked(JsonObject body) {
+        return new Modrinth.Search(body.get("text").getAsString().strip(), body.get("from").getAsInt(), body.get("count").getAsInt(), body.get("order").getAsString(),
+                Modrinth.words(body, "with"), Modrinth.words(body, "without"), Modrinth.words(body, "hidden"), body.get("alone").getAsBoolean(), body.get("open").getAsBoolean());
+    }
+
+    private Modpacks.Choice choose(String release) {
+        try {
+            return modpacks.choose(release);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Não deu para ver o modpack: " + e.getMessage() + ".");
+        }
     }
 
     // ---- the servers
@@ -238,6 +262,14 @@ final class Api {
             json.addProperty("version", definition.version);
             json.addProperty("install", definition.install.name());
             if (!definition.error.isEmpty()) json.addProperty("error", definition.error);
+            if (definition.pack != null) {
+                JsonObject pack = new JsonObject();
+                pack.addProperty("title", definition.pack.title());
+                pack.addProperty("version", definition.pack.version());
+                pack.addProperty("slug", definition.pack.slug());
+                if (definition.pack.needed()) pack.addProperty("needed", true);
+                json.add("pack", pack);
+            }
             json.addProperty("port", definition.port);
             if (definition.internal) json.addProperty("internal", true);
             return null;

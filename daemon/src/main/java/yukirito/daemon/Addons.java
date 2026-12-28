@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -29,6 +30,9 @@ final class Addons {
     private record Sum(long size, long modified, String sha1) {
     }
 
+    private record Called(long size, long modified, String name) {
+    }
+
     /** @param release null if the catalogue does not know the file */
     private record Installed(Folder.Entry file, String sha1, JsonObject release) {
         String project() {
@@ -42,6 +46,8 @@ final class Addons {
     private final Modrinth modrinth;
     /** Of the files already read, by the server and the name. */
     private final Map<String, Sum> sums = new ConcurrentHashMap<>();
+    /** What each one calls itself, by the server and the name of the file. */
+    private final Map<String, Called> names = new ConcurrentHashMap<>();
     /** The servers where something is being installed or removed. */
     private final Set<String> working = ConcurrentHashMap.newKeySet();
 
@@ -82,6 +88,8 @@ final class Addons {
             JsonObject json = new JsonObject();
             json.addProperty("file", one.file.name());
             json.addProperty("size", one.file.size());
+            String settings = settings(server, place, one.file);
+            if (settings != null) json.addProperty("settings", settings);
             JsonObject project = one.release == null ? null : projects.get(one.project());
             if (project != null) {
                 describe(json, project);
@@ -141,6 +149,35 @@ final class Addons {
         return all;
     }
 
+    /** Where what it lets change is: the file, if there is one with a known name, or its folder, with a / at the end. Null before it starts for the first time. */
+    private String settings(Server server, Modrinth.Place place, Folder.Entry file) throws IOException {
+        String path = place.folder() + "/" + file.name(), where = place.folder().equals("mods") ? "config" : place.folder();
+        Called known = names.get(server.id + "/" + path);
+        if (known == null || known.size != file.size() || known.modified != file.modified()) {
+            String name;
+            try (InputStream input = Channels.newInputStream(server.folder.read(path))) {
+                name = Descriptor.name(input, server.read(one -> one.software));
+            } catch (IOException e) { //it isn't a whole .jar, or went away in the meantime
+                name = "";
+            }
+            names.put(server.id + "/" + path, known = new Called(file.size(), file.modified(), name));
+        }
+        String name = known.name;
+        if (name.isEmpty()) return null;
+        try {
+            List<Folder.Entry> all = server.folder.list(where).stream().filter(one -> !one.link()).toList();
+            for (Folder.Entry one : all) {
+                if (!one.folder() || !one.name().equals(name)) continue;
+                for (Folder.Entry inside : server.folder.list(where + "/" + name)) if (!inside.folder() && !inside.link() && inside.name().matches("config\\.(yml|yaml|conf|toml|json)")) return where + "/" + name + "/" + inside.name();
+                return where + "/" + name + "/";
+            }
+            for (Folder.Entry one : all) if (where.equals("config") && !one.folder() && (one.name().startsWith(name + ".") || one.name().startsWith(name + "-"))) return where + "/" + one.name();
+        } catch (NoSuchFileException | NotDirectoryException e) { //it is made at the first start
+            return null;
+        }
+        return null;
+    }
+
     private String sum(Server server, String path, Folder.Entry file) throws IOException {
         Sum known = sums.get(server.id + "/" + path);
         if (known != null && known.size == file.size() && known.modified == file.modified()) return known.sha1;
@@ -158,15 +195,19 @@ final class Addons {
 
     // ---- the catalogue
 
-    JsonObject search(Server server, String text, int from) throws IOException {
-        JsonObject found = modrinth.search(place(server), text.strip(), Math.max(0, from)), answer = new JsonObject();
+    JsonObject search(Server server, Modrinth.Search asked) throws IOException {
+        return found(modrinth.search(place(server), asked));
+    }
+
+    static JsonObject found(JsonObject found) {
+        JsonObject answer = new JsonObject();
         JsonArray list = new JsonArray();
         for (JsonElement element : found.getAsJsonArray("hits")) {
             JsonObject hit = element.getAsJsonObject(), json = new JsonObject();
             describe(json, hit);
-            json.addProperty("about", hit.get("description").getAsString());
             json.addProperty("author", hit.get("author").getAsString());
-            json.addProperty("downloads", hit.get("downloads").getAsLong());
+            tell(json, hit, "follows", "date_modified", hit.getAsJsonArray("categories"));
+            Modrinth.words(hit, "versions").stream().filter(Versions::isRelease).max(Versions.ORDER).ifPresent(version -> json.addProperty("minecraft", version));
             list.add(json);
         }
         answer.add("found", list);
@@ -174,14 +215,60 @@ final class Addons {
         return answer;
     }
 
+    /** What the search and the page of a project tell alike. */
+    private static void tell(JsonObject json, JsonObject project, String followers, String updated, JsonArray categories) {
+        json.addProperty("about", project.get("description").getAsString());
+        json.addProperty("downloads", project.get("downloads").getAsLong());
+        json.addProperty("followers", project.get(followers).getAsLong());
+        json.addProperty("updated", OffsetDateTime.parse(project.get(updated).getAsString()).toInstant().toEpochMilli());
+        json.addProperty("client", text(project, "client_side"));
+        json.add("categories", categories);
+    }
+
+    private static String text(JsonObject json, String key) {
+        return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsString() : "";
+    }
+
+    /** Everything about one, to decide if it is the right one. */
+    JsonObject project(String named) throws IOException {
+        JsonObject project = modrinth.project(named), json = new JsonObject(), links = new JsonObject();
+        describe(json, project);
+        json.addProperty("type", project.get("project_type").getAsString());
+        json.addProperty("author", modrinth.author(named));
+        tell(json, project, "followers", "updated", project.getAsJsonArray("categories"));
+        json.addProperty("published", OffsetDateTime.parse(project.get("published").getAsString()).toInstant().toEpochMilli());
+        json.addProperty("body", text(project, "body"));
+        if (project.has("license") && project.get("license").isJsonObject()) json.addProperty("license", text(project.getAsJsonObject("license"), "id"));
+        for (String link : new String[]{"source", "issues", "wiki", "discord"}) {
+            String to = text(project, link + "_url");
+            if (to.startsWith("https://") || to.startsWith("http://")) links.addProperty(link, to);
+        }
+        json.add("links", links);
+        json.add("versions", project.getAsJsonArray("game_versions"));
+        JsonArray gallery = new JsonArray();
+        if (project.has("gallery") && project.get("gallery").isJsonArray()) {
+            for (JsonElement each : project.getAsJsonArray("gallery")) {
+                JsonObject picture = new JsonObject();
+                picture.addProperty("url", text(each.getAsJsonObject(), "url"));
+                picture.addProperty("title", text(each.getAsJsonObject(), "title"));
+                gallery.add(picture);
+            }
+        }
+        json.add("gallery", gallery);
+        return json;
+    }
+
+    /** What changed in a release, in the words of who made it. */
+    JsonObject news(String release) throws IOException {
+        JsonObject json = new JsonObject();
+        json.addProperty("text", text(modrinth.release(release), "changelog"));
+        return json;
+    }
+
     /** The versions of one that serve in this server, and what each needs to work. */
     JsonObject releases(Server server, String project) throws IOException {
         Modrinth.Place place = place(server);
-        List<JsonObject> every = modrinth.releases(place, project);
-        Set<JsonObject> shown = new LinkedHashSet<>(); //some have hundreds still being tested, and those cannot hide the finished ones
-        every.stream().filter(Addons::isFinished).limit(MOST_RELEASES).forEach(shown::add);
-        every.stream().filter(release -> !isFinished(release)).limit(MOST_TESTS).forEach(shown::add);
-        List<JsonObject> all = every.stream().filter(shown::contains).toList();
+        List<JsonObject> all = shown(modrinth.releases(place, project));
         Set<String> needed = new LinkedHashSet<>();
         for (JsonObject release : all) needed.addAll(needs(release).keySet());
         Map<String, JsonObject> projects = modrinth.projects(needed);
@@ -189,12 +276,7 @@ final class Addons {
         JsonObject choice = choose(all);
         JsonArray list = new JsonArray();
         for (JsonObject release : all) {
-            JsonObject json = new JsonObject();
-            json.addProperty("id", release.get("id").getAsString());
-            json.addProperty("version", release.get("version_number").getAsString());
-            json.addProperty("type", release.get("version_type").getAsString());
-            json.addProperty("at", at(release));
-            json.addProperty("size", Modrinth.file(release).size());
+            JsonObject json = tell(release);
             JsonArray needs = new JsonArray();
             for (String each : needs(release).keySet()) {
                 if (!projects.containsKey(each) || here.contains(each)) continue;
@@ -209,8 +291,26 @@ final class Addons {
         return answer;
     }
 
+    /** Some have hundreds still being tested, and those cannot hide the finished ones. */
+    static List<JsonObject> shown(List<JsonObject> every) {
+        Set<JsonObject> shown = new LinkedHashSet<>();
+        every.stream().filter(Addons::isFinished).limit(MOST_RELEASES).forEach(shown::add);
+        every.stream().filter(release -> !isFinished(release)).limit(MOST_TESTS).forEach(shown::add);
+        return every.stream().filter(shown::contains).toList();
+    }
+
+    static JsonObject tell(JsonObject release) {
+        JsonObject json = new JsonObject();
+        json.addProperty("id", release.get("id").getAsString());
+        json.addProperty("version", release.get("version_number").getAsString());
+        json.addProperty("type", release.get("version_type").getAsString());
+        json.addProperty("at", at(release));
+        json.addProperty("size", Modrinth.file(release).size());
+        return json;
+    }
+
     /** The newest finished one, or the newest of all. */
-    private static JsonObject choose(List<JsonObject> releases) {
+    static JsonObject choose(List<JsonObject> releases) {
         return releases.stream().filter(Addons::isFinished).findFirst().orElse(releases.isEmpty() ? null : releases.getFirst());
     }
 

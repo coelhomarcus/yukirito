@@ -10,5 +10,6 @@ test('only what fits in the machine is offered', () => {
   expect(amounts(mods)).toEqual([1024, 2048, 4096])
   expect([amounts(mods, 3000), suggested(mods, 3000)]).toEqual([[1024, 2048], 2048])
   expect([amounts(mods, 0), suggested(mods, 0)]).toEqual([[1024], 1024])
+  expect([amounts(kindBy('pack')!), suggested(kindBy('pack')!)]).toEqual([[2048, 4096, 6144], 4096])
   expect([suggested(mods), suggested(kindBy('plugins')!), suggested(network)]).toEqual([4096, 2048, 512])
 })

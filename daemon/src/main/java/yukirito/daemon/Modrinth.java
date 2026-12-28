@@ -15,11 +15,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The open catalogue of plugins and mods. It publishes the sum of each file, and asks for no account. */
+/** The open catalogue of plugins, mods and modpacks. It publishes the sum of each file, and asks for no account. */
 class Modrinth {
 
     private static final String API = "https://api.modrinth.com/v2/", FILES = "cdn.modrinth.com";
-    static final int PAGE = 20;
+    static final String MODPACK = "modpack";
 
     /**
      * What a server takes from the catalogue.
@@ -59,14 +59,56 @@ class Modrinth {
         return words;
     }
 
-    /** Without a text, the most downloaded. */
-    JsonObject search(Place place, String text, int from) throws IOException {
+    /**
+     * What is looked for.
+     *
+     * @param order one of ORDERS
+     * @param with every one has all of these categories
+     * @param without and none of these
+     * @param hidden projects left out, by their ids
+     * @param alone only those that who plays doesn't have to install
+     * @param open only those with the code open
+     */
+    record Search(String text, int from, int count, String order, List<String> with, List<String> without, List<String> hidden, boolean alone, boolean open) {
+
+        static final List<String> ORDERS = List.of("relevance", "downloads", "follows", "updated", "newest");
+        private static final int MOST = 100;
+
+        Search {
+            if (text.length() > 200 || from < 0 || count < 1 || count > MOST || !ORDERS.contains(order) || with.size() + without.size() > 40 || hidden.size() > MOST) throw new IllegalArgumentException("Pedido inválido.");
+            for (List<String> names : List.of(with, without)) for (String name : names) if (!name.matches("[a-z0-9-]{2,40}")) throw new IllegalArgumentException("Pedido inválido.");
+            hidden.forEach(Modrinth::id);
+        }
+    }
+
+    JsonObject search(Place place, Search search) throws IOException {
         JsonArray facets = new JsonArray();
         facets.add(any("project_type:", List.of(place.type)));
         facets.add(any("categories:", place.loaders));
         if (!place.version.isEmpty()) facets.add(any("versions:", List.of(place.version)));
         if (place.type.equals("mod")) facets.add(any("server_side:", List.of("required", "optional", "unknown"))); //not those only for who plays
-        return ask("search?limit=" + PAGE + "&offset=" + from + "&index=" + (text.isEmpty() ? "downloads" : "relevance") + "&query=" + encode(text) + "&facets=" + encode(facets.toString()), null).getAsJsonObject();
+        if (place.type.equals(MODPACK)) facets.add(any("server_side:", List.of("required", "optional")));
+        search.with.forEach(name -> facets.add(any("categories:", List.of(name))));
+        search.without.forEach(name -> facets.add(any("categories!=", List.of(name))));
+        search.hidden.forEach(id -> facets.add(any("project_id!=", List.of(id))));
+        if (search.alone) facets.add(any("client_side:", List.of("optional", "unsupported")));
+        if (search.open) facets.add(any("open_source:", List.of("true")));
+        return ask("search?limit=" + search.count + "&offset=" + search.from + "&index=" + search.order + "&query=" + encode(search.text) + "&facets=" + encode(facets.toString()), null).getAsJsonObject();
+    }
+
+    /** @param named by its id or by the name in its address */
+    JsonObject project(String named) throws IOException {
+        return ask("project/" + named(named), null).getAsJsonObject();
+    }
+
+    /** Who makes it, or an empty text. */
+    String author(String named) throws IOException {
+        JsonArray members = ask("project/" + named(named) + "/members", null).getAsJsonArray();
+        for (JsonElement each : members) {
+            JsonObject member = each.getAsJsonObject();
+            if (member.has("is_owner") && member.get("is_owner").getAsBoolean() || members.size() == 1) return member.getAsJsonObject("user").get("username").getAsString();
+        }
+        return "";
     }
 
     private static JsonArray any(String start, List<String> words) {
@@ -77,7 +119,7 @@ class Modrinth {
 
     /** Only those that serve there, newest first. */
     List<JsonObject> releases(Place place, String project) throws IOException {
-        String asked = "project/" + id(project) + "/version?include_changelog=false&loaders=" + encode(any("", place.loaders).toString());
+        String asked = "project/" + named(project) + "/version?include_changelog=false&loaders=" + encode(any("", place.loaders).toString());
         if (!place.version.isEmpty()) asked += "&game_versions=" + encode(any("", List.of(place.version)).toString());
         List<JsonObject> all = new ArrayList<>();
         for (JsonElement each : ask(asked, null).getAsJsonArray()) if (place.takes(each.getAsJsonObject())) all.add(each.getAsJsonObject());
@@ -135,6 +177,10 @@ class Modrinth {
         return name;
     }
 
+    static boolean isModpack(JsonObject release) {
+        return main(release).get("filename").getAsString().toLowerCase().endsWith(".mrpack");
+    }
+
     private static JsonObject main(JsonObject release) {
         JsonArray files = release.getAsJsonArray("files");
         for (JsonElement each : files) if (each.getAsJsonObject().get("primary").getAsBoolean()) return each.getAsJsonObject();
@@ -145,6 +191,11 @@ class Modrinth {
     private static String id(String given) {
         if (!given.matches("[A-Za-z0-9]{6,12}")) throw new IllegalArgumentException("Pedido inválido.");
         return given;
+    }
+
+    private static String named(String given) {
+        if (!given.matches("[\\w!@$()`.+,\"'-]{3,64}")) throw new IllegalArgumentException("Pedido inválido.");
+        return encode(given);
     }
 
     private static String encode(String text) {

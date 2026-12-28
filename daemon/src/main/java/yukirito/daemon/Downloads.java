@@ -123,7 +123,7 @@ class Downloads {
             if (file.algorithm != null && !HexFormat.of().formatHex(digest.digest()).equalsIgnoreCase(file.sum)) {
                 throw new IOException("o arquivo não é o que quem o faz publicou: a soma " + file.algorithm + " é outra");
             }
-            check(target, file.algorithm == null);
+            if (!"SHA-512".equals(file.algorithm) || URI.create(file.url).getPath().toLowerCase().endsWith(".jar")) check(target, file.algorithm == null); //a modpack also has files that aren't a .jar
             whole = true;
             say.accept(file.algorithm == null ? "Baixado. Quem faz não publica uma soma para conferir." : "Baixado, com a soma " + file.algorithm + " conferida.");
         } catch (NoSuchAlgorithmException e) {

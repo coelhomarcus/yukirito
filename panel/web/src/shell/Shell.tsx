@@ -2,10 +2,12 @@ import {ChevronDown, Layers, LogOut, RotateCw, Search, UserCog, UserRound, WifiO
 import {useEffect, useRef, useState, type ReactNode} from 'react'
 import {Link, Navigate, Route, Routes, useLocation, useNavigate} from 'react-router'
 import {AccountPage} from '../account/Account'
-import {ACCOUNT, ADMIN, HOME} from '../address'
+import {ACCOUNT, ADMIN, HOME, MODPACKS} from '../address'
 import {Admin} from '../admin/Admin'
 import {Create} from '../home/Create'
 import {Dashboard} from '../home/Dashboard'
+import {PackPage} from '../modpacks/PackPage'
+import {Packs} from '../modpacks/Packs'
 import {ServerPage} from '../servers/ServerPage'
 import {useServers} from '../state'
 import {Button, Choice, Letter} from '../ui'
@@ -19,7 +21,7 @@ import {Safe} from './Safe'
 /** The panel from the inside: the top bar, with a button for each place, and what is open. */
 export function Shell({user, leave}: {user: string, leave: () => void}) {
   const {pathname} = useLocation(), {state, lost, error} = useServers(), [, page = '', id, tab, part] = pathname.split('/')
-  const server = page === 'servidor' ? state?.servers.find(one => one.id === id) : undefined, name = server?.name || ('/' + page === ADMIN ? 'Administração' : '/' + page === ACCOUNT ? 'Conta' : 'Servidores')
+  const server = page === 'servidor' ? state?.servers.find(one => one.id === id) : undefined, name = server?.name || ('/' + page === ADMIN ? 'Administração' : '/' + page === ACCOUNT ? 'Conta' : '/' + page === MODPACKS ? 'Modpacks' : 'Servidores')
   //each server, each of its tabs and each part of Configurações and of Administração starts from the top
   const spot = [page, id, page === 'servidor' && tab, tab === 'configuracoes' && part].join('/')
   useEffect(() => { document.title = name + ' · Yukirito' }, [name])
@@ -30,7 +32,7 @@ export function Shell({user, leave}: {user: string, leave: () => void}) {
     <header className="bg-card"><div className="frame flex h-14 items-center justify-between">
       <Link className="flex items-center gap-3 text-xl font-medium tracking-title max-md:gap-2.5 max-md:text-[19px]" to={HOME} aria-label="Yukirito, os servidores"><Brand/></Link>
       <nav className="-mr-2.5 flex items-center gap-1 max-md:gap-0" aria-label="Painel">
-        <Place to={HOME} name="Servidores" icon={Layers} on={!page || page === 'servidor'}/>
+        <Place to={HOME} name="Servidores" icon={Layers} on={!page || page === 'servidor' || '/' + page === MODPACKS}/>
         <Place to={ADMIN} name="Administração" icon={UserCog} on={'/' + page === ADMIN}/>
         <button type="button" className={cx(PLACE, 'grid w-10 place-items-center')} data-tip={'Procurar, ' + KEYS} aria-label="Procurar servidor, página ou ação" onClick={openPalette}><Search size={20} aria-hidden/></button>
         <Person user={user} on={'/' + page === ACCOUNT} leave={leave}/>
@@ -43,6 +45,8 @@ export function Shell({user, leave}: {user: string, leave: () => void}) {
     <Safe key={page === 'servidor' ? page + id : page} at={pathname}><Routes>
       <Route index element={<Page><Dashboard/></Page>}/>
       <Route path="servidor/:id/*" element={<ServerPage/>}/>
+      <Route path="modpacks" element={<Page><Packs/></Page>}/>
+      <Route path="modpacks/:pack" element={<Page><PackPage/></Page>}/>
       <Route path="admin/*" element={<Admin/>}/>
       <Route path="conta" element={<Page><AccountPage user={user}/></Page>}/>
       <Route path="*" element={<Navigate to={HOME} replace/>}/>

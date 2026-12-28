@@ -1,5 +1,5 @@
 import {Plus, Power, RefreshCw, RotateCw, Skull, Square} from 'lucide-react'
-import {Link} from 'react-router'
+import {Link, useNavigate} from 'react-router'
 import {serverPath} from '../address'
 import {api} from '../api/client'
 import type {Server} from '../api/types'
@@ -31,8 +31,11 @@ export function Dashboard() {
 }
 
 /** Without any server, the page is the choice of what the first one will be. */
-const First = () => <div className="mx-auto mt-[10vh] max-w-[720px]"><h1 className="text-center">Crie o primeiro servidor</h1><p className="mt-2 mb-7 text-center text-soft">O que ele vai ser? O programa é baixado de quem o faz, instalado e ligado sozinho.</p>
-  <div className="grid gap-2">{KINDS.map(kind => <KindChoice key={kind.id} kind={kind} className="bg-card hover:bg-raised" onClick={() => openCreate(kind.id)}/>)}</div></div>
+function First() {
+  const navigate = useNavigate()
+  return <div className="mx-auto mt-[10vh] max-w-[720px]"><h1 className="text-center">Crie o primeiro servidor</h1><p className="mt-2 mb-7 text-center text-soft">O que ele vai ser? O programa é baixado de quem o faz, instalado e ligado sozinho.</p>
+  <div className="grid gap-2">{KINDS.map(kind => <KindChoice key={kind.id} kind={kind} className="bg-card hover:bg-raised" onClick={() => kind.to ? navigate(kind.to) : openCreate(kind.id)}/>)}</div></div>
+}
 
 /** What is clicked stays above the link, which covers the whole card. */
 const ABOVE = 'relative flex-none'

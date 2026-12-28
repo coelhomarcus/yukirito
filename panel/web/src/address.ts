@@ -1,6 +1,6 @@
 // The addresses of the page, which React Router reads in shell/Shell.tsx and servers/ServerPage.tsx.
 
-export const HOME = '/', ADMIN = '/admin', ACCOUNT = '/conta'
+export const HOME = '/', ADMIN = '/admin', ACCOUNT = '/conta', MODPACKS = '/modpacks'
 
 /** The name of a file can have # and %, which mean something else in an address. */
 const written = (path: string) => path.split('/').map(encodeURIComponent).join('/')

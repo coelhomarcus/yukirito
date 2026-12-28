@@ -1,6 +1,8 @@
 import {ServerOff} from 'lucide-react'
 import {Navigate, Route, Routes, useLocation, useParams} from 'react-router'
-import {Installed, Search} from '../addons/Addons'
+import {Installed} from '../addons/Installed'
+import {ProjectPage} from '../addons/ProjectPage'
+import {Search} from '../addons/Search'
 import {fileAt, GONE, serverPath} from '../address'
 import {AgendaPage, OpenedPage} from '../agenda/Agenda'
 import type {Server} from '../api/types'
@@ -33,6 +35,7 @@ const Parts = ({server, has}: {server: Server, has: (tab: TabPath) => boolean}) 
   {has('jogadores') && <Route path="jogadores/:group?" element={<PlayersPage server={server}/>}/>}
   {has('plugins') && <Route path="plugins" element={<Installed server={server}/>}/>}
   {has('plugins') && <Route path="plugins/buscar" element={<Search server={server}/>}/>}
+  {has('plugins') && <Route path="plugins/buscar/:project" element={<ProjectPage server={server}/>}/>}
   <Route path="arquivos/*" element={<Files key={server.id} server={server}/>}/>
   <Route path="editar/*" element={<Edited server={server.id}/>}/>
   <Route path="backups" element={<BackupsPage server={server}/>}/>

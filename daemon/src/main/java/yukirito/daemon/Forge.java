@@ -47,11 +47,19 @@ final class Forge implements Software {
     public Installed install(String version, Workshop workshop) throws IOException {
         JsonObject promoted = promoted();
         String build = promoted.has(version + "-recommended") ? promoted.get(version + "-recommended").getAsString() : promoted.has(version + "-latest") ? promoted.get(version + "-latest").getAsString() : null;
+        if (build == null) throw Software.missing(name(), version);
+        return install(version, build, workshop);
+    }
+
+    /** @param given like 47.4.0, or with the version of Minecraft before it, as the older modpacks write it */
+    @Override
+    public Installed install(String version, String given, Workshop workshop) throws IOException {
+        String build = given.startsWith(version + "-") ? given.substring(version.length() + 1) : given;
         JsonObject known = downloads.json(FILES + "maven-metadata.json").getAsJsonObject();
-        if (build == null || !known.has(version)) throw Software.missing(name(), version);
+        if (!known.has(version)) throw Software.missing(name(), version);
         String full = null, start = version + "-" + build;
         for (JsonElement each : known.getAsJsonArray(version)) if (each.getAsString().equals(start) || each.getAsString().startsWith(start + "-")) full = each.getAsString();
-        if (full == null) throw Software.missing(name(), version);
+        if (full == null) throw Software.missing(name(), build);
         workshop.say("Forge " + build + " para o Minecraft " + version + ".");
         return Installers.run(workshop, MAVEN + full + "/forge-" + full + "-installer.jar", build, Versions.java(version), "libraries/net/minecraftforge/forge/" + full,
                 List.of("forge-" + full + "-shim.jar", "forge-" + full + ".jar", "forge-" + full + "-universal.jar"));
