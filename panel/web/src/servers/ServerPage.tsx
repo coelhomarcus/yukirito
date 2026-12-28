@@ -13,6 +13,7 @@ import {SubNav} from '../shell/SubNav'
 import {useServers} from '../state'
 import {Empty, Failed, Heading, Loading} from '../ui'
 import {ConsolePage} from './Console'
+import {GamePage} from './Game'
 import {NetworkPage} from './Network'
 import {OptionsPage} from './Options'
 import {StartupPage} from './Startup'
@@ -22,6 +23,7 @@ import './servers.css'
 const PAGES: Record<TabPath, (server: Server, rest: string) => ReactNode> = {
   '': server => <ConsolePage server={server}/>,
   jogadores: server => <PlayersPage server={server}/>,
+  minecraft: server => <GamePage server={server}/>,
   arquivos: (server, rest) => <Files server={server} path={rest}/>,
   agenda: (server, rest) => <AgendaPage server={server} path={rest}/>,
   backups: server => <BackupsPage server={server}/>,

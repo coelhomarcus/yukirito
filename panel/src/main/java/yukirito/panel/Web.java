@@ -84,7 +84,7 @@ final class Web {
         put("password", this::password);
         put("state", this::state);
         put("log", this::log);
-        for (String path : List.of("usage", "software", "console", "details", "files", "file", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
+        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
         put("versions", request -> daemon.ask("/versions", request.body, 60));
         put("create", this::create);
         put("command", this::command);
@@ -99,6 +99,8 @@ final class Web {
         act("erase", "arquivo", request -> "Apagou", Web::paths);
         act("zip", "arquivo", request -> "Compactou", Web::paths);
         act("unzip", "arquivo", request -> "Extraiu", request -> request.text("path"));
+        act("setoptions", "servidor", request -> "Mudou as opções do Minecraft", Web::options);
+        act("seticon", "servidor", request -> request.text("icon").isEmpty() ? "Tirou o ícone" : "Mudou o ícone", request -> "");
         act("player", "jogador", request -> PLAYERS.getOrDefault(request.text("action"), "Mudou"), request -> request.text("name").strip() + (request.body.has("reason") && !request.text("reason").isBlank() ? ", " + request.text("reason").strip() : ""));
         act("makebackup", "backup", request -> "Mandou fazer um backup", request -> request.text("title"));
         act("labelbackup", "backup", request -> "Mudou o backup", request -> request.text("name") + (request.text("title").isBlank() ? "" : ", " + request.text("title").strip()) + (request.body.get("locked").getAsBoolean() ? ", protegido de apagar" : ""));
@@ -248,6 +250,12 @@ final class Web {
         known.put("flags", "opções do Java");
         known.put("environment", "variáveis");
         return known.entrySet().stream().filter(entry -> request.body.has(entry.getKey())).map(Map.Entry::getValue).collect(Collectors.joining(", "));
+    }
+
+    private static String options(Request request) {
+        Map<String, String> known = new HashMap<>(Map.of("motd", "mensagem", "max-players", "máximo de jogadores", "gamemode", "modo de jogo", "force-gamemode", "modo ao entrar", "difficulty", "dificuldade", "pvp", "PvP", "allow-flight", "voo", "white-list", "whitelist", "online-mode", "contas originais"));
+        known.putAll(Map.of("view-distance", "distância que se vê", "simulation-distance", "distância que se mexe", "spawn-protection", "proteção do nascimento", "allow-nether", "Nether", "spawn-monsters", "monstros", "enable-command-block", "blocos de comando"));
+        return request.body.getAsJsonObject("values").keySet().stream().map(key -> known.getOrDefault(key, key)).collect(Collectors.joining(", "));
     }
 
     private static String paths(Request request) {

@@ -138,6 +138,11 @@ export interface OpenedFile {
   why?: 'link' | 'large' | 'binary'
 }
 
+/** As opções do server.properties que o painel mostra. Só vêm as que a versão dele tem. */
+export type GameOptions = Record<string, string>
+
+export interface ServerIcon { icon?: string, wrong?: boolean }
+
 export type PlayerAction = 'op' | 'deop' | 'allow' | 'disallow' | 'kick' | 'ban' | 'pardon'
 export interface Ban { name: string, reason: string, by: string, at: number }
 export interface Players {
@@ -246,6 +251,12 @@ export interface Calls {
   erase: [Of<{paths: string[]}>, None]
   zip: [Of<{paths: string[]}>, {path: string}]
   unzip: [Of<{path: string}>, None]
+  options: [Of, {values: GameOptions}]
+  setoptions: [Of<{values: GameOptions}>, {values: GameOptions}]
+  /** O server-icon.png em base64. `wrong` é o que está na pasta e o jogo não aceita. */
+  icon: [Of, ServerIcon]
+  /** Vazio tira o que havia. */
+  seticon: [Of<{icon: string}>, ServerIcon]
   players: [Of, Players]
   player: [Of<{action: PlayerAction, name: string, reason?: string}>, Players]
   backups: [Of, Backups]

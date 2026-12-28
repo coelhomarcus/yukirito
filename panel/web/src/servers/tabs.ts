@@ -1,10 +1,11 @@
 // As partes de um servidor, com o ícone de cada uma. `also` são outras palavras com que se procura.
-import {Archive, CalendarClock, EthernetPort, FolderOpen, History, Rocket, Settings, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
+import {Archive, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, Rocket, Settings, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
 import type {Server} from '../api/types'
 
 const TABS = [
   {path: '', name: 'Console', icon: SquareTerminal, also: 'comando log'},
   {path: 'jogadores', name: 'Jogadores', icon: Users, also: 'online op whitelist banir expulsar'},
+  {path: 'minecraft', name: 'Minecraft', icon: Gamepad2, also: 'opções dificuldade modo motd whitelist máximo server.properties'},
   {path: 'arquivos', name: 'Arquivos', icon: FolderOpen, also: 'pasta configuração plugins mods'},
   {path: 'agenda', name: 'Agenda', icon: CalendarClock, also: 'reinício horário'},
   {path: 'backups', name: 'Backups', icon: Archive, also: 'cópia restaurar'},
@@ -16,4 +17,4 @@ const TABS = [
 export type TabPath = typeof TABS[number]['path']
 
 /** Só as que servem para ele. */
-export const tabsOf = (server: Pick<Server, 'proxy'>) => TABS.filter(({path}) => path === 'jogadores' ? !server.proxy : true)
+export const tabsOf = (server: Pick<Server, 'proxy'>) => TABS.filter(({path}) => path === 'jogadores' || path === 'minecraft' ? !server.proxy : true)
