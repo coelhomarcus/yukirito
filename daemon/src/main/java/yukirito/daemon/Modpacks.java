@@ -43,15 +43,32 @@ final class Modpacks {
     JsonObject releases(String project) throws IOException {
         List<JsonObject> all = Addons.shown(modrinth.releases(new Modrinth.Place("", Modrinth.MODPACK, PROGRAMS, ""), project).stream().filter(Modpacks::serves).toList());
         JsonArray list = new JsonArray();
-        for (JsonObject release : all) {
-            JsonObject json = Addons.tell(release);
-            json.addProperty("software", program(release));
-            json.addProperty("minecraft", version(release));
-            json.add("needs", new JsonArray());
-            list.add(json);
-        }
+        for (JsonObject release : all) list.add(tell(release));
         JsonObject answer = new JsonObject(), choice = Addons.choose(all);
         answer.add("releases", list);
+        if (choice != null) answer.addProperty("choice", choice.get("id").getAsString());
+        return answer;
+    }
+
+    private static JsonObject tell(JsonObject release) {
+        JsonObject json = Addons.tell(release);
+        json.addProperty("software", program(release));
+        json.addProperty("minecraft", version(release));
+        json.add("needs", new JsonArray());
+        return json;
+    }
+
+    /** Those that can take the place of the one that is there: of the same program, newer, and never for an older Minecraft. */
+    JsonObject newer(Definition.Pack pack, String software, String minecraft) throws IOException {
+        List<JsonObject> every = modrinth.releases(new Modrinth.Place("", Modrinth.MODPACK, List.of(software), ""), pack.project()).stream().filter(Modpacks::serves).toList();
+        JsonObject now = every.stream().filter(one -> Modrinth.file(one).url().equals(pack.file().url())).findFirst().orElse(null), answer = new JsonObject();
+        List<JsonObject> all = now == null ? List.of() : Addons.shown(every.stream().filter(one -> Addons.isNewer(one, now) && Versions.ORDER.compare(version(one), minecraft) >= 0).toList());
+        JsonArray list = new JsonArray();
+        for (JsonObject release : all) list.add(tell(release));
+        answer.add("releases", list);
+        //for the same Minecraft first, since a world doesn't come back from a newer one, and whoever has a finished one is only told of another finished one
+        List<JsonObject> finished = all.stream().filter(one -> Addons.isFinished(one) || !Addons.isFinished(now)).toList(), same = finished.stream().filter(one -> version(one).equals(minecraft)).toList();
+        JsonObject choice = Addons.choose(same.isEmpty() ? finished : same);
         if (choice != null) answer.addProperty("choice", choice.get("id").getAsString());
         return answer;
     }

@@ -44,6 +44,7 @@ final class Server {
     private volatile String started = "";
     /** If something in its files changed since it was started, which it only reads at the next one. */
     private volatile boolean touched;
+    private volatile int missing;
 
     Server(Servers servers, Definition definition, Folder folder, Path log) {
         this.servers = servers;
@@ -282,9 +283,8 @@ final class Server {
         });
     }
 
-    /** @return what went wrong, null if nothing */
-    private String install() {
-        Software.Workshop workshop = new Software.Workshop() {
+    Software.Workshop workshop() {
+        return new Software.Workshop() {
             @Override
             public Folder folder() {
                 return folder;
@@ -311,11 +311,18 @@ final class Server {
                 runInstaller(java, jar, arguments);
             }
         };
+    }
+
+    /** @return what went wrong, null if nothing */
+    private String install() {
+        Software.Workshop workshop = workshop();
         try {
             Definition.Pack pack = read(one -> one.pack);
             if (pack != null && pack.build().isEmpty()) {
                 say("Instalando o modpack " + pack.title() + " " + pack.version() + ".");
-                Modpack.Index index = Modpack.install(pack, workshop, new Modrinth(servers.downloads()));
+                Modpack.Done brought = Modpack.install(pack, workshop, new Modrinth(servers.downloads()));
+                Modpack.Index index = brought.index();
+                missing = brought.missing();
                 change(one -> { //it knows better than the catalogue
                     one.software = index.software();
                     one.version = index.version();
@@ -349,6 +356,20 @@ final class Server {
         return progress;
     }
 
+    /** What is being done now has nothing to count. */
+    void forgetProgress() {
+        progress = null;
+    }
+
+    /** How many mods that others ask for aren't here, as of the last time somebody looked. */
+    int missing() {
+        return missing;
+    }
+
+    void missing(int count) {
+        missing = count;
+    }
+
     private void runInstaller(int needs, String jar, String... arguments) throws IOException {
         Path java = servers.javas().program(servers.javas().pick(needs));
         List<String> command = new ArrayList<>(List.of(java.toString(), "-Xmx1G", "-Djava.awt.headless=true", "-jar", jar));
@@ -375,7 +396,7 @@ final class Server {
         }
     }
 
-    private void say(String text) {
+    void say(String text) {
         tell("[yukirito] " + text);
     }
 

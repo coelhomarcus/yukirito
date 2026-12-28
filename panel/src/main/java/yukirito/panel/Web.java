@@ -88,9 +88,10 @@ final class Web {
         put("state", this::state);
         put("log", this::log);
         for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
-        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
+        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack", "upgrades")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("skin", this::skin);
         put("create", this::create);
+        put("upgrade", this::upgrade);
         put("command", this::command);
         put("power", this::power);
         put("delete", this::delete);
@@ -227,6 +228,13 @@ final class Web {
         String id = answer.get("id").getAsString(), what = answer.has("pack") ? "modpack " + answer.remove("pack").getAsString() : request.text("software") + " " + (request.body.has("version") ? request.text("version") : "");
         names.put(id, request.text("name").strip());
         store.log(new Store.Entry(0, 0, request.account.username(), "servidor", "Criou o servidor", what.strip() + (request.body.has("eula") && request.body.get("eula").getAsBoolean() ? ", e aceitou a EULA" : ""), id, nameOf(request, id), request.ip));
+        return answer;
+    }
+
+    /** The daemon says which version it is, and not the page. */
+    private JsonObject upgrade(Request request) throws SQLException {
+        JsonObject answer = daemon.ask("/upgrade", request.body, 90);
+        log(request, "servidor", "Mandou atualizar o modpack", "para " + answer.remove("name").getAsString());
         return answer;
     }
 

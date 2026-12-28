@@ -28,9 +28,20 @@ The version of Minecraft decides the Java, among 8, 17, 21 and 25. Another one c
 - **What is left out**: what only works for who plays, such as shaders, resource packs, and the mods whose page on Modrinth says they don't work in a server. One that another mod says it needs stays. The console says which ones were left out, and which came inside the modpack without Modrinth knowing them.
 - **Who plays** almost always has to install the same modpack, in the same version. The last step says it, with the link.
 - **Reinstalar** keeps the build that the modpack asked for, and doesn't touch the mods.
-- **What it doesn't do**: Quilt, and changing a server to a newer version of its modpack. Create another server for that.
+- **What it doesn't do**: Quilt, and going to an older version of the modpack, except by a backup.
 
-Some modpacks don't bring all their mods, because the author sends each person to download the rest from another site. Such a server stops when starting, and the console says which mods are missing: send them in **Arquivos**, to the `mods` folder.
+### A newer version of the modpack
+
+**Mods** shows the modpack of the server and, when there is a newer version for the same program, **Atualizar o modpack**. The server has to be off. It suggests the newest one for the same Minecraft, and says so when the Minecraft changes too: the world is converted when the server starts, and only goes back by the backup.
+
+- **Before anything changes**, everything is downloaded and a backup is made. If something fails, or the daemon stops in the middle, the server goes back to it by itself.
+- **What changes**: the mods of the modpack, and its files that are still as it brought them. What the new version no longer has is erased.
+- **What stays**: the world, the mods you added, and the files that changed here. Mods rewrite their own settings, so some of those stay too: the console lists every one that the new version wanted to change.
+- **What stays out**: the mods of the modpack that you had removed, unless another one needs them.
+
+### Mods that are missing
+
+Some modpacks don't bring all their mods, because the author sends each person to download the rest from another site. **Mods** lists the ones that others ask for and aren't there, with who asks for each, and the console page warns about it. Look for them with **Buscar**, or download them from the site of the author and send them in **Arquivos**, to the `mods` folder. This is read from the mods themselves, so it works for any server with mods, not only for those of a modpack. It doesn't check versions.
 
 ## Each server
 
@@ -41,7 +52,7 @@ Some modpacks don't bring all their mods, because the author sends each person t
 - **Jogadores** shows who is on, by the query protocol of the game, and changes the operators, the whitelist and the banned by its commands, so the server has to be on. The skin is that of the Mojang account with the name. The daemon turns `enable-query` on for this. It answers in UDP, which the compose doesn't publish: running the daemon by hand, close the UDP of `PORTS` in the firewall.
 - **Plugins** (Paper, Purpur, Velocity) or **Mods** (Fabric, Forge, NeoForge) searches [Modrinth](https://modrinth.com) for what works on that version, and checks each file with the SHA-512 it publishes. The filters and the page of the search are in the address, so a search can be kept. **Configurar** opens the settings of a plugin, which only exist after the server starts with it for the first time. What isn't there is sent in **Arquivos**, to the `plugins` or `mods` folder. The pictures come straight from Modrinth to your browser, and the skins from Mojang.
 - **If it crashes**, it starts again up to three times, waiting longer each time, and then stops and says why. One stopped on purpose, even by `stop` in the console, stays off.
-- **Backups** are a zip of the whole folder, made with the server on. The oldest one leaves when there are more than 10, except the locked ones. They are on the same machine: download one from time to time.
+- **Backups** are a zip of the whole folder, made with the server on. Restoring one also brings back the version of the program, and of the modpack, that the server had. The oldest one leaves when there are more than 10, except the locked ones. They are on the same machine: download one from time to time.
 - **Erasing** a server erases its files and its backups, and asks to type its name.
 
 ## Safety

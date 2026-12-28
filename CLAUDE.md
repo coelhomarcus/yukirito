@@ -53,6 +53,8 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - **Configurar**, in a plugin, opens what `Descriptor` found by the name written inside its .jar, which is somebody else's text: it is only compared with the folders that exist, never used as a path.
 - Plugins and mods come only from Modrinth, checked against the SHA-512, and nothing goes to the folder before everything needed has arrived. One the catalogue doesn't know is never replaced.
 - A modpack (`Modpack`) is a list written by anyone: a path that leaves the folder, a site out of `HOSTS` or a file without a SHA-512 refuses it whole. Only the sum decides if a file is right, since the sizes in the lists are often wrong.
+- A newer version of a modpack (`Upgrades`) only touches the server after everything came and a backup was made, whose name stays in `undo` until it ends: a daemon that starts and finds one goes back to it. What isn't as the modpack brought it belongs to the person, and stays. A world is never touched, except its `datapacks`.
+- What a mod is and needs is read from its .jar, in `Needs`, for the program that will run it. When in doubt it is taken as nothing: a warning that isn't true is worse than a missing one.
   Everything arrives in a temporary folder first, and the program goes in after it, from its official source, in the build that the list asks for (`Definition.Pack.build`).
   The authors say that almost everything goes to the server: what the page of each mod says doesn't work there is left out, except what another mod needs (`Needs`), and the console says what was left out.
 - No containers per server and no access to the Docker socket: it runs beside Dokploy.

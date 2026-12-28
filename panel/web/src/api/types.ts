@@ -14,10 +14,10 @@ export interface Server {
   proxy?: boolean
   /** Empty in a jar of one's own. */
   version: string
-  /** What it was created with. With `needed`, who plays has to have the same one. */
+  /** The modpack it has. With `needed`, who plays has to have the same one. */
   pack?: {title: string, version: string, slug: string, needed?: boolean}
   install: 'INSTALLING' | 'FAILED' | 'READY'
-  /** Where the installation is, in bytes. Missing while it looks for what to download. `total` is 0 if the source doesn't say, and with `setup` it is already the installer that runs. */
+  /** Where the installation is, or the update of the modpack, in bytes. Missing while it looks for what to download. `total` is 0 if the source doesn't say, and with `setup` it is already the installer that runs. */
   progress?: {done: number, total: number, setup: boolean}
   /** Why it wasn't installed. */
   error?: string
@@ -30,6 +30,8 @@ export interface Server {
   outdated?: boolean
   /** What is being done with its files, and doesn't let it start. */
   busy?: string
+  /** How many mods that others ask for aren't in its folder, as of the last time someone looked. */
+  missing?: number
   /** Why it didn't start, or gave up starting. */
   problem?: string
   /** How many times it crashed in 24 hours, and when the last one was. */
@@ -183,7 +185,9 @@ export interface Addon extends Partial<Project> {
   settings?: string
 }
 /** @see silent Modrinth didn't answer, and only the files are known */
-export interface Addons { installed: Addon[], silent?: boolean }
+/** @property by the names of the files that ask for it */
+export interface Missing { id: string, by: string[] }
+export interface Addons { installed: Addon[], silent?: boolean, missing?: Missing[] }
 export type SearchOrder = 'relevance' | 'downloads' | 'follows' | 'updated' | 'newest'
 export interface Asked { text: string, from: number, count: number, order: SearchOrder, with: string[], without: string[], hidden: string[], alone: boolean, open: boolean }
 export interface Found extends Project {
@@ -334,6 +338,9 @@ export interface Calls {
   /** `program` and `minecraft` are empty for any. */
   modpacks: [Asked & {program: string, minecraft: string}, {found: Found[], total: number}]
   modpack: [{project: string}, {releases: PackRelease[], choice?: string}]
+  /** The versions that the modpack of a server can go to. `error` is why the last time didn't work. */
+  upgrades: [Of, {releases: PackRelease[], choice?: string, error?: string}]
+  upgrade: [Of<{release: string}>, None]
   releases: [Of<{project: string}>, {releases: Release[], choice?: string}]
   install: [Of<{release: string, name: string}>, {names: string[]}]
   uninstall: [Of<{file: string}>, None]

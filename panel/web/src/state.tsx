@@ -44,9 +44,9 @@ export const isAlive = ({state}: Server) => state === 'ON' || state === 'STARTIN
 export const whyDown = ({install, error, state, problem}: Server) => install === 'FAILED' ? error : state === 'OFF' ? problem : undefined
 
 export interface Step { name: string, value: string, of?: string, part?: number, whole?: number }
-/** Where the installation is, in words. Without `whole`, it isn't known how much is left. */
-export function installing({install, progress}: Pick<Server, 'install' | 'progress'>): Step | undefined {
-  if (install !== 'INSTALLING') return
+/** Where the installation or the update of the modpack is, in words. Without `whole`, it isn't known how much is left. */
+export function installing({install, busy, progress}: Pick<Server, 'install' | 'busy' | 'progress'>): Step | undefined {
+  if (install !== 'INSTALLING' && !(busy && progress)) return
   if (!progress) return {name: 'Preparando', value: 'Procurando o arquivo'}
   const {done, total, setup} = progress
   if (setup) return {name: 'Último passo', value: 'Rodando o instalador'}

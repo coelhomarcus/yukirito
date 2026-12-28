@@ -33,6 +33,9 @@ final class Addons {
     private record Called(long size, long modified, String name) {
     }
 
+    private record Asks(long size, long modified, Needs needs) {
+    }
+
     /** @param release null if the catalogue does not know the file */
     private record Installed(Folder.Entry file, String sha1, JsonObject release) {
         String project() {
@@ -48,6 +51,8 @@ final class Addons {
     private final Map<String, Sum> sums = new ConcurrentHashMap<>();
     /** What each one calls itself, by the server and the name of the file. */
     private final Map<String, Called> names = new ConcurrentHashMap<>();
+    /** What each mod needs, by the server and the name of the file. */
+    private final Map<String, Asks> needs = new ConcurrentHashMap<>();
     /** The servers where something is being installed or removed. */
     private final Set<String> working = ConcurrentHashMap.newKeySet();
 
@@ -105,14 +110,55 @@ final class Addons {
             list.add(json);
         }
         answer.add("installed", list);
+        Map<String, List<String>> missing = missing(server, place);
+        if (!missing.isEmpty()) {
+            JsonArray those = new JsonArray();
+            missing.forEach((id, by) -> {
+                JsonObject json = new JsonObject();
+                json.addProperty("id", id);
+                JsonArray names = new JsonArray();
+                by.forEach(names::add);
+                json.add("by", names);
+                those.add(json);
+            });
+            answer.add("missing", those);
+        }
         return answer;
     }
 
-    private static boolean isNewer(JsonObject next, JsonObject now) {
+    boolean isWorking(Server server) {
+        return working.contains(server.id);
+    }
+
+    /** The mods that others ask for and aren't here, each one with the files that ask. One that is on with everything has none, whatever they say. */
+    Map<String, List<String>> missing(Server server, Modrinth.Place place) throws IOException {
+        Map<String, List<String>> missing = Map.of();
+        if (place.folder().equals("mods") && (server.unit.state() != Unit.State.ON || server.isOutdated())) {
+            String software = server.read(one -> one.software);
+            Map<String, Needs> all = new LinkedHashMap<>();
+            for (Folder.Entry file : files(server, place)) {
+                String path = place.folder() + "/" + file.name(), key = server.id + "/" + path;
+                Asks known = needs.get(key);
+                if (known == null || known.size != file.size() || known.modified != file.modified()) {
+                    try {
+                        needs.put(key, known = new Asks(file.size(), file.modified(), Modpack.needs(server.folder, path, software)));
+                    } catch (NoSuchFileException e) { //it went away in the meantime
+                        continue;
+                    }
+                }
+                all.put(file.name(), known.needs);
+            }
+            missing = Needs.missing(all);
+        }
+        server.missing(missing.size());
+        return missing;
+    }
+
+    static boolean isNewer(JsonObject next, JsonObject now) {
         return !next.get("id").equals(now.get("id")) && at(next) > at(now);
     }
 
-    private static boolean isFinished(JsonObject release) {
+    static boolean isFinished(JsonObject release) {
         return release.get("version_type").getAsString().equals("release");
     }
 
@@ -408,5 +454,9 @@ final class Addons {
         if (server.busy() != null) throw new IllegalArgumentException(server.busy() + ". Espere acabar.");
         if (server.read(one -> one.install) == Definition.Install.INSTALLING) throw new IllegalArgumentException("Espere a instalação do servidor acabar.");
         if (!working.add(server.id)) throw new IllegalArgumentException("Espere a instalação que está sendo feita.");
+        if (server.busy() != null) { //whoever took it in the meantime may not have seen this one
+            working.remove(server.id);
+            throw new IllegalArgumentException(server.busy() + ". Espere acabar.");
+        }
     }
 }

@@ -11,6 +11,8 @@ import {isRunning, kindOf} from '../state'
 import {ask, Block, Button, Choice, Empty, Failed, Heading, Loading, More, Note, SearchBox} from '../ui'
 import {AT_END, LINE} from '../ui/looks'
 import {bytes, plural} from '../words'
+import {OwnPack} from '../modpacks/Own'
+import {MissingMods} from './Missing'
 import {called, later, Picture, projectPath, searchPath, useInstalled} from './parts'
 
 /** From how many on it is worth searching among them. */
@@ -31,8 +33,9 @@ export function Installed({server}: {server: Server}) {
   }
   const list = (those: Addon[]) => <ul>{those.map(each => <Item key={each.file} addon={each} busy={busy} off={!isRunning(server)} settings={() => navigate(fileAt(id, each.settings!))} on={on} open={part => navigate(projectPath(id, each.slug!) + (part ? '?parte=versoes' : ''))} update={() => update([each])} remove={() => remove(each)}/>)}</ul>
   const newer = found.filter(each => each.update), same = found.filter(each => !each.update)
-  return <><Heading part title={many} about={all.length ? undefined : `Coisas novas para o ${kindOf(server)}, do catálogo do Modrinth.`}>{all.length >= MANY && <SearchBox className="w-60 max-md:w-full" label={`Procurar nos ${plural(all.length, 'instalado', 'instalados')}`} value="" find={find}/>}<Button look="main" icon={Plus} onClick={() => navigate(searchPath(id))}>Adicionar {few}</Button></Heading>
+  return <><Heading part title={many} about={!data || all.length ? undefined : `Coisas novas para o ${kindOf(server)}, do catálogo do Modrinth.`}>{all.length >= MANY && <SearchBox className="w-72 max-md:w-full" label={`Procurar nos ${plural(all.length, 'instalado', 'instalados')}`} value="" find={find}/>}<Button look="main" icon={Plus} onClick={() => navigate(searchPath(id))}>Adicionar {few}</Button></Heading>
     {server.outdated && <Note tone="warn">Algo mudou e só vale depois de reiniciar.</Note>}
+    {(data || error) && (server.pack || data?.missing) && <div className="mb-gap grid grid-cols-1 gap-gap">{data?.missing && <MissingMods server={server} missing={data.missing} all={all}/>}{server.pack && <OwnPack server={server}/>}</div>}
     {server.pack?.needed && newer.length > 0 && <Note>Estes mods são do modpack {server.pack.title} {server.pack.version}. Ao atualizar um deles, quem joga pode precisar da mesma versão.</Note>}
     {data?.silent && <Note tone="warn">O Modrinth não respondeu: por enquanto aparecem só os nomes dos arquivos.</Note>}
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : !all.length ? <Block title="Instalados"><Empty icon={Blocks}>Nenhum {one} ainda. Busque um para adicionar, ou envie o .jar em Arquivos, na pasta {few}.</Empty></Block> : <div className="grid grid-cols-1 gap-gap">

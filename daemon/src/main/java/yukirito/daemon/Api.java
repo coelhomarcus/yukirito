@@ -61,7 +61,7 @@ final class Api {
     /** Changes when this program starts again, and the lines of the consoles count from 0. */
     private final String start = Long.toString(System.currentTimeMillis(), 36);
 
-    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Modpacks modpacks, Address address, String host, int port, String token) throws IOException {
+    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Modpacks modpacks, Upgrades upgrades, Address address, String host, int port, String token) throws IOException {
         this.servers = servers;
         this.backups = backups;
         this.agenda = agenda;
@@ -153,6 +153,8 @@ final class Api {
             Players.act(one, body.get("action").getAsString(), body.get("name").getAsString(), body.has("reason") ? body.get("reason").getAsString() : "");
             return Players.list(one);
         });
+        own("/upgrades", (one, body) -> catalogue(() -> upgrades.list(one)));
+        own("/upgrade", (one, body) -> answer("name", upgrades.begin(one, choose(body.get("release").getAsString()))));
         own("/addons", (one, body) -> addons.list(one));
         own("/search", (one, body) -> catalogue(() -> addons.search(one, asked(body))));
         own("/releases", (one, body) -> catalogue(() -> addons.releases(one, body.get("project").getAsString())));
@@ -233,6 +235,7 @@ final class Api {
         json.addProperty("seconds", (System.currentTimeMillis() - unit.since()) / 1000);
         if (one.isOutdated()) json.addProperty("outdated", true);
         if (one.busy() != null) json.addProperty("busy", one.busy());
+        if (one.missing() > 0 && unit.state() != Unit.State.ON) json.addProperty("missing", one.missing());
         if (unit.problem() != null) json.addProperty("problem", unit.problem());
         List<Long> crashes = unit.crashes();
         if (!crashes.isEmpty()) {

@@ -12,6 +12,7 @@ final class Causes {
 
     static {
         KNOWN.put(Pattern.compile("UnsupportedClassVersionError|requires (running the server with )?Java|Unsupported Java detected"), "O programa não aceita este Java: troque em Configurações, Programa.");
+        KNOWN.put(Pattern.compile("Missing or unsupported mandatory dependencies|requires .{1,200}which is missing!"), "Faltam mods que outros pedem: veja quais em Mods.");
         KNOWN.put(Pattern.compile("FAILED TO BIND TO PORT|Address already in use|Can't bind to"), "A porta já está em uso.");
         KNOWN.put(Pattern.compile("OutOfMemoryError|Could not reserve enough space|insufficient memory"), "Faltou memória RAM: aumente em Configurações, Memória RAM.");
         KNOWN.put(Pattern.compile("need to agree to the EULA"), "Falta aceitar a EULA, em eula.txt.");

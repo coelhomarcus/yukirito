@@ -20,7 +20,7 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 ## 🌟 Features
 
 - **Servers** with Paper, Purpur, Vanilla, Fabric, Forge, NeoForge, Velocity or your own jar, installed from the official source with the right Java.
-- **Modpacks** from Modrinth: choose one, and the server is created with its mods, its settings and the exact program it asks for.
+- **Modpacks** from Modrinth: choose one, and the server is created with its mods, its settings and the exact program it asks for. Later it goes to a newer version of the modpack, with a backup made just before.
 - **Console** live, with colors, search, warnings and errors apart, and the RAM, processor and disk each server uses.
 - **Players** online with the head of their skin, which opens in 3D, and the whitelist, operators and bans.
 - **Server list** drawn as the game does it: edit the message with its colors and send any picture as the icon.

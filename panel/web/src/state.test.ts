@@ -29,6 +29,8 @@ test('where the installation is', () => {
   expect(at({done: 3 << 20, total: 0, setup: false})).toEqual({name: 'Baixando', value: '3 MB'})
   expect(at({done: 0, total: 0, setup: true})?.value).toBe('Rodando o instalador')
   expect(installing({install: 'READY'})).toBeUndefined()
+  expect(installing({install: 'READY', busy: 'Fazendo algo'})).toBeUndefined()
+  expect(installing({install: 'READY', busy: 'Atualizando o modpack', progress: {done: 1, total: 2, setup: false}})?.part).toBe(1)
 })
 test("why it isn't up", () => {
   expect(whyDown(server({install: 'FAILED', error: 'a soma é outra'}))).toBe('a soma é outra')

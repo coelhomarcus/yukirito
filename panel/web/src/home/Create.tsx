@@ -2,6 +2,7 @@ import {ArrowLeft, ArrowRight, Check, CircleAlert, Copy, FolderOpen, Package, Sq
 import {useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode} from 'react'
 import {useNavigate} from 'react-router'
 import {serverPath} from '../address'
+import {MissingNote} from '../addons/Missing'
 import {PROGRAMS, usual} from '../addons/filters'
 import {Picture, RELEASES} from '../addons/parts'
 import {api} from '../api/client'
@@ -124,6 +125,7 @@ function Done({id, close}: {id: string, close: () => void}) {
       <p className={cx('mt-1 flex flex-wrap items-center gap-x-2 text-md', own ? 'text-soft' : TONES[mood])} role="status">{own ? 'Criado. Falta o programa: envie o seu jar com o nome server.jar.' : <><Dot mood={mood}/>{said}{step && <span className="text-soft tabular-nums">{step.value} {step.of}</span>}</>}</p></div></div>
     {step && <Meter className="mt-4 h-1.5" part={step.part} whole={step.whole} label="Quanto já baixou"/>}
     {wrong && <p className="mt-3 wrap-anywhere text-[#ffb3b5]">{wrong}</p>}
+    <div className="mt-4 empty:hidden *:mb-0"><MissingNote server={server} close={close}/></div>
     <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] bg-raised py-4 pr-4 pl-5"><div className="min-w-0 flex-1 max-md:basis-full"><small className="block text-md text-soft">Endereço</small><b className="block text-xl leading-tight tracking-title wrap-anywhere text-ink">{address}</b></div><Button className="bg-lit! hover:bg-picked!" icon={Copy} onClick={() => copy(address, 'Endereço copiado.')}>Copiar</Button></div>
     <p className="mt-3 max-w-[70ch]">{about}</p>
     {pack && <p className="mt-3 max-w-[70ch]">{pack.needed ? <>Antes, cada um instala o <b className="text-ink">{pack.title} {pack.version}</b> no próprio Minecraft.</> : 'Segundo o autor do modpack, quem joga não precisa instalar nada.'} <a className={LINK} href={'https://modrinth.com/modpack/' + pack.slug} target="_blank" rel="noreferrer">Ver no Modrinth</a></p>}</Modal>

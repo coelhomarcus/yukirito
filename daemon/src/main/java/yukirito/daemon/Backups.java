@@ -1,5 +1,6 @@
 package yukirito.daemon;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -27,11 +28,19 @@ final class Backups {
     private record Backup(String name, long at, long size, String title, boolean locked) {
     }
 
+    /** What the server ran when it was made, without which its files may not even start. */
+    private record Program(String version, String build, int needs, List<String> launch, Definition.Pack pack) {
+        static Program of(Server server) {
+            return server.read(one -> new Program(one.version, one.build, one.needs, List.copyOf(one.launch), one.pack));
+        }
+    }
+
     /** Those with a lock are not counted. */
     static final int KEPT = 10;
     private static final int LONGEST_TITLE = 60;
     private static final String NAME = "\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}";
     private static final long LEAST_DISK = 1L << 30, SAVE_PATIENCE = 60_000;
+    private static final Gson GSON = new Gson();
     private static final Pattern SAVED = Pattern.compile("Saved the (game|world)");
 
     private final Servers servers;
@@ -114,6 +123,13 @@ final class Backups {
         make(server, title, false);
     }
 
+    /** For who already holds the server. @return its name */
+    String makeHeld(Server server, String title) throws IOException {
+        if (making.putIfAbsent(server.id, 0) != null) throw new IllegalArgumentException("Já tem um backup sendo feito.");
+        errors.remove(server.id);
+        return make(server, title.length() > LONGEST_TITLE ? title.substring(0, LONGEST_TITLE) : title, false);
+    }
+
     private void reserve(Server server) {
         if (server.read(one -> one.install) != Definition.Install.READY) throw new IllegalArgumentException("O servidor não está instalado.");
         if (server.busy() != null) throw new IllegalArgumentException(server.busy() + ". Espere acabar.");
@@ -121,13 +137,15 @@ final class Backups {
         errors.remove(server.id);
     }
 
-    private void make(Server server, String title, boolean locked) throws IOException {
+    private String make(Server server, String title, boolean locked) throws IOException {
         Path folder = servers.backups(server), file = null;
         boolean paused = false;
         try {
             Files.createDirectories(folder);
             Identity.permit(folder, "rwx------");
-            String name = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss").format(LocalDateTime.now());
+            LocalDateTime now = LocalDateTime.now();
+            while (Files.exists(folder.resolve(called(now) + ".zip"))) now = now.plusSeconds(1); //two in the same second, or the clock went back
+            String name = called(now);
             file = folder.resolve(name + ".fazendo");
             if (server.unit.state() == Unit.State.ON && !servers.software(server.read(one -> one.software)).isProxy()) {
                 paused = true;
@@ -143,9 +161,10 @@ final class Backups {
                     if (folder.toFile().getUsableSpace() < LEAST_DISK) throw new IllegalStateException("O disco está cheio.");
                 });
             }
-            label(server, name, title, locked);
+            label(server, name, title, locked, Program.of(server));
             Files.move(file, folder.resolve(name + ".zip"), StandardCopyOption.ATOMIC_MOVE);
             tidy(server);
+            return name;
         } catch (IOException | IllegalStateException e) {
             errors.put(server.id, e instanceof IllegalStateException ? e.getMessage() : "O último backup falhou: " + e.getMessage());
             throw e instanceof IOException io ? io : new IOException(e.getMessage());
@@ -154,6 +173,10 @@ final class Backups {
             if (file != null) Files.deleteIfExists(file);
             making.remove(server.id);
         }
+    }
+
+    private static String called(LocalDateTime at) {
+        return DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss").format(at);
     }
 
     /** Everything goes to the disk, and nothing else is written until save-on. */
@@ -184,21 +207,38 @@ final class Backups {
 
     void delete(Server server, String name) throws IOException {
         file(server, name);
+        if (server.read(one -> one.undo).equals(name)) throw new IllegalArgumentException("O servidor pode precisar deste backup agora: ele está sendo atualizado.");
         if (all(server).stream().anyMatch(backup -> backup.name.equals(name) && backup.locked)) throw new IllegalArgumentException("Este backup está protegido. Permita apagar antes de apagar.");
         remove(server, name);
     }
 
     void relabel(Server server, String name, String title, boolean locked) throws IOException {
         file(server, name);
-        label(server, name, title, locked);
+        label(server, name, title, locked, program(server, name));
     }
 
-    private void label(Server server, String name, String given, boolean locked) throws IOException {
+    /** Null in one made before this was kept. */
+    private Program program(Server server, String name) {
+        try {
+            JsonObject label = JsonParser.parseString(Files.readString(servers.backups(server).resolve(name + ".json"))).getAsJsonObject();
+            return label.has("program") ? GSON.fromJson(label.get("program"), Program.class) : null;
+        } catch (IOException | JsonParseException | IllegalStateException e) {
+            return null;
+        }
+    }
+
+    /** Before the program changes for the first time, those that don't say which one they had are of this one. */
+    void stamp(Server server) throws IOException {
+        for (Backup backup : all(server)) if (program(server, backup.name) == null) label(server, backup.name, backup.title, backup.locked, Program.of(server));
+    }
+
+    private void label(Server server, String name, String given, boolean locked, Program program) throws IOException {
         String title = given.replaceAll("\\p{Cntrl}", " ").strip();
         if (title.length() > LONGEST_TITLE) throw new IllegalArgumentException("O nome passa de " + LONGEST_TITLE + " letras.");
         JsonObject label = new JsonObject();
         label.addProperty("title", title);
         label.addProperty("locked", locked);
+        if (program != null) label.add("program", GSON.toJsonTree(program));
         Files.writeString(servers.backups(server).resolve(name + ".json"), label.toString());
     }
 
@@ -210,21 +250,8 @@ final class Backups {
         errors.remove(server.id);
         server.console.add("[yukirito] Restaurando o backup de " + name.replace('_', ' ') + ".");
         Thread.startVirtualThread(() -> {
-            Path fresh = server.folder.temporary(), old = server.folder.temporary();
             try {
-                Files.createDirectory(fresh);
-                Zips.Limits limits = Zips.Limits.of(servers.data());
-                Zips.extract(Files.newInputStream(file), fresh, new Zips.Limits(limits.bytes(), Integer.MAX_VALUE, Integer.MAX_VALUE));
-                Identity.permit(fresh, "rwx------");
-                Identity.own(fresh, server.read(one -> one.user));
-                server.forgetOptions(); //what comes back is what counts
-                Files.move(server.folder.root, old);
-                try {
-                    Files.move(fresh, server.folder.root);
-                } catch (IOException e) {
-                    Files.move(old, server.folder.root);
-                    throw e;
-                }
+                bring(server, name);
                 server.console.add("[yukirito] Backup restaurado.");
             } catch (IOException | RuntimeException e) {
                 errors.put(server.id, "O backup não foi restaurado, e nada mudou: " + e.getMessage());
@@ -232,14 +259,58 @@ final class Backups {
             } finally {
                 server.release();
                 servers.usage().recount(server);
-                try {
-                    Folder.erase(fresh);
-                    Folder.erase(old);
-                } catch (IOException e) {
-                    System.err.println("Sobrou uma pasta temporária: " + e.getMessage());
-                }
             }
         });
+    }
+
+    /** For who already holds the server. If it throws, nothing changed. */
+    void bring(Server server, String name) throws IOException {
+        Path file = file(server, name), fresh = server.folder.temporary(), old = server.folder.temporary();
+        Program program = program(server, name);
+        try {
+            Files.createDirectory(fresh);
+            Zips.Limits limits = Zips.Limits.of(servers.data());
+            Zips.extract(Files.newInputStream(file), fresh, new Zips.Limits(limits.bytes(), Integer.MAX_VALUE, Integer.MAX_VALUE));
+            Identity.permit(fresh, "rwx------");
+            Identity.own(fresh, server.read(one -> one.user));
+            server.forgetOptions(); //what comes back is what counts
+            Files.move(server.folder.root, old);
+            try {
+                Files.move(fresh, server.folder.root);
+            } catch (IOException e) {
+                Files.move(old, server.folder.root);
+                throw e;
+            }
+            server.change(one -> {
+                one.undo = "";
+                if (program == null) return;
+                one.version = program.version;
+                one.build = program.build;
+                one.needs = program.needs;
+                one.launch = new ArrayList<>(program.launch);
+                one.pack = program.pack;
+            });
+        } finally {
+            try {
+                Folder.erase(fresh);
+                Folder.erase(old);
+            } catch (IOException e) {
+                System.err.println("Sobrou uma pasta temporária: " + e.getMessage());
+            }
+        }
+    }
+
+    /** Those whose modpack was being changed when the daemon stopped go back to what they were. */
+    void recover() {
+        for (Server server : servers.all()) {
+            String name = server.read(one -> one.undo);
+            if (name.isEmpty()) continue;
+            try {
+                restore(server, name);
+            } catch (IOException | IllegalArgumentException e) {
+                server.console.add("[yukirito] A atualização do modpack parou no meio, e não deu para voltar ao backup: " + e.getMessage());
+            }
+        }
     }
 
     boolean isMaking(Server server) {
