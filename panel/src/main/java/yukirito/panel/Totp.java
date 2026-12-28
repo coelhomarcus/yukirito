@@ -46,7 +46,7 @@ final class Totp {
 
     /** What the QR code says to the app. */
     static String link(String user, String secret) {
-        return "otpauth://totp/yukirito:" + user + "?secret=" + secret + "&issuer=yukirito";
+        return "otpauth://totp/Yukirito:" + user + "?secret=" + secret + "&issuer=Yukirito";
     }
 
     private static byte[] decode(String secret) {

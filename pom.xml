@@ -8,7 +8,7 @@
     <artifactId>yukirito</artifactId>
     <version>1.0</version>
     <packaging>pom</packaging>
-    <name>yukirito</name>
+    <name>Yukirito</name>
 
     <modules>
         <module>daemon</module>

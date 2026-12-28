@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="panel/web/src/assets/icon.svg" alt="yukirito" width="96">
+  <img src="panel/web/src/assets/icon.svg" alt="Yukirito" width="96">
 </p>
 
-<h1 align="center">yukirito</h1>
+<h1 align="center">Yukirito</h1>
 
 <p align="center"><b>Your Minecraft servers, in one panel</b></p>
 
@@ -13,9 +13,9 @@
   <a href="https://github.com/coelhomarcus/yukirito/issues">Issues</a>
 </p>
 
-yukirito is an open-source, self-hosted project for learning, with no commercial goals. Run your own instance to create Minecraft servers on your machine and take care of them from the browser.
+Yukirito is an open-source, self-hosted project for learning, with no commercial goals. Run your own instance to create Minecraft servers on your machine and take care of them from the browser.
 
-The name is a tribute to yukirito, a Minecraft YouTuber I followed as a child.
+The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 
 ## 🌟 Features
 
@@ -50,7 +50,7 @@ bun run dev    # the page, reloading as you edit
 bun run check  # its tests, types and build
 ```
 
-yukirito uses Bun, TypeScript, React, React Router, Vite and Tailwind CSS on the page, and Java and PostgreSQL behind it.
+Yukirito uses Bun, TypeScript, React, React Router, Vite and Tailwind CSS on the page, and Java and PostgreSQL behind it.
 
 ## 🤝 Contributing and credits
 

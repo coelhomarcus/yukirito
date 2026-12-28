@@ -1,4 +1,4 @@
-# yukirito
+# Yukirito
 
 A manager of Minecraft servers: the panel creates servers, installs their program, and takes care of their console, files, backups and schedules.
 Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before changing anything.

@@ -10,7 +10,7 @@ const Code = ({hint, first}: {hint?: string, first?: boolean}) => <Field label="
 /** The screen to sign in, or the one to create the first account. */
 export function Door({stage, entered}: {stage: 'login' | 'setup' | 'in', entered: () => void}) {
   const [pending, setPending] = useState<{secret: string, qr: string}>()
-  useEffect(() => { document.title = 'yukirito' }, [])
+  useEffect(() => { document.title = 'Yukirito' }, [])
   return <div className="grid min-h-dvh content-center justify-items-center gap-6 px-4 py-8" data-door><p className="flex items-center gap-3.5 text-[26px] font-medium tracking-title"><Brand size={44}/></p>
     <div className="w-[min(440px,100%)] rounded-window bg-card px-8 pt-7 pb-8 max-md:px-5.5 max-md:py-6"><h1 className="mb-5 text-2xl">{stage === 'login' ? 'Entrar no painel' : pending ? 'Conectar o aplicativo' : 'Criar a sua conta'}</h1>
     {stage === 'login' ? <Sheet<'user' | 'password' | 'totp'> verb="Entrar" send={values => api('login', values).then(entered)}>

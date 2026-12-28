@@ -1,6 +1,6 @@
 # Deploy
 
-yukirito is two services from this repository, and each one has its own compose file:
+Yukirito is two services from this repository, and each one has its own compose file:
 
 | Service | File | What it needs |
 | --- | --- | --- |

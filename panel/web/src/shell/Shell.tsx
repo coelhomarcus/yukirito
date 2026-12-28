@@ -22,13 +22,13 @@ export function Shell({user, leave}: {user: string, leave: () => void}) {
   const server = page === 'servidor' ? state?.servers.find(one => one.id === id) : undefined, name = server?.name || ('/' + page === ADMIN ? 'Administração' : '/' + page === ACCOUNT ? 'Conta' : 'Servidores')
   //each server, each of its tabs and each part of Configurações and of Administração starts from the top
   const spot = [page, id, page === 'servidor' && tab, tab === 'configuracoes' && part].join('/')
-  useEffect(() => { document.title = name + ' · yukirito' }, [name])
+  useEffect(() => { document.title = name + ' · Yukirito' }, [name])
   useEffect(() => { scrollTo(0, 0) }, [spot])
   const filled = !!server && tab === 'arquivos' //the editor takes all the room there is
   const version = document.body.dataset.version, old = !!state && !!version && !version.startsWith('{') && state.panel !== version
   return <div className={cx('flex flex-col', filled ? 'h-dvh' : 'min-h-dvh')} data-filled={filled || undefined}>
     <header className="bg-card"><div className="frame flex h-14 items-center justify-between">
-      <Link className="flex items-center gap-3 text-xl font-medium tracking-title max-md:gap-2.5 max-md:text-[19px]" to={HOME} aria-label="yukirito, os servidores"><Brand/></Link>
+      <Link className="flex items-center gap-3 text-xl font-medium tracking-title max-md:gap-2.5 max-md:text-[19px]" to={HOME} aria-label="Yukirito, os servidores"><Brand/></Link>
       <nav className="-mr-2.5 flex items-center gap-1 max-md:gap-0" aria-label="Painel">
         <Place to={HOME} name="Servidores" icon={Layers} on={!page || page === 'servidor'}/>
         <Place to={ADMIN} name="Administração" icon={UserCog} on={'/' + page === ADMIN}/>
@@ -47,7 +47,7 @@ export function Shell({user, leave}: {user: string, leave: () => void}) {
       <Route path="conta" element={<Page><AccountPage user={user}/></Page>}/>
       <Route path="*" element={<Navigate to={HOME} replace/>}/>
     </Routes></Safe>
-    {!filled && <footer className="mx-auto mt-auto px-4 pt-2 pb-6 text-sm text-faint">yukirito</footer>}
+    {!filled && <footer className="mx-auto mt-auto px-4 pt-2 pb-6 text-sm text-faint">Yukirito</footer>}
   </div>
 }
 
