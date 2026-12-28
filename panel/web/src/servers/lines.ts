@@ -7,6 +7,8 @@ export interface Line {
   time?: string
   /** Whose it is: a plugin or a part of the server. */
   from?: string
+  /** The daemon itself said it. */
+  ours?: boolean
   /** Missing in the loose lines, which continue the one above. */
   kind?: Kind
 }
@@ -19,7 +21,7 @@ const OURS = /^\[yukirito\] (.*)$/
 /** Splits a line of the console into time, severity, whose it is and text. */
 export function parse(raw: string): Line {
   const ours = OURS.exec(raw), parts = SHORT.exec(raw) || LONG.exec(raw)
-  if (ours) return {text: ours[1]!, from: 'yukirito', kind: 'info'}
+  if (ours) return {text: ours[1]!, from: 'YUKIRITO', ours: true, kind: 'info'}
   if (!parts) return raw.startsWith('WARNING:') ? {text: raw, kind: 'warn'} : {text: raw} //those of Java itself
   const [, time, level = '', by, rest = ''] = parts, own = by ? null : /^\[([\w-]{2,24})\] (.+)$/.exec(rest)
   return {time, from: own ? own[1] : by?.replace(/\/.*$/, '').split('.').at(-1), text: own?.[2] ?? rest, kind: level === 'WARN' ? 'warn' : /ERROR|FATAL|SEVERE/.test(level) ? 'error' : 'info'}

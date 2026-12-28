@@ -29,7 +29,7 @@
   > div { display: grid; grid-template-columns: 8ch minmax(0, 1fr); gap: 2ch; padding: 1px 16px 1px 13px; border-left: 3px solid transparent; &:hover { background: #ffffff08 } }
   .text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0 }
   .time { color: #73738a }
-  .from { color: #b9a2f7; &::after { content: " › "; color: #5d5d72 } }
+  .from { color: #b9a2f7; &.ours { font-weight: 700 } &::after { content: " › "; color: #5d5d72; font-weight: 400 } }
   .number { color: #8ec5ff }
   .quote { color: #9fdc92 }
   .dim { color: var(--faint) }

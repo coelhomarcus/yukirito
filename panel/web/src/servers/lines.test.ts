@@ -13,7 +13,7 @@ test('splits the time, the severity and whose the line is', () => {
 test('understands the lines of Vanilla, Fabric and Forge, and those of the daemon', () => {
   expect(parse('[12:30:01] [Server thread/INFO]: Done (3.2s)!')).toEqual({time: '12:30:01', text: 'Done (3.2s)!', kind: 'info', from: undefined})
   expect(parse('[26Dec2026 12:30:01.123] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery/SCAN]: devagar')).toEqual({time: '12:30:01', text: 'devagar', kind: 'warn', from: 'moddiscovery'})
-  expect(parse('[yukirito] Baixando o Paper 1.21.11.')).toEqual({text: 'Baixando o Paper 1.21.11.', from: 'yukirito', kind: 'info'})
+  expect(parse('[yukirito] Baixando o Paper 1.21.11.')).toEqual({text: 'Baixando o Paper 1.21.11.', from: 'YUKIRITO', ours: true, kind: 'info'})
 })
 
 test('paints with the colors of the game and of the terminal', () => {

@@ -71,4 +71,5 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 - The page takes nothing from outside, except the pictures of Modrinth and the skins of Mojang.
 - The address of a server is always `useAddress`, never the domain of the panel: behind Cloudflare the game doesn't get through it.
 - A player always shows as `Player`, with the head and the name that open the skin (`src/skin`). The 3D is our own WebGL, without a library. The game's standard skins aren't here, since they are Mojang's.
+- In the console, what the daemon says comes from **YUKIRITO**, in capital letters and bold: it is one of the few places where bold is allowed.
 - A button with only an icon always has a `title`. Class names are shared by the whole page: before creating one, search the other `.css` files.

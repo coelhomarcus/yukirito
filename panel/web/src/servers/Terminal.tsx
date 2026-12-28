@@ -68,4 +68,4 @@ const pieces = (all: Piece[]) => all.map(([text, look], i) => look ? <span key={
 
 const Printed = memo(({row, search}: {row: Row, search: string}) => <div className={row.kind + (row.rest ? ' rest' : '')}>
   <span className="time">{pieces(marked(row.time || '', search))}</span>
-  <span className="text">{row.from && <span className="from">{pieces(marked(row.from, search))}</span>}{pieces(search ? marked(clean(row.text), search) : row.pieces)}</span></div>)
+  <span className="text">{row.from && <span className={row.ours ? 'from ours' : 'from'}>{pieces(marked(row.from, search))}</span>}{pieces(search ? marked(clean(row.text), search) : row.pieces)}</span></div>)

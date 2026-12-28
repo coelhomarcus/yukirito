@@ -10,6 +10,7 @@ export interface Row {
   text: string
   time?: string
   from?: string
+  ours?: boolean
   kind: Kind
   /** It continues the line above. */
   rest: boolean
