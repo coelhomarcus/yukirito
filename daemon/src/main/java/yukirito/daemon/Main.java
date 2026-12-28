@@ -22,7 +22,7 @@ public final class Main {
         Servers servers = new Servers(Path.of(env("DATA", "data")), ports, javas, downloads, Software.all(downloads), Memory.all());
         Backups backups = new Backups(servers);
         Agenda agenda = new Agenda(servers, backups);
-        Api api = new Api(servers, backups, agenda, env("DAEMON_HOST", "127.0.0.1"), port, token);
+        Api api = new Api(servers, backups, agenda, new Addons(servers, new Modrinth(downloads)), env("DAEMON_HOST", "127.0.0.1"), port, token);
         servers.start();
         agenda.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

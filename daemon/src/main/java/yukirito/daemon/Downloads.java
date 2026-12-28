@@ -1,6 +1,7 @@
 package yukirito.daemon;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
@@ -81,6 +82,15 @@ class Downloads {
         }
     }
 
+    /** An answer that changes, and is never kept. @param body null to only read */
+    JsonElement now(String url, JsonObject body) throws IOException {
+        try (InputStream input = open(url, Duration.ofSeconds(20), body).body()) {
+            byte[] bytes = input.readNBytes(LARGEST_LIST + 1);
+            if (bytes.length > LARGEST_LIST) throw new IOException("a resposta de " + URI.create(url).getHost() + " é grande demais");
+            return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
+        }
+    }
+
     String text(String url) throws IOException {
         try (InputStream body = open(url, Duration.ofSeconds(30)).body()) {
             byte[] bytes = body.readNBytes(LARGEST_LIST + 1);
@@ -113,7 +123,7 @@ class Downloads {
             if (file.algorithm != null && !HexFormat.of().formatHex(digest.digest()).equalsIgnoreCase(file.sum)) {
                 throw new IOException("o arquivo não é o que quem o faz publicou: a soma " + file.algorithm + " é outra");
             }
-            check(target);
+            check(target, file.algorithm == null);
             whole = true;
             say.accept(file.algorithm == null ? "Baixado. Quem faz não publica uma soma para conferir." : "Baixado, com a soma " + file.algorithm + " conferida.");
         } catch (NoSuchAlgorithmException e) {
@@ -123,20 +133,26 @@ class Downloads {
         }
     }
 
-    /** That it is a .jar, and not a page that says that something failed. */
-    static void check(Path jar) throws IOException {
+    /** That it is a .jar, and not a page that says that something failed. @param strict if nobody told its sum */
+    static void check(Path jar, boolean strict) throws IOException {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
-            if (zip.getEntry("META-INF/MANIFEST.MF") == null) throw new IOException("o arquivo não é um programa em Java");
+            if (strict && zip.getEntry("META-INF/MANIFEST.MF") == null) throw new IOException("o arquivo não é um programa em Java");
         } catch (java.util.zip.ZipException e) {
             throw new IOException("o arquivo veio estragado");
         }
     }
 
     Answer open(String url, Duration patience) throws IOException {
+        return open(url, patience, null);
+    }
+
+    private Answer open(String url, Duration patience, JsonObject body) throws IOException {
         URI address = URI.create(url);
         if (!"https".equals(address.getScheme())) throw new IOException("só se baixa por HTTPS: " + url);
         try {
-            HttpResponse<InputStream> response = http.send(HttpRequest.newBuilder(address).timeout(patience).header("User-Agent", agent).build(), HttpResponse.BodyHandlers.ofInputStream());
+            HttpRequest.Builder request = HttpRequest.newBuilder(address).timeout(patience).header("User-Agent", agent);
+            if (body != null) request.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString()));
+            HttpResponse<InputStream> response = http.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
             if (response.statusCode() == 200) return new Answer(response.body(), response.headers().firstValueAsLong("Content-Length").orElse(0));
             response.body().close();
             if (response.statusCode() == 404) throw new Missing(url);

@@ -1,0 +1,162 @@
+package yukirito.daemon;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** The open catalogue of plugins and mods. It publishes the sum of each file, and asks for no account. */
+class Modrinth {
+
+    private static final String API = "https://api.modrinth.com/v2/", FILES = "cdn.modrinth.com";
+    static final int PAGE = 20;
+
+    /**
+     * What a server takes from the catalogue.
+     *
+     * @param folder where they go
+     * @param type how the catalogue calls them
+     * @param loaders which programs they are made for, any of them serves
+     * @param version of Minecraft, empty if it does not matter, as in a proxy
+     */
+    record Place(String folder, String type, List<String> loaders, String version) {
+
+        boolean takes(JsonObject release) {
+            return loaders.stream().anyMatch(words(release, "loaders")::contains) && (version.isEmpty() || words(release, "game_versions").contains(version));
+        }
+    }
+
+    private final Downloads downloads;
+
+    Modrinth(Downloads downloads) {
+        this.downloads = downloads;
+    }
+
+    /** Null for a program that takes neither plugins nor mods, or that nobody knows. */
+    static Place place(String software, String version) {
+        return switch (software) {
+            case "paper" -> new Place("plugins", "plugin", List.of("paper", "spigot", "bukkit"), version);
+            case "purpur" -> new Place("plugins", "plugin", List.of("purpur", "paper", "spigot", "bukkit"), version);
+            case "velocity" -> new Place("plugins", "plugin", List.of("velocity"), "");
+            case "fabric", "forge", "neoforge" -> new Place("mods", "mod", List.of(software), version);
+            default -> null;
+        };
+    }
+
+    static List<String> words(JsonObject json, String key) {
+        List<String> words = new ArrayList<>();
+        if (json.has(key) && json.get(key).isJsonArray()) json.getAsJsonArray(key).forEach(word -> words.add(word.getAsString()));
+        return words;
+    }
+
+    /** Without a text, the most downloaded. */
+    JsonObject search(Place place, String text, int from) throws IOException {
+        JsonArray facets = new JsonArray();
+        facets.add(any("project_type:", List.of(place.type)));
+        facets.add(any("categories:", place.loaders));
+        if (!place.version.isEmpty()) facets.add(any("versions:", List.of(place.version)));
+        if (place.type.equals("mod")) facets.add(any("server_side:", List.of("required", "optional", "unknown"))); //not those only for who plays
+        return ask("search?limit=" + PAGE + "&offset=" + from + "&index=" + (text.isEmpty() ? "downloads" : "relevance") + "&query=" + encode(text) + "&facets=" + encode(facets.toString()), null).getAsJsonObject();
+    }
+
+    private static JsonArray any(String start, List<String> words) {
+        JsonArray list = new JsonArray();
+        words.forEach(word -> list.add(start + word));
+        return list;
+    }
+
+    /** Only those that serve there, newest first. */
+    List<JsonObject> releases(Place place, String project) throws IOException {
+        String asked = "project/" + id(project) + "/version?include_changelog=false&loaders=" + encode(any("", place.loaders).toString());
+        if (!place.version.isEmpty()) asked += "&game_versions=" + encode(any("", List.of(place.version)).toString());
+        List<JsonObject> all = new ArrayList<>();
+        for (JsonElement each : ask(asked, null).getAsJsonArray()) if (place.takes(each.getAsJsonObject())) all.add(each.getAsJsonObject());
+        return all;
+    }
+
+    JsonObject release(String id) throws IOException {
+        return ask("version/" + id(id), null).getAsJsonObject();
+    }
+
+    /** By their ids. */
+    Map<String, JsonObject> projects(Collection<String> ids) throws IOException {
+        Map<String, JsonObject> all = new LinkedHashMap<>();
+        if (ids.isEmpty()) return all;
+        for (JsonElement each : ask("projects?ids=" + encode(any("", List.copyOf(ids)).toString()), null).getAsJsonArray()) all.put(each.getAsJsonObject().get("id").getAsString(), each.getAsJsonObject());
+        return all;
+    }
+
+    /** Which release each file is, by its SHA-1. Those it does not know are left out. */
+    JsonObject known(Collection<String> sums) throws IOException {
+        return ask("version_files", sums(sums)).getAsJsonObject();
+    }
+
+    /** The newest release that serves there for each file, by its SHA-1. @param finished without those still being tested */
+    JsonObject newest(Place place, Collection<String> sums, boolean finished) throws IOException {
+        JsonObject body = sums(sums);
+        if (finished) body.add("version_types", any("", List.of("release")));
+        body.add("loaders", any("", place.loaders));
+        if (!place.version.isEmpty()) body.add("game_versions", any("", List.of(place.version)));
+        return ask("version_files/update", body).getAsJsonObject();
+    }
+
+    private static JsonObject sums(Collection<String> sums) {
+        JsonObject body = new JsonObject();
+        body.add("hashes", any("", List.copyOf(sums)));
+        body.addProperty("algorithm", "sha1");
+        return body;
+    }
+
+    /** The file of a release, which is only taken from them. */
+    static Downloads.File file(JsonObject release) {
+        JsonObject chosen = main(release);
+        String url = chosen.get("url").getAsString();
+        if (!FILES.equals(URI.create(url).getHost())) throw new IllegalArgumentException("O arquivo está fora do Modrinth.");
+        return new Downloads.File(url, "SHA-512", chosen.getAsJsonObject("hashes").get("sha512").getAsString(), chosen.get("size").getAsLong());
+    }
+
+    /** What it is called: a .jar, and nothing that goes to another folder. */
+    static String name(JsonObject release) {
+        return jar(main(release).get("filename").getAsString());
+    }
+
+    static String jar(String name) {
+        if (!name.toLowerCase().endsWith(".jar") || !Folder.parts(name).equals(List.of(name))) throw new IllegalArgumentException("Isto não é um .jar: " + name + ".");
+        return name;
+    }
+
+    private static JsonObject main(JsonObject release) {
+        JsonArray files = release.getAsJsonArray("files");
+        for (JsonElement each : files) if (each.getAsJsonObject().get("primary").getAsBoolean()) return each.getAsJsonObject();
+        if (files.isEmpty()) throw new IllegalArgumentException("Esta versão não tem arquivo.");
+        return files.get(0).getAsJsonObject();
+    }
+
+    private static String id(String given) {
+        if (!given.matches("[A-Za-z0-9]{6,12}")) throw new IllegalArgumentException("Pedido inválido.");
+        return given;
+    }
+
+    private static String encode(String text) {
+        return URLEncoder.encode(text, StandardCharsets.UTF_8);
+    }
+
+    /** @param body null to only read */
+    JsonElement ask(String path, JsonObject body) throws IOException {
+        try {
+            return downloads.now(API + path, body);
+        } catch (JsonParseException e) {
+            throw new IOException("o Modrinth respondeu algo que não se entende");
+        }
+    }
+}

@@ -53,15 +53,17 @@ final class Api {
     private final Backups backups;
     private final Agenda agenda;
     private final Transfers transfers;
+    private final Addons addons;
     private final byte[] token;
     private final HttpServer server;
     /** Changes when this program starts again, and the lines of the consoles count from 0. */
     private final String start = Long.toString(System.currentTimeMillis(), 36);
 
-    Api(Servers servers, Backups backups, Agenda agenda, String host, int port, String token) throws IOException {
+    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, String host, int port, String token) throws IOException {
         this.servers = servers;
         this.backups = backups;
         this.agenda = agenda;
+        this.addons = addons;
         this.token = token.getBytes(StandardCharsets.UTF_8);
         transfers = new Transfers(servers.temporary());
         server = HttpServer.create(new InetSocketAddress(host, port), 0);
@@ -137,6 +139,14 @@ final class Api {
             checkGame(one);
             Players.act(one, body.get("action").getAsString(), body.get("name").getAsString(), body.has("reason") ? body.get("reason").getAsString() : "");
             return Players.list(one);
+        });
+        own("/addons", (one, body) -> addons.list(one));
+        own("/search", (one, body) -> catalogue(() -> addons.search(one, body.get("text").getAsString(), body.get("from").getAsInt())));
+        own("/releases", (one, body) -> catalogue(() -> addons.releases(one, body.get("project").getAsString())));
+        own("/install", (one, body) -> addons.install(one, body.get("release").getAsString()));
+        own("/uninstall", (one, body) -> {
+            addons.remove(one, body.get("file").getAsString());
+            return new JsonObject();
         });
         own("/backups", (one, body) -> backups.list(one));
         own("/makebackup", (one, body) -> {
@@ -316,6 +326,18 @@ final class Api {
         if (text.isEmpty() || text.length() > LONGEST_COMMAND || text.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("Comando inválido.");
         if (!one.unit.command(text)) throw new IllegalArgumentException("O servidor está desligado.");
         return new JsonObject();
+    }
+
+    private interface Asked {
+        JsonObject answer() throws IOException;
+    }
+
+    private static JsonObject catalogue(Asked asked) {
+        try {
+            return asked.answer();
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Não deu para ver o Modrinth: " + e.getMessage() + ".");
+        }
     }
 
     /** A proxy has no world, and none of this. */

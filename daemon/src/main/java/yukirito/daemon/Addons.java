@@ -1,0 +1,312 @@
+package yukirito.daemon;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.channels.Channels;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.NotDirectoryException;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** The plugins or mods of a server: which are in its folder, and those that come from the catalogue. */
+final class Addons {
+
+    private record Sum(long size, long modified, String sha1) {
+    }
+
+    /** @param release null if the catalogue does not know the file */
+    private record Installed(Folder.Entry file, String sha1, JsonObject release) {
+        String project() {
+            return release == null ? null : release.get("project_id").getAsString();
+        }
+    }
+
+    private static final int MOST_RELEASES = 30, MOST_TESTS = 10, DEEPEST = 30;
+
+    private final Servers servers;
+    private final Modrinth modrinth;
+    /** Of the files already read, by the server and the name. */
+    private final Map<String, Sum> sums = new ConcurrentHashMap<>();
+    /** The servers where something is being installed or removed. */
+    private final Set<String> working = ConcurrentHashMap.newKeySet();
+
+    Addons(Servers servers, Modrinth modrinth) {
+        this.servers = servers;
+        this.modrinth = modrinth;
+    }
+
+    private static Modrinth.Place place(Server server) {
+        Modrinth.Place place = server.read(one -> Modrinth.place(one.software, one.version));
+        if (place == null) throw new IllegalArgumentException("Este programa não usa plugins nem mods.");
+        return place;
+    }
+
+    // ---- what is there
+
+    /** Each .jar of the folder. What the catalogue tells of them is missing if it does not answer. */
+    JsonObject list(Server server) throws IOException {
+        Modrinth.Place place = place(server);
+        JsonObject answer = new JsonObject();
+        List<Installed> all;
+        Map<String, JsonObject> projects = Map.of();
+        JsonObject newest = new JsonObject();
+        try {
+            all = installed(server, place);
+            projects = modrinth.projects(all.stream().map(Installed::project).filter(id -> id != null).distinct().toList());
+            //whoever has a finished one is only told of another finished one
+            for (boolean finished : new boolean[]{true, false}) {
+                List<String> those = all.stream().filter(one -> one.release != null && isFinished(one.release) == finished).map(Installed::sha1).toList();
+                if (!those.isEmpty()) modrinth.newest(place, those, finished).asMap().forEach(newest::add);
+            }
+        } catch (IOException e) {
+            all = files(server, place).stream().map(file -> new Installed(file, "", null)).toList();
+            answer.addProperty("silent", true);
+        }
+        JsonArray list = new JsonArray();
+        for (Installed one : all) {
+            JsonObject json = new JsonObject();
+            json.addProperty("file", one.file.name());
+            json.addProperty("size", one.file.size());
+            JsonObject project = one.release == null ? null : projects.get(one.project());
+            if (project != null) {
+                describe(json, project);
+                json.addProperty("version", one.release.get("version_number").getAsString());
+                JsonObject next = newest.has(one.sha1) ? newest.getAsJsonObject(one.sha1) : null;
+                if (next != null && isNewer(next, one.release)) {
+                    JsonObject update = new JsonObject();
+                    update.addProperty("id", next.get("id").getAsString());
+                    update.addProperty("version", next.get("version_number").getAsString());
+                    json.add("update", update);
+                }
+            }
+            list.add(json);
+        }
+        answer.add("installed", list);
+        return answer;
+    }
+
+    private static boolean isNewer(JsonObject next, JsonObject now) {
+        return !next.get("id").equals(now.get("id")) && at(next) > at(now);
+    }
+
+    private static boolean isFinished(JsonObject release) {
+        return release.get("version_type").getAsString().equals("release");
+    }
+
+    private static long at(JsonObject release) {
+        return Instant.parse(release.get("date_published").getAsString()).toEpochMilli();
+    }
+
+    private static void describe(JsonObject json, JsonObject project) {
+        json.addProperty("project", project.has("project_id") ? project.get("project_id").getAsString() : project.get("id").getAsString());
+        json.addProperty("title", project.get("title").getAsString());
+        json.addProperty("slug", project.get("slug").getAsString());
+        if (project.has("icon_url") && !project.get("icon_url").isJsonNull() && !project.get("icon_url").getAsString().isEmpty()) json.addProperty("icon", project.get("icon_url").getAsString());
+    }
+
+    private static List<Folder.Entry> files(Server server, Modrinth.Place place) throws IOException {
+        try {
+            return server.folder.list(place.folder()).stream().filter(one -> !one.folder() && !one.link() && one.name().toLowerCase().endsWith(".jar")).toList();
+        } catch (NoSuchFileException | NotDirectoryException e) { //it is made at the first start
+            return List.of();
+        }
+    }
+
+    private List<Installed> installed(Server server, Modrinth.Place place) throws IOException {
+        Map<Folder.Entry, String> files = new LinkedHashMap<>();
+        for (Folder.Entry file : files(server, place)) {
+            try {
+                files.put(file, sum(server, place.folder() + "/" + file.name(), file));
+            } catch (NoSuchFileException ignored) { //it went away in the meantime
+            }
+        }
+        JsonObject known = files.isEmpty() ? new JsonObject() : modrinth.known(new LinkedHashSet<>(files.values()));
+        List<Installed> all = new ArrayList<>();
+        files.forEach((file, sha1) -> all.add(new Installed(file, sha1, known.has(sha1) ? known.getAsJsonObject(sha1) : null)));
+        return all;
+    }
+
+    private String sum(Server server, String path, Folder.Entry file) throws IOException {
+        Sum known = sums.get(server.id + "/" + path);
+        if (known != null && known.size == file.size() && known.modified == file.modified()) return known.sha1;
+        try (InputStream input = Channels.newInputStream(server.folder.read(path))) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-1");
+            byte[] buffer = new byte[1 << 16];
+            for (int count; (count = input.read(buffer)) > 0; ) digest.update(buffer, 0, count);
+            String sha1 = HexFormat.of().formatHex(digest.digest());
+            sums.put(server.id + "/" + path, new Sum(file.size(), file.modified(), sha1));
+            return sha1;
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // ---- the catalogue
+
+    JsonObject search(Server server, String text, int from) throws IOException {
+        JsonObject found = modrinth.search(place(server), text.strip(), Math.max(0, from)), answer = new JsonObject();
+        JsonArray list = new JsonArray();
+        for (JsonElement element : found.getAsJsonArray("hits")) {
+            JsonObject hit = element.getAsJsonObject(), json = new JsonObject();
+            describe(json, hit);
+            json.addProperty("about", hit.get("description").getAsString());
+            json.addProperty("author", hit.get("author").getAsString());
+            json.addProperty("downloads", hit.get("downloads").getAsLong());
+            list.add(json);
+        }
+        answer.add("found", list);
+        answer.addProperty("total", found.get("total_hits").getAsInt());
+        return answer;
+    }
+
+    /** The versions of one that serve in this server, and what each needs to work. */
+    JsonObject releases(Server server, String project) throws IOException {
+        Modrinth.Place place = place(server);
+        List<JsonObject> every = modrinth.releases(place, project);
+        Set<JsonObject> shown = new LinkedHashSet<>(); //some have hundreds still being tested, and those cannot hide the finished ones
+        every.stream().filter(Addons::isFinished).limit(MOST_RELEASES).forEach(shown::add);
+        every.stream().filter(release -> !isFinished(release)).limit(MOST_TESTS).forEach(shown::add);
+        List<JsonObject> all = every.stream().filter(shown::contains).toList();
+        Set<String> needed = new LinkedHashSet<>();
+        for (JsonObject release : all) needed.addAll(needs(release).keySet());
+        Map<String, JsonObject> projects = modrinth.projects(needed);
+        List<String> here = needed.isEmpty() ? List.of() : installed(server, place).stream().map(Installed::project).toList();
+        JsonObject choice = choose(all);
+        JsonArray list = new JsonArray();
+        for (JsonObject release : all) {
+            JsonObject json = new JsonObject();
+            json.addProperty("id", release.get("id").getAsString());
+            json.addProperty("version", release.get("version_number").getAsString());
+            json.addProperty("type", release.get("version_type").getAsString());
+            json.addProperty("at", at(release));
+            json.addProperty("size", Modrinth.file(release).size());
+            JsonArray needs = new JsonArray();
+            for (String each : needs(release).keySet()) {
+                if (!projects.containsKey(each) || here.contains(each)) continue;
+                needs.add(projects.get(each).get("title").getAsString());
+            }
+            json.add("needs", needs);
+            list.add(json);
+        }
+        JsonObject answer = new JsonObject();
+        answer.add("releases", list);
+        if (choice != null) answer.addProperty("choice", choice.get("id").getAsString());
+        return answer;
+    }
+
+    /** The newest finished one, or the newest of all. */
+    private static JsonObject choose(List<JsonObject> releases) {
+        return releases.stream().filter(Addons::isFinished).findFirst().orElse(releases.isEmpty() ? null : releases.getFirst());
+    }
+
+    /** The projects it does not work without, and which release of each, or an empty text for any. */
+    private static Map<String, String> needs(JsonObject release) {
+        Map<String, String> needs = new LinkedHashMap<>();
+        if (!release.has("dependencies") || !release.get("dependencies").isJsonArray()) return needs;
+        for (JsonElement element : release.getAsJsonArray("dependencies")) {
+            JsonObject one = element.getAsJsonObject();
+            if (!one.get("dependency_type").getAsString().equals("required") || one.get("project_id") == null || one.get("project_id").isJsonNull()) continue;
+            JsonElement version = one.get("version_id");
+            needs.put(one.get("project_id").getAsString(), version == null || version.isJsonNull() ? "" : version.getAsString());
+        }
+        return needs;
+    }
+
+    // ---- putting and taking
+
+    /** With what it needs, in the place of the version that was there. Nothing goes to the folder before everything came. */
+    JsonObject install(Server server, String id) throws IOException {
+        Modrinth.Place place = place(server);
+        begin(server);
+        Map<JsonObject, Path> ready = new LinkedHashMap<>();
+        try {
+            JsonObject release = modrinth.release(id);
+            if (!place.takes(release)) throw new IllegalArgumentException("Esta versão não serve neste servidor.");
+            List<Installed> here = installed(server, place);
+            Map<String, JsonObject> plan = new LinkedHashMap<>();
+            gather(place, release, here, plan);
+            for (JsonObject each : plan.values()) {
+                String name = Modrinth.name(each);
+                if (here.stream().anyMatch(one -> one.file.name().equalsIgnoreCase(name) && !each.get("project_id").getAsString().equals(one.project()))) {
+                    throw new IllegalArgumentException("Já existe outro arquivo com o nome " + name + " na pasta " + place.folder() + ".");
+                }
+            }
+            for (JsonObject each : plan.values()) {
+                Path file = server.folder.temporary();
+                ready.put(each, file);
+                servers.downloads().fetch(Modrinth.file(each), file, line -> {
+                }, (done, total) -> {
+                });
+            }
+            JsonArray names = new JsonArray();
+            Map<String, JsonObject> projects = modrinth.projects(plan.keySet());
+            for (Map.Entry<JsonObject, Path> each : ready.entrySet()) {
+                String project = each.getKey().get("project_id").getAsString(), name = Modrinth.name(each.getKey());
+                server.folder.take(each.getValue(), place.folder() + "/" + name);
+                for (Installed old : here) if (project.equals(old.project()) && !old.file.name().equals(name) && server.folder.has(place.folder() + "/" + old.file.name())) server.folder.delete(place.folder() + "/" + old.file.name());
+                names.add((projects.containsKey(project) ? projects.get(project).get("title").getAsString() : name) + " " + each.getKey().get("version_number").getAsString());
+            }
+            server.touch();
+            JsonObject answer = new JsonObject();
+            answer.add("names", names);
+            return answer;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Não deu para instalar, e nada mudou: " + e.getMessage() + ".");
+        } finally {
+            for (Path file : ready.values()) Files.deleteIfExists(file);
+            working.remove(server.id);
+            servers.usage().recount(server);
+        }
+    }
+
+    /** What it needs comes first, so that it is told if it does not exist for this server. */
+    private void gather(Modrinth.Place place, JsonObject release, List<Installed> here, Map<String, JsonObject> plan) throws IOException {
+        plan.put(release.get("project_id").getAsString(), release);
+        if (plan.size() > DEEPEST) throw new IllegalArgumentException("Ele precisa de coisas demais: instale à mão.");
+        for (Map.Entry<String, String> need : needs(release).entrySet()) {
+            if (plan.containsKey(need.getKey()) || here.stream().anyMatch(one -> need.getKey().equals(one.project()))) continue;
+            JsonObject found = need.getValue().isEmpty() ? null : modrinth.release(need.getValue());
+            if (found == null || !place.takes(found)) found = choose(modrinth.releases(place, need.getKey()));
+            if (found == null) {
+                JsonObject project = modrinth.projects(List.of(need.getKey())).get(need.getKey());
+                throw new IllegalArgumentException("Ele precisa de " + (project == null ? "outro" : project.get("title").getAsString()) + ", que não tem versão para este servidor.");
+            }
+            gather(place, found, here, plan);
+        }
+    }
+
+    /** Only the .jar: its settings stay, for if it comes back. */
+    void remove(Server server, String file) throws IOException {
+        Modrinth.Place place = place(server);
+        begin(server);
+        try {
+            server.folder.delete(place.folder() + "/" + Modrinth.jar(file));
+            sums.remove(server.id + "/" + place.folder() + "/" + file);
+            server.touch();
+        } finally {
+            working.remove(server.id);
+            servers.usage().recount(server);
+        }
+    }
+
+    private void begin(Server server) {
+        if (server.busy() != null) throw new IllegalArgumentException(server.busy() + ". Espere acabar.");
+        if (server.read(one -> one.install) == Definition.Install.INSTALLING) throw new IllegalArgumentException("Espere a instalação do servidor acabar.");
+        if (!working.add(server.id)) throw new IllegalArgumentException("Espere a instalação que está sendo feita.");
+    }
+}
