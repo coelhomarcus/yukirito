@@ -1,0 +1,22 @@
+# sistema e editores
+.DS_Store
+.idea/
+.vscode/
+*.iml
+.claude/
+
+# compilação
+target/
+node_modules/
+panel/web/dist/
+dependency-reduced-pom.xml
+hs_err_pid*
+*.class
+*.jar
+
+# segredos: nunca subir
+.env
+*.secret
+
+# os servidores, os mundos e os backups
+/data/
