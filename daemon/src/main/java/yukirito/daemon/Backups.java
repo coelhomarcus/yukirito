@@ -217,6 +217,7 @@ final class Backups {
                 Zips.extract(Files.newInputStream(file), fresh, new Zips.Limits(limits.bytes(), Integer.MAX_VALUE, Integer.MAX_VALUE));
                 Identity.permit(fresh, "rwx------");
                 Identity.own(fresh, server.read(one -> one.user));
+                server.forgetOptions(); //what comes back is what counts
                 Files.move(server.folder.root, old);
                 try {
                     Files.move(fresh, server.folder.root);

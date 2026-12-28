@@ -39,6 +39,8 @@ final class Definition {
     /** More options of Java. */
     String flags = "";
     Map<String, String> environment = new LinkedHashMap<>();
+    /** What was chosen of server.properties with the server on. The game may write its file over it, so it is written again at the next start. */
+    Map<String, String> options = new LinkedHashMap<>();
     /** The user of the system it runs as, where each one has its own. */
     int user;
     long created;

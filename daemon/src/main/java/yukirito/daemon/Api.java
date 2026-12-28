@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
@@ -110,6 +111,24 @@ final class Api {
         });
         own("/zip", this::zip);
         own("/unzip", this::unzip);
+        own("/options", (one, body) -> options(one));
+        own("/setoptions", (one, body) -> {
+            Map<String, String> values = new HashMap<>();
+            body.getAsJsonObject("values").asMap().forEach((key, value) -> values.put(key, value.getAsString()));
+            checkGame(one);
+            one.setOptions(values);
+            return options(one);
+        });
+        own("/icon", (one, body) -> icon(one));
+        own("/seticon", (one, body) -> {
+            checkGame(one);
+            String icon = body.get("icon").getAsString();
+            if (icon.isEmpty()) Icon.remove(one.folder);
+            else Icon.write(one.folder, decode(icon));
+            one.touch();
+            servers.usage().recount(one);
+            return icon(one);
+        });
         own("/backups", (one, body) -> backups.list(one));
         own("/makebackup", (one, body) -> {
             backups.begin(one, body.get("title").getAsString(), body.get("locked").getAsBoolean());
@@ -193,6 +212,7 @@ final class Api {
             json.addProperty("name", definition.name);
             json.addProperty("software", definition.software);
             json.addProperty("program", servers.software(definition.software).name());
+            if (servers.software(definition.software).isProxy()) json.addProperty("proxy", true);
             json.addProperty("version", definition.version);
             json.addProperty("install", definition.install.name());
             if (!definition.error.isEmpty()) json.addProperty("error", definition.error);
@@ -289,6 +309,36 @@ final class Api {
         return new JsonObject();
     }
 
+    /** A proxy has no world, and none of this. */
+    private void checkGame(Server one) {
+        if (servers.software(one.read(definition -> definition.software)).isProxy()) throw new IllegalArgumentException("Um proxy não tem isso: veja no servidor que está atrás dele.");
+    }
+
+    private static byte[] decode(String text) {
+        try {
+            return Base64.getDecoder().decode(text);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Pedido inválido.");
+        }
+    }
+
+    private static JsonObject icon(Server one) throws IOException {
+        byte[] bytes = Icon.read(one.folder);
+        JsonObject answer = new JsonObject();
+        if (bytes == null) return answer;
+        if (Icon.isRight(bytes)) answer.addProperty("icon", Base64.getEncoder().encodeToString(bytes));
+        else answer.addProperty("wrong", true);
+        return answer;
+    }
+
+    private JsonObject options(Server one) throws IOException {
+        checkGame(one);
+        JsonObject values = new JsonObject(), answer = new JsonObject();
+        one.options().forEach(values::addProperty);
+        answer.add("values", values);
+        return answer;
+    }
+
     // ---- files
 
     private JsonObject files(Server one, JsonObject body) throws IOException {
@@ -357,6 +407,7 @@ final class Api {
             throw new IllegalArgumentException("Já existe algo com esse nome.");
         }
         one.folder.write(path, text.getBytes(StandardCharsets.UTF_8));
+        if (Folder.parts(path).equals(List.of(Options.FILE))) one.rewritten(text);
         return file(one, path);
     }
 

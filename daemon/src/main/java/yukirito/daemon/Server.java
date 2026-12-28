@@ -42,6 +42,8 @@ final class Server {
     private boolean gone;
     /** What it was started with, to know if something changed since. */
     private volatile String started = "";
+    /** If something in its files changed since it was started, which it only reads at the next one. */
+    private volatile boolean touched;
 
     Server(Servers servers, Definition definition, Folder folder, Path log) {
         this.servers = servers;
@@ -110,7 +112,7 @@ final class Server {
     }
 
     boolean isOutdated() {
-        return unit.state() != Unit.State.OFF && !started.isEmpty() && !started.equals(read(Server::fingerprint));
+        return unit.state() != Unit.State.OFF && (touched || !started.isEmpty() && !started.equals(read(Server::fingerprint)));
     }
 
     private static String fingerprint(Definition one) {
@@ -176,6 +178,11 @@ final class Server {
         } catch (IOException e) {
             throw new IllegalArgumentException("A porta " + port + " já está em uso por outro programa.");
         }
+        touched = false; //before it reads anything: what changes from here on may be late
+        if (!read(definition -> definition.options).isEmpty()) {
+            Options.write(folder, read(definition -> Map.copyOf(definition.options)));
+            change(definition -> definition.options.clear());
+        }
         Properties.listen(folder, software.isProxy(), port, one.internal);
         if (one.eulaAt > 0 && !folder.has("eula.txt")) Properties.acceptEula(folder);
         Path java = servers.javas().program(one.java > 0 ? one.java : servers.javas().pick(one.needs));
@@ -198,6 +205,44 @@ final class Server {
         if (zone != null) environment.put("TZ", zone);
         environment.putAll(more);
         return builder;
+    }
+
+    /** Its files changed, and it only sees it when it starts again. */
+    void touch() {
+        if (unit.state() != Unit.State.OFF) touched = true;
+    }
+
+    // ---- the options of the game
+
+    Map<String, String> options() throws IOException {
+        return Options.read(folder, read(one -> Map.copyOf(one.options)));
+    }
+
+    /** What can change with the server on, changes now. The rest waits for the next start. */
+    synchronized void setOptions(Map<String, String> given) throws IOException {
+        if (gone) throw new IllegalArgumentException("Este servidor foi apagado.");
+        if (busy != null) throw new IllegalArgumentException(busy + ". Espere acabar.");
+        Map<String, String> values = Options.check(given), now = options();
+        values.entrySet().removeIf(entry -> entry.getValue().equals(now.get(entry.getKey())));
+        if (values.isEmpty()) return;
+        Options.write(folder, values);
+        Unit.State state = unit.state();
+        if (state == Unit.State.OFF) return;
+        change(one -> one.options.putAll(values));
+        values.forEach((key, value) -> {
+            String command = Options.command(key, value);
+            if (command == null || state != Unit.State.ON || !unit.command(command)) touched = true;
+        });
+    }
+
+    /** The file was edited by hand, and what is in it is what counts. */
+    void rewritten(String text) throws IOException {
+        if (read(one -> one.options.isEmpty())) return;
+        change(one -> one.options = Options.again(text, one.options));
+    }
+
+    void forgetOptions() throws IOException {
+        if (!read(one -> one.options.isEmpty())) change(one -> one.options.clear());
     }
 
     // ---- installing
