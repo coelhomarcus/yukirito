@@ -1,0 +1,233 @@
+package yukirito.daemon;
+
+import com.google.gson.JsonObject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The life of a server, with a program that installs at once and one that never ends installing. */
+class ServersTest {
+
+    private static final class Fake implements Software {
+        private final CountDownLatch wait;
+        private final String error;
+
+        private Fake(CountDownLatch wait, String error) {
+            this.wait = wait;
+            this.error = error;
+        }
+
+        @Override
+        public String name() {
+            return "Falso";
+        }
+
+        @Override
+        public String about() {
+            return "";
+        }
+
+        @Override
+        public Catalog catalog() {
+            return new Catalog(List.of("1.0"), "1.0");
+        }
+
+        @Override
+        public Installed install(String version, Workshop workshop) throws IOException {
+            if (error != null) throw new IOException(error);
+            try {
+                if (wait != null) wait.await();
+            } catch (InterruptedException e) {
+                throw new IOException("parou no meio");
+            }
+            workshop.folder().write(JAR, "jar".getBytes(StandardCharsets.UTF_8));
+            return new Installed("1", 8, LAUNCH);
+        }
+    }
+
+    @TempDir
+    Path data;
+    private Servers servers;
+    private final CountDownLatch never = new CountDownLatch(1);
+
+    @BeforeEach
+    void open() throws IOException {
+        Map<String, Software> software = new LinkedHashMap<>(Map.of("fake", new Fake(null, null), "slow", new Fake(never, null), "broken", new Fake(null, "a soma é outra"), "custom", new Custom()));
+        servers = new Servers(data, new Ports("41000-41002", 1), Javas.ofMachine(), new Downloads(""), software, 4096);
+    }
+
+    @AfterEach
+    void close() throws InterruptedException {
+        servers.close();
+    }
+
+    private static JsonObject body(String name, String software) {
+        JsonObject body = new JsonObject();
+        body.addProperty("name", name);
+        body.addProperty("software", software);
+        body.addProperty("version", "1.0");
+        body.addProperty("memory", 1024);
+        body.addProperty("eula", true);
+        body.addProperty("user", "eu");
+        body.addProperty("start", false);
+        return body;
+    }
+
+    private static void until(BooleanSupplier what) throws InterruptedException {
+        for (int i = 0; i < 200 && !what.getAsBoolean(); i++) Thread.sleep(25);
+        assertTrue(what.getAsBoolean());
+    }
+
+    private Server ready(String name) throws IOException, InterruptedException {
+        Server server = servers.create(body(name, "fake"));
+        until(() -> server.read(one -> one.install) == Definition.Install.READY);
+        return server;
+    }
+
+    @Test
+    void eachOneHasItsPortAndItsFolder() throws Exception {
+        Server a = ready("A"), b = ready("B");
+        assertEquals(41000, a.<Integer>read(one -> one.port));
+        assertEquals(41001, b.<Integer>read(one -> one.port));
+        assertNotEquals(a.<Integer>read(one -> one.user), b.<Integer>read(one -> one.user));
+        assertTrue(a.id.matches("[a-z][a-z0-9]{7}"));
+        assertEquals("eula=true\n", Files.readString(a.folder.root.resolve("eula.txt")));
+        JsonObject port = body("C", "fake");
+        port.addProperty("port", 41001);
+        assertThrows(IllegalArgumentException.class, () -> servers.create(port), "of another one");
+        port.addProperty("port", 50000);
+        assertThrows(IllegalArgumentException.class, () -> servers.create(port), "not open to the outside");
+        ready("C");
+        assertThrows(IllegalArgumentException.class, () -> servers.create(body("D", "fake")), "no more ports");
+    }
+
+    @Test
+    void refusesWhatIsNotRight() {
+        Map<String, java.util.function.Consumer<JsonObject>> wrong = Map.of(
+                "sem nome", body -> body.addProperty("name", "  "), "sem EULA", body -> body.addProperty("eula", false), "versão que não existe", body -> body.addProperty("version", "9.9"),
+                "pouca memória", body -> body.addProperty("memory", 100), "memória demais", body -> body.addProperty("memory", 4000), "programa", body -> body.addProperty("software", "../x"), "java", body -> body.addProperty("java", 3));
+        wrong.forEach((why, change) -> {
+            JsonObject body = body("A", "fake");
+            change.accept(body);
+            assertThrows(IllegalArgumentException.class, () -> servers.create(body), why);
+        });
+        assertTrue(servers.all().isEmpty());
+        for (String id : List.of("", "../../etc", "abcdefgh", "ABCDEFGH")) assertThrows(IllegalArgumentException.class, () -> servers.get(id), id);
+    }
+
+    @Test
+    void whatFailsToInstallDoesNotTurnOn() throws Exception {
+        Server server = servers.create(body("A", "broken"));
+        until(() -> server.read(one -> one.install) == Definition.Install.FAILED);
+        assertEquals("a soma é outra.", server.read(one -> one.error));
+        assertThrows(IllegalArgumentException.class, () -> server.turn("start"));
+    }
+
+    @Test
+    void anInstallationCutInTheMiddleComesBackAsFailed() throws Exception {
+        Server server = servers.create(body("A", "slow"));
+        assertThrows(IllegalArgumentException.class, () -> server.turn("start"));
+        Servers again = new Servers(data, new Ports("41000-41002", 1), Javas.ofMachine(), new Downloads(""), servers.software(), 4096);
+        assertEquals(Definition.Install.FAILED, again.get(server.id).read(one -> one.install));
+        again.close();
+    }
+
+    @Test
+    void deletingLeavesNothing() throws Exception {
+        Server slow = servers.create(body("A", "slow")), ready = ready("B");
+        for (Server server : List.of(slow, ready)) {
+            servers.delete(server);
+            try (var left = Files.walk(data)) {
+                assertFalse(left.anyMatch(path -> path.toString().contains(server.id)));
+            }
+            assertThrows(IllegalArgumentException.class, () -> servers.get(server.id));
+        }
+    }
+
+    @Test
+    void backupsComeBackAndKeepTheLocked() throws Exception {
+        Server server = ready("A");
+        Backups backups = new Backups(servers);
+        server.folder.write("mundo/a.txt", "antes".getBytes());
+        backups.makeNow(server, "bom");
+        String name = backups.list(server).getAsJsonArray("backups").get(0).getAsJsonObject().get("name").getAsString();
+        backups.relabel(server, name, "bom", true);
+        assertThrows(IllegalArgumentException.class, () -> backups.delete(server, name));
+        server.folder.write("mundo/a.txt", "depois".getBytes());
+        server.folder.write("mundo/b.txt", "novo".getBytes());
+        backups.restore(server, name);
+        assertThrows(IllegalArgumentException.class, () -> server.turn("start"), "not while it is restoring");
+        until(() -> server.busy() == null);
+        assertEquals("antes", Files.readString(server.folder.root.resolve("mundo/a.txt")));
+        assertFalse(server.folder.has("mundo/b.txt"), "exactly what it was");
+        assertThrows(IllegalArgumentException.class, () -> backups.file(server, "../../servers/x"));
+    }
+
+    @Test
+    void aProgramThatCrashesIsTriedAgainAndThenLeft() throws Exception {
+        long[] before = Unit.PAUSES.clone();
+        java.util.Arrays.fill(Unit.PAUSES, 10);
+        try {
+            List<String> ended = new ArrayList<>();
+            Unit broken = unit("echo oi; exit 3", ended);
+            broken.start();
+            until(() -> !ended.isEmpty());
+            assertEquals(1 + Unit.PAUSES.length, broken.crashes().size());
+            assertFalse(broken.isWanted());
+            assertTrue(broken.problem().startsWith("Caiu 4 vezes"));
+            broken.close();
+            ended.clear();
+            Unit fine = unit("read x; exit 0", ended);
+            fine.start();
+            until(() -> fine.command("stop"));
+            until(() -> !ended.isEmpty());
+            assertTrue(fine.crashes().isEmpty(), "somebody typed stop: it stays off");
+            assertEquals(null, fine.problem());
+            fine.close();
+        } finally {
+            System.arraycopy(before, 0, Unit.PAUSES, 0, before.length);
+        }
+    }
+
+    private static Unit unit(String script, List<String> ended) {
+        return new Unit("teste", new Console(), new Unit.Launch() {
+            @Override
+            public ProcessBuilder prepare() {
+                return new ProcessBuilder("/bin/sh", "-c", script);
+            }
+
+            @Override
+            public String stop() {
+                return "stop";
+            }
+
+            @Override
+            public int probe() {
+                return 0;
+            }
+
+            @Override
+            public void ended() {
+                ended.add("fim");
+            }
+        });
+    }
+}

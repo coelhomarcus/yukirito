@@ -1,0 +1,335 @@
+package yukirito.daemon;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.SecureRandom;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** All the servers. Each one is a file in data/servers, which is all that is needed to bring it back. */
+final class Servers {
+
+    static final int LEAST_MEMORY = 512, LEAST_PROXY_MEMORY = 128, LONGEST_NAME = 40;
+    /** Kept for the daemon itself, in megabytes. */
+    private static final int OWN = 256;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final String ID = "[a-z][a-z0-9]{7}", LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+    private final Path data;
+    private final Ports ports;
+    private final Javas javas;
+    private final Downloads downloads;
+    private final Map<String, Software> software;
+    private final Map<String, Server> all = new ConcurrentHashMap<>();
+    private final int memory;
+    private final Usage usage;
+    final Memory meter = new Memory();
+    private volatile boolean closing;
+
+    /** @param memory how much all of them may use together, in megabytes, 0 if it is not known */
+    Servers(Path data, Ports ports, Javas javas, Downloads downloads, Map<String, Software> software, int memory) throws IOException {
+        this.data = data.toAbsolutePath().normalize();
+        this.ports = ports;
+        this.javas = javas;
+        this.downloads = downloads;
+        this.software = software;
+        this.memory = memory;
+        usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
+        Folder.erase(temporary()); //what was left in the middle by the time before
+        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary"}) {
+            Path folder = Files.createDirectories(this.data.resolve(name));
+            Identity.permit(folder, name.equals("files") ? "rwx--x--x" : "rwx------");
+        }
+        Identity.permit(this.data, "rwx--x--x");
+        load();
+    }
+
+    private void load() throws IOException {
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(data.resolve("servers"), "*.json")) {
+            for (Path file : files) {
+                Definition definition;
+                try {
+                    definition = GSON.fromJson(Files.readString(file), Definition.class);
+                    if (definition == null || definition.id == null || !file.getFileName().toString().equals(definition.id + ".json") || !software.containsKey(definition.software)) throw new JsonParseException("não é de um servidor");
+                } catch (JsonParseException e) {
+                    System.err.println("O arquivo " + file.getFileName() + " foi deixado de lado: " + e.getMessage());
+                    continue;
+                }
+                if (definition.install == Definition.Install.INSTALLING) {
+                    definition.install = Definition.Install.FAILED;
+                    definition.error = "O daemon parou no meio da instalação.";
+                    save(definition);
+                }
+                Server server = add(definition);
+                server.folder.create();
+                server.recall();
+            }
+        }
+    }
+
+    private Server add(Definition definition) {
+        Server server = new Server(this, definition, new Folder(data.resolve("files").resolve(definition.id), temporary(), definition.user), data.resolve("logs").resolve(definition.id + ".log"));
+        all.put(definition.id, server);
+        return server;
+    }
+
+    /** Those that were on come back, one at a time so that the machine does not choke. */
+    void start() {
+        usage.start();
+        List<Server> wanted = sorted().stream().filter(server -> server.read(one -> one.wanted)).toList();
+        Thread.ofPlatform().daemon().name("volta").start(() -> {
+            for (Server server : wanted) {
+                try {
+                    if (closing) return;
+                    server.turn("start");
+                    for (int i = 0; i < 60 && server.unit.state() != Unit.State.ON && server.unit.isWanted(); i++) Thread.sleep(500);
+                } catch (IOException | IllegalArgumentException e) {
+                    server.unit.say("Não ligou de novo: " + e.getMessage());
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        });
+    }
+
+    /** All of them save and end, and will come back with the daemon. */
+    void close() throws InterruptedException {
+        closing = true;
+        for (Server server : all.values()) server.unit.close();
+        for (Server server : all.values()) server.unit.awaitEnd();
+    }
+
+    boolean isClosing() {
+        return closing;
+    }
+
+    Path data() {
+        return data;
+    }
+
+    Path temporary() {
+        return data.resolve("temporary");
+    }
+
+    Path backups(Server server) {
+        return data.resolve("backups").resolve(server.id);
+    }
+
+    Usage usage() {
+        return usage;
+    }
+
+    Ports ports() {
+        return ports;
+    }
+
+    Javas javas() {
+        return javas;
+    }
+
+    Downloads downloads() {
+        return downloads;
+    }
+
+    Map<String, Software> software() {
+        return software;
+    }
+
+    Software software(String id) {
+        Software one = software.get(id);
+        if (one == null) throw new IllegalArgumentException("Escolha o programa.");
+        return one;
+    }
+
+    Collection<Server> all() {
+        return all.values();
+    }
+
+    List<Server> sorted() {
+        return all.values().stream().sorted(Comparator.comparingLong(server -> server.read(one -> one.created))).toList();
+    }
+
+    /** Its id also is the name of a folder, so nothing else than one is even looked at. */
+    Server get(String id) {
+        Server server = id.matches(ID) ? all.get(id) : null;
+        if (server == null) throw new IllegalArgumentException("Este servidor não existe mais.");
+        return server;
+    }
+
+    /** Whole or not at all. */
+    void save(Definition definition) throws IOException {
+        Path file = data.resolve("servers").resolve(definition.id + ".json"), fresh = file.resolveSibling(definition.id + ".novo");
+        Files.writeString(fresh, GSON.toJson(definition));
+        Identity.permit(fresh, "rw-------");
+        Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    // ---- memory
+
+    /** How much is left for one more, in megabytes, or -1 if it is not known. */
+    int room(Server except) {
+        if (memory <= 0) return -1;
+        return Math.max(0, memory - OWN - all.values().stream().filter(server -> server != except && server.isRunning()).mapToInt(Server::reserve).sum());
+    }
+
+    void checkRoom(Server server) {
+        int room = room(server);
+        if (room >= 0 && server.reserve() > room) {
+            throw new IllegalArgumentException("Não cabe na memória: ele precisa de " + server.reserve() + " MB e sobram " + room + " MB. Desligue outro ou diminua a memória dele.");
+        }
+    }
+
+    private void checkMemory(int megabytes, boolean proxy, int java) {
+        int least = proxy ? LEAST_PROXY_MEMORY : LEAST_MEMORY;
+        if (megabytes < least) throw new IllegalArgumentException("São pelo menos " + least + " MB de memória.");
+        if (memory > 0 && Server.reserve(megabytes, java) > memory - OWN) throw new IllegalArgumentException("A máquina não tem tanta memória: todos juntos podem usar " + (memory - OWN) + " MB, e o Java precisa de uma folga.");
+    }
+
+    // ---- what the panel asks
+
+    synchronized Server create(JsonObject body) throws IOException {
+        if (closing) throw new IllegalArgumentException("O daemon está desligando.");
+        Definition one = new Definition();
+        one.name = checkName(body.get("name").getAsString(), null);
+        one.software = body.get("software").getAsString();
+        Software program = software(one.software);
+        boolean custom = one.software.equals("custom");
+        one.version = custom ? "" : body.get("version").getAsString();
+        if (!custom && !program.catalog().versions().contains(one.version)) throw Software.missing(program.name(), one.version);
+        one.memory = body.get("memory").getAsInt();
+        checkMemory(one.memory, program.isProxy(), 17);
+        one.java = checkJava(body.has("java") ? body.get("java").getAsInt() : 0);
+        one.internal = body.has("internal") && body.get("internal").getAsBoolean();
+        one.port = body.has("port") ? checkPort(body.get("port").getAsInt(), one.internal, null) : nextPort();
+        if (!program.isProxy()) {
+            if (!body.has("eula") || !body.get("eula").getAsBoolean()) throw new IllegalArgumentException("Aceite a EULA do Minecraft para criar o servidor.");
+            one.eulaBy = body.has("user") ? body.get("user").getAsString() : "";
+            one.eulaAt = System.currentTimeMillis();
+        }
+        one.created = System.currentTimeMillis();
+        one.id = newId();
+        one.user = all.values().stream().mapToInt(server -> server.read(other -> other.user)).max().orElse(Identity.FIRST - 1) + 1;
+        Server server = add(one);
+        try {
+            server.folder.create();
+            save(one);
+            server.install(!custom && (!body.has("start") || body.get("start").getAsBoolean()));
+        } catch (IOException | RuntimeException e) {
+            all.remove(one.id);
+            Folder.erase(server.folder.root);
+            Files.deleteIfExists(data.resolve("servers").resolve(one.id + ".json"));
+            throw e;
+        }
+        return server;
+    }
+
+    private String newId() {
+        SecureRandom random = new SecureRandom();
+        while (true) {
+            StringBuilder id = new StringBuilder();
+            for (int i = 0; i < 8; i++) id.append(LETTERS.charAt(random.nextInt(i == 0 ? 26 : LETTERS.length())));
+            if (!all.containsKey(id.toString()) && !Files.exists(data.resolve("files").resolve(id.toString())) && !Files.exists(data.resolve("backups").resolve(id.toString()))) return id.toString();
+        }
+    }
+
+    private String checkName(String given, Server own) {
+        String name = given.replaceAll("\\p{Cntrl}", " ").strip();
+        if (name.isEmpty()) throw new IllegalArgumentException("Dê um nome ao servidor.");
+        if (name.length() > LONGEST_NAME) throw new IllegalArgumentException("O nome passa de " + LONGEST_NAME + " letras.");
+        for (Server server : all.values()) if (server != own && server.name().equalsIgnoreCase(name)) throw new IllegalArgumentException("Já existe um servidor com esse nome.");
+        return name;
+    }
+
+    private int checkJava(int java) {
+        if (java != 0 && !javas.has(java)) throw new IllegalArgumentException("O Java " + java + " não está nesta máquina.");
+        return java;
+    }
+
+    private List<Integer> taken(Server except) {
+        return all.values().stream().filter(server -> server != except).map(server -> server.read(one -> one.port)).toList();
+    }
+
+    private int nextPort() {
+        List<Integer> taken = taken(null);
+        for (int port : ports.all()) if (!taken.contains(port)) return port;
+        throw new IllegalArgumentException("As portas acabaram: são " + ports.all().size() + ". Apague um servidor ou aumente PORTS.");
+    }
+
+    private int checkPort(int port, boolean internal, Server own) {
+        if (internal ? port < 1024 || port > 65535 || port == ports.own() : !ports.all().contains(port)) {
+            throw new IllegalArgumentException(internal ? "Escolha uma porta de 1024 a 65535." : "Esta porta não é aberta para fora. As que são: " + ports + ".");
+        }
+        if (taken(own).contains(port)) throw new IllegalArgumentException("A porta " + port + " é de outro servidor.");
+        return port;
+    }
+
+    /** Only what comes in the request changes. */
+    synchronized void change(Server server, JsonObject body) throws IOException {
+        String name = body.has("name") ? checkName(body.get("name").getAsString(), server) : null;
+        Integer megabytes = body.has("memory") ? body.get("memory").getAsInt() : null;
+        if (megabytes != null) checkMemory(megabytes, software(server.read(one -> one.software)).isProxy(), server.read(one -> one.needs));
+        Integer java = body.has("java") ? checkJava(body.get("java").getAsInt()) : null;
+        Boolean internal = body.has("internal") ? body.get("internal").getAsBoolean() : null;
+        boolean inside = internal == null ? server.read(one -> one.internal) : internal;
+        Integer port = body.has("port") || internal != null ? checkPort(body.has("port") ? body.get("port").getAsInt() : server.read(one -> one.port), inside, server) : null;
+        String flags = body.has("flags") ? checkFlags(body.get("flags").getAsString()) : null;
+        Map<String, String> environment = body.has("environment") ? checkEnvironment(body.getAsJsonObject("environment")) : null;
+        server.change(one -> {
+            if (name != null) one.name = name;
+            if (megabytes != null) one.memory = megabytes;
+            if (java != null) one.java = java;
+            if (internal != null) one.internal = internal;
+            if (port != null) one.port = port;
+            if (flags != null) one.flags = flags;
+            if (environment != null) one.environment = environment;
+        });
+    }
+
+    static String checkFlags(String given) {
+        String flags = given.strip().replaceAll("\\s+", " ");
+        if (flags.isEmpty()) return "";
+        if (flags.length() > 2000) throw new IllegalArgumentException("São opções demais.");
+        for (String flag : flags.split(" ")) {
+            if (!flag.startsWith("-") || flag.equals("-jar") || flag.equals("-cp") || flag.startsWith("-classpath")) throw new IllegalArgumentException("Isto não é uma opção do Java: " + flag);
+            if (flag.startsWith("-Xmx") || flag.startsWith("-Xms")) throw new IllegalArgumentException("A memória se escolhe no campo dela, e não com " + flag.substring(0, 4) + ".");
+        }
+        return flags;
+    }
+
+    private static Map<String, String> checkEnvironment(JsonObject given) {
+        Map<String, String> environment = new LinkedHashMap<>();
+        if (given.size() > 50) throw new IllegalArgumentException("São variáveis demais.");
+        given.asMap().forEach((name, value) -> {
+            if (!name.matches("[A-Za-z_][A-Za-z0-9_]{0,99}")) throw new IllegalArgumentException("Esse nome não vale para uma variável: " + name);
+            String text = value.getAsString();
+            if (text.length() > 4000 || text.indexOf('\0') >= 0) throw new IllegalArgumentException("O valor de " + name + " é grande demais.");
+            environment.put(name, text);
+        });
+        return environment;
+    }
+
+    /** With its files and its backups. */
+    synchronized void delete(Server server) throws IOException, InterruptedException {
+        if (server.busy() != null) throw new IllegalArgumentException(server.busy() + ". Espere acabar.");
+        server.change(one -> one.wanted = false);
+        server.vanish();
+        all.remove(server.id);
+        Folder.erase(server.folder.root);
+        Folder.erase(backups(server));
+        Files.deleteIfExists(data.resolve("logs").resolve(server.id + ".log"));
+        Files.deleteIfExists(data.resolve("servers").resolve(server.id + ".json")); //last, so that it can be tried again if something fails before
+        usage.forgetAll(server.id);
+    }
+}

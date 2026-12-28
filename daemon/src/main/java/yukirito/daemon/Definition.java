@@ -1,0 +1,49 @@
+package yukirito.daemon;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** What is kept of a server, in data/servers. Whoever changes it holds the lock of its Server, and saves it. */
+final class Definition {
+
+    enum Install {INSTALLING, FAILED, READY}
+
+    /** @param pause how many seconds after the one before it */
+    record Task(Agenda.Action action, String text, int pause) {
+    }
+
+    /** @param once if it turns itself off after happening @param online if it only happens with the server on @param at 0 while it is off */
+    record Schedule(long id, String name, Cron cron, boolean active, boolean once, boolean online, long at, long lastAt, String lastError, List<Task> tasks) {
+    }
+
+    /** Never changes. The name is only what people read. */
+    String id, name;
+    /** The id of a Software, a version of it, and which build of that version. */
+    String software, version = "", build = "";
+    Install install = Install.INSTALLING;
+    /** Why it was not installed. */
+    String error = "";
+    /** The Java the version needs, and the one somebody chose instead, or 0. */
+    int needs, java;
+    /** What the program may use, in megabytes: its -Xmx. */
+    int memory;
+    int port;
+    /** Only this machine reaches it, as behind a proxy. */
+    boolean internal;
+    /** Turned on by somebody, so it comes back when the daemon starts. */
+    boolean wanted;
+    /** What comes after the options of Java, as -jar server.jar. */
+    List<String> launch = new ArrayList<>();
+    /** More options of Java. */
+    String flags = "";
+    Map<String, String> environment = new LinkedHashMap<>();
+    /** The user of the system it runs as, where each one has its own. */
+    int user;
+    long created;
+    /** Who accepted the EULA of Minecraft, and when. */
+    String eulaBy = "";
+    long eulaAt;
+    List<Schedule> schedules = new ArrayList<>();
+}
