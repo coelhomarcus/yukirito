@@ -48,7 +48,7 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 - The layout is that of Pterodactyl (github.com/pterodactyl/panel), 1 to 1, with our own parts and colors: before placing something new, see where Pterodactyl puts it. What is of one server goes in it, the rest in **Administração**,
   and nothing is changed in two places. When in doubt, less on the page.
 - There is a single kind of account, without permissions or sub-users.
-- Text of the page in Portuguese, short. This file and the README are in English.
+- Text of the page in Portuguese, short. This file, the README and the name of every file and folder are in English.
 - Almost black, with line icons (lucide). The colors are the variables of `src/styles/base.css`, and the buttons, rows and windows are those of `src/ui`. Flat colors, never a gradient.
 - Each subject is a `Block`: a round surface without an outline, a step lighter than the page. A `Block` never goes inside another. Inside it everything starts and ends on the same column, `--pad` from the edge.
 - What opens to change one thing is a `Modal`: name on top, buttons at the bottom, closes on the X, on Esc and by clicking outside, and on the phone it comes up from the bottom. Its button says exactly what will happen.

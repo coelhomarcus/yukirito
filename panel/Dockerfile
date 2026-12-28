@@ -1,4 +1,4 @@
-# O painel, separado do daemon: atualizar um não derruba os servidores. Veja docker-compose.painel.yml.
+# O painel, separado do daemon: atualizar um não derruba os servidores. Veja docker-compose.panel.yml.
 FROM node:24-slim AS page
 WORKDIR /page
 COPY panel/web/package.json panel/web/package-lock.json ./

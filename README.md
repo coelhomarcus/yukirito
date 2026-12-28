@@ -75,12 +75,12 @@ Erasing the service in Dokploy doesn't erase the worlds: they are in `DATA_FOLDE
 
 ### 2. The panel
 
-1. Create another **Docker Compose** service, with the file `docker-compose.painel.yml`. The daemon has to be up first, since it creates the network between the two.
+1. Create another **Docker Compose** service, with the file `docker-compose.panel.yml`. The daemon has to be up first, since it creates the network between the two.
 2. In Environment, set the same `DAEMON_TOKEN` and `DATABASE_URL`, like `postgresql://user:password@server:5432/yukirito`. It can be a PostgreSQL created in Dokploy.
    Symbols in the password are encoded: `@` becomes `%40`.
 3. In Domains, point your domain to the `painel` service, port 8080, with HTTPS. Without HTTPS it doesn't open.
 4. Deploy, open the domain and create your account right away, with the code that is in the service's logs. This one can have Auto Deploy, with `panel/**` and
-   `docker-compose.painel.yml` in Watch Paths.
+   `docker-compose.panel.yml` in Watch Paths.
 
 Lost the password or the phone? In the terminal of the panel's container: `java -jar panel.jar redefinir`. It erases the accounts, and the logs show a new code.
 
