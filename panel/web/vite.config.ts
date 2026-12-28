@@ -5,7 +5,7 @@ import {defineConfig, type Plugin} from 'vite'
 /** The panel in Java, to work on the page without building everything: PANEL=http://127.0.0.1:8080 npm run dev */
 const proxy = {'^/(api/|download)': {target: process.env.PANEL || 'http://127.0.0.1:8080', changeOrigin: false}} //the panel refuses requests from another address
 /** The same as Web.java's: `npm run preview` shows if something of the finished page is blocked by it. */
-const policy = (styles: string) => `default-src 'none'; script-src 'self'; style-src ${styles}; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
+const policy = (styles: string) => `default-src 'none'; script-src 'self'; style-src ${styles}; img-src 'self' data: https://cdn.modrinth.com https://textures.minecraft.net; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
 
 /** The file editor writes its own styles, and proves it with a word that came with the page. */
 const page: Plugin = {

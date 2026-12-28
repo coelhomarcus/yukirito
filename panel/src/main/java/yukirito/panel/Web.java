@@ -60,12 +60,13 @@ final class Web {
     private static final Map<String, String> ACTIONS = Map.of("start", "Ligou", "stop", "Desligou", "restart", "Reiniciou", "kill", "Encerrou à força");
 
     private static final Map<String, String> PLAYERS = Map.of("op", "Deu OP a", "deop", "Tirou o OP de", "allow", "Pôs na whitelist", "disallow", "Tirou da whitelist", "kick", "Expulsou", "ban", "Baniu", "pardon", "Desbaniu");
-    /** Where the pictures of the plugins and mods are, the only thing the page takes from outside. */
-    private static final String PICTURES = "https://cdn.modrinth.com";
+    /** Where the pictures of the plugins and mods and the skins are, the only things the page takes from outside. */
+    private static final String PICTURES = "https://cdn.modrinth.com https://textures.minecraft.net";
 
     private final Accounts accounts;
     private final Store store;
     private final Daemon daemon;
+    private final Skins skins = new Skins();
     private final Map<String, Route> routes = new HashMap<>();
     /** What each server is called, for the log. The daemon knows them by the id. */
     private final Map<String, String> names = new ConcurrentHashMap<>();
@@ -88,6 +89,7 @@ final class Web {
         put("log", this::log);
         for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
         for (String path : List.of("versions", "addons", "search", "releases")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
+        put("skin", this::skin);
         put("create", this::create);
         put("command", this::command);
         put("power", this::power);
@@ -202,6 +204,15 @@ final class Web {
             names.put(one.get("id").getAsString(), one.get("name").getAsString());
         }
         answer.addProperty("panel", assets.version());
+        return answer;
+    }
+
+    private JsonObject skin(Request request) {
+        Skins.Skin skin = skins.of(request.text("name"));
+        JsonObject answer = new JsonObject();
+        answer.addProperty("kind", skin.kind().name());
+        if (skin.kind() == Skins.Kind.OWN) answer.addProperty("code", skin.code());
+        if (skin.slim()) answer.addProperty("slim", true);
         return answer;
     }
 

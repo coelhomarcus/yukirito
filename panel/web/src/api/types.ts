@@ -145,6 +145,9 @@ export type GameOptions = Record<string, string>
 
 export interface ServerIcon { icon?: string, wrong?: boolean }
 
+/** @see kind OWN has `code`, STANDARD uses one of the game's, NOBODY is no account with the name, SILENT is Mojang without an answer */
+export interface SkinOf { kind: 'OWN' | 'STANDARD' | 'NOBODY' | 'SILENT', code?: string, slim?: boolean }
+
 export type PlayerAction = 'op' | 'deop' | 'allow' | 'disallow' | 'kick' | 'ban' | 'pardon'
 export interface Ban { name: string, reason: string, by: string, at: number }
 export interface Players {
@@ -286,6 +289,7 @@ export interface Calls {
   /** Empty removes the one there was. */
   seticon: [Of<{icon: string}>, ServerIcon]
   players: [Of, Players]
+  skin: [{name: string}, SkinOf]
   player: [Of<{action: PlayerAction, name: string, reason?: string}>, Players]
   addons: [Of, Addons]
   search: [Of<{text: string, from: number}>, {found: Found[], total: number}]

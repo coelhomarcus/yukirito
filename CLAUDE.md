@@ -68,6 +68,7 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 - How the server appears in the game's list (`src/listing`) is a copy of the game, in its measures: `--dot` is one dot of the game and is always a whole number of pixels, or the letters blur.
   Its font is `macsMinecraft`, under the OFL, never the game's own: keep `letters/OFL.txt` next to it and the credit in the README. It is only for what shows the game, and is where bold is allowed.
 - A tab that doesn't serve for a program isn't shown (`tabsOf`, in `servers/tabs.ts`). All the tabs of a Paper fit in one row at 1366 px: one more has to fit too.
-- The page takes nothing from outside, except the pictures of Modrinth.
+- The page takes nothing from outside, except the pictures of Modrinth and the skins of Mojang.
 - The address of a server is always `useAddress`, never the domain of the panel: behind Cloudflare the game doesn't get through it.
+- A player always shows as `Player`, with the head and the name that open the skin (`src/skin`). The 3D is our own WebGL, without a library. The game's standard skins aren't here, since they are Mojang's.
 - A button with only an icon always has a `title`. Class names are shared by the whole page: before creating one, search the other `.css` files.

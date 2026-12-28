@@ -1,2 +1,4 @@
-.players { .letter { width: 32px; height: 32px; background: var(--raised); color: var(--soft); font-size: 14px } .line { min-height: 56px } }
+.players { .line { min-height: 56px } }
+/* the head and the name open the skin */
+.person { display: inline-flex; align-items: center; gap: 14px; max-width: 100%; padding: 4px 0; border: 0; background: none; text-align: left; > span:last-child { min-width: 0 } &:hover b { text-decoration: underline; text-underline-offset: 3px } }
 .lists { margin: var(--gap) 0; .players { margin-top: 8px } }

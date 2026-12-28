@@ -37,9 +37,10 @@ The version of Minecraft decides the Java, among 8, 17, 21 and 25. Another one c
   that the game asks for. Below it, the options of the game (most players, difficulty, whitelist and so on), which are lines of its `server.properties`. Difficulty, game mode and whitelist
   count right away, the others at the next start. The rest of the file is edited in **Arquivos**.
 - **Jogadores** shows who is on, by the query protocol of the game, and changes the operators, the whitelist and the banned by its commands, so the server has to be on.
+  Each one has the head of their skin, and the name opens it in 3D. The skin is that of the Mojang account with the name.
   The daemon turns `enable-query` on for this. It answers in UDP, which the compose doesn't publish: running the daemon by hand, close the UDP of `PORTS` in the firewall.
 - **Plugins** (Paper, Purpur, Velocity) or **Mods** (Fabric, Forge, NeoForge) searches [Modrinth](https://modrinth.com) for what works on that version, installs it with what it needs, updates and removes it.
-  Each file is checked with the SHA-512 it publishes. What isn't there is sent in **Arquivos**, to the `plugins` or `mods` folder. The pictures come straight from Modrinth to your browser.
+  Each file is checked with the SHA-512 it publishes. What isn't there is sent in **Arquivos**, to the `plugins` or `mods` folder. The pictures come straight from Modrinth to your browser, and the skins from Mojang.
 - **If it crashes**, it starts again up to three times, waiting longer each time, and then stops and says why. One stopped on purpose, even by `stop` in the console, stays off.
 - **Backups** are a zip of the whole folder, made with the server on. The oldest one leaves when there are more than 10, except the locked ones. They are on the same
   machine: download one from time to time.
@@ -67,8 +68,8 @@ Two **Docker Compose** services from this repository. To Dokploy they are like a
    | `MEMORY` | the most all the servers can use together, like `6g`. Leave at least 2 GB for the system, Dokploy and your other projects: see what is free with `free -h` |
    | `PORTS` | optional, `25565-25600`. None of them can be in use by something else |
    | `CONTACT` | optional, the address of the panel. It is how the daemon says who it is when downloading, which PaperMC asks for |
-   | `DATA_FOLDER` | optional, `/opt/yukirito`. The folder of the VPS with the servers, their worlds and backups |
    | `ADDRESS` | optional, what the players type instead of the IP, like `play.example.com`. Without it, the daemon asks Cloudflare or Amazon for the IP that the machine shows to the internet |
+   | `DATA_FOLDER` | optional, `/opt/yukirito`. The folder of the VPS with the servers, their worlds and backups |
 
 3. Turn **Auto Deploy off**: a deploy of the daemon restarts the servers, so choose when. They have 90 seconds to save the worlds.
 4. Open the ports of `PORTS` (TCP) in the VPS firewall, and deploy.

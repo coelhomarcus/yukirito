@@ -5,6 +5,7 @@ import {api} from '../api/client'
 import type {PlayerAction, Players, Server} from '../api/types'
 import {put, useWatch} from '../api/watch'
 import {useBusy} from '../servers/actions'
+import {Face, SkinWindow} from '../skin/Skin'
 import {Block, Button, Empty, Failed, Field, Heading, Input, Loading, Modal, More, Tag} from '../ui'
 import {moment, plural} from '../words'
 import './players.css'
@@ -58,8 +59,10 @@ export function PlayersPage({server}: {server: Server}) {
     {asking && <Ask asking={asking} players={data} busy={busy} close={() => setAsking(undefined)} send={async (name, reason) => { if (await act(asking.action, name, reason)) setAsking(undefined) }}/>}</>
 }
 
-const Player = ({name, about, tags, children}: {name: string, about?: string, tags?: ReactNode, children: ReactNode}) =>
-  <li className="line"><i className="letter" aria-hidden>{name.replace(/^[.*]/, '').charAt(0).toUpperCase()}</i><div className="grow"><b>{name}</b>{about && <small>{about}</small>}</div>{tags}{children}</li>
+function Player({name, about, tags, children}: {name: string, about?: string, tags?: ReactNode, children: ReactNode}) {
+  const [open, setOpen] = useState(false)
+  return <li className="line"><div className="grow"><button type="button" className="person" aria-haspopup="dialog" onClick={() => setOpen(true)}><Face name={name}/><span><b>{name}</b>{about && <small>{about}</small>}</span></button></div>{tags}{children}{open && <SkinWindow name={name} close={() => setOpen(false)}/>}</li>
+}
 
 const List = ({title, note, aside, about, names, empty, children}: {title: string, note?: string, aside: ReactNode, about: ReactNode, names: string[], empty: string, children: (name: string) => ReactNode}) =>
   <Block title={title} note={note} aside={aside}><p className="soft">{about}</p>{names.length ? <ul className="rows players">{names.map(name => <Player key={name} name={name}>{children(name)}</Player>)}</ul> : <p className="nothing">{empty}</p>}</Block>
