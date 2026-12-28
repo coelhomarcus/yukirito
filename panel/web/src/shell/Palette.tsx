@@ -20,7 +20,7 @@ interface Item extends Findable {
   key: string
   picture: ReactNode
   detail?: ReactNode
-  /** Onde fica, ou o que faz. */
+  /** Where it is, or what it does. */
   to?: string
   run?: () => unknown
 }
@@ -28,18 +28,18 @@ interface Group { title: string, items: Item[] }
 
 const icon = (Icon: LucideIcon) => <Icon size={19} aria-hidden/>
 const page = (name: string, to: string, Icon: LucideIcon, also = ''): Item => ({key: to, name, also, to, picture: icon(Icon)})
-/** `also` são outras palavras com que se procura. */
+/** `also` are other words it is searched by. */
 const PAGES: Item[] = [page('Servidores', link('servidor'), Layers, 'início lista'), page('Administração', link('admin'), UserCog, 'visão geral máquina memória ram processador disco portas'),
   page('Atividade', link('admin', 'atividade'), History, 'registro quem mudou log'), page('Conta', link('conta'), UserRound, 'senha')]
 
-/** O que se pode fazer agora com cada servidor. */
+/** What can be done now with each server. */
 const actions = (servers: Server[]): Item[] => [{key: 'create', name: 'Criar servidor', also: 'novo', picture: icon(Plus), run: () => openCreate()},
   ...servers.filter(one => isReady(one) && (one.state === 'ON' || !isRunning(one))).map((server): Item => {
     const start = !isRunning(server)
     return {key: 'do' + server.id, name: (start ? 'Ligar ' : 'Reiniciar ') + server.name, picture: icon(start ? Power : RotateCw), run: () => act(server, start ? 'start' : 'restart')}
   })]
 
-/** A busca que abre com Ctrl K, em qualquer página. */
+/** The search that opens with Ctrl K, on any page. */
 export function Palette() {
   const open = opened.use()
   useEffect(() => {

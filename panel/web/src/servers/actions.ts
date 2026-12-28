@@ -4,7 +4,7 @@ import type {Calls, Server} from '../api/types'
 import {refresh} from '../api/watch'
 import {ask, attempt} from '../ui'
 
-/** Enquanto um pedido não volta, os botões dele não respondem. */
+/** While a request doesn't come back, its buttons don't respond. */
 export function useBusy() {
   const [busy, setBusy] = useState(false)
   return [busy, async (action: () => Promise<unknown>, done = '') => {
@@ -18,7 +18,7 @@ export function useBusy() {
 
 export type Verb = Calls['power'][0]['action']
 
-/** Liga, desliga ou reinicia. Encerrar à força pergunta antes: o que não foi salvo se perde. */
+/** Turns on, turns off or restarts. Killing asks first: what wasn't saved is lost. */
 export async function act({id, name}: Server, action: Verb) {
   if (action === 'kill' && !await ask(`Encerrar ${name} à força?`, 'O que o mundo ainda não salvou se perde.', 'Encerrar à força')) return
   await attempt(() => api('power', {server: id, action}))

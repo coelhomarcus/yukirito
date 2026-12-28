@@ -12,10 +12,10 @@ import {fits, reserved, toGigabytes, toMegabytes} from './memory'
 import {Share} from './Share'
 
 const EULA = 'https://aka.ms/MinecraftEULA', FORM = 'creating', open = store<string | undefined>(undefined)
-/** @param program o já escolhido */
+/** @param program the one already chosen */
 export const openCreate = (program = '') => open.set(program)
 
-/** A janela de criar um servidor, que se abre da lista e da busca. */
+/** The window to create a server, opened from the list and from the search. */
 export function Create() {
   const shown = open.use(), {data, error} = useWatch('software', {}, 300_000, shown !== undefined), close = () => open.set(undefined)
   if (shown === undefined) return

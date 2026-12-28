@@ -1,6 +1,6 @@
 import {useSyncExternalStore} from 'react'
 
-/** Um valor que vive fora das páginas: quem o mostra é avisado, e ele continua ao trocar de página. */
+/** A value that lives outside the pages: who shows it is told, and it stays when the page changes. */
 export function store<T>(value: T) {
   const listeners = new Set<() => void>()
   return {
@@ -13,19 +13,19 @@ export function store<T>(value: T) {
   }
 }
 
-/** Cada lugar que guarda algo digitado diz se ainda há o que salvar. */
+/** Each place that keeps something typed says if there is still something to save. */
 const waiting: (() => boolean)[] = []
 export const guard = (unsaved: () => boolean) => { waiting.push(unsaved) }
 export const hasUnsaved = () => waiting.some(unsaved => unsaved())
 
-/** O que foi mudado em várias coisas e ainda não foi salvo, pelo nome de cada uma. */
+/** What was changed in several things and isn't saved yet, by the name of each one. */
 export function drafts<T>() {
   const all = store<Readonly<Record<string, T>>>({})
   guard(() => Object.keys(all.get()).length > 0)
   return {
     get: (key: string) => all.get()[key],
     use: all.use,
-    /** Sem nada, esquece o que havia. */
+    /** With nothing, forgets what there was. */
     set(key: string, draft?: T) {
       const {[key]: _, ...others} = all.get()
       all.set(draft === undefined ? others : {...others, [key]: draft})

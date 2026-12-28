@@ -1,4 +1,4 @@
-// Números, tempos e tamanhos por extenso.
+// Numbers, times and sizes in words.
 export const plural = (count: number, one: string, many: string) => `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`
 export const size = (mb: number) => mb < 1000 ? `${mb} MB` : `${(mb / 1024).toLocaleString('pt-BR', {maximumFractionDigits: 1})} GB`
 export const bytes = (count: number) => count < 1024 ? `${count} bytes` : count < 1048576 ? `${Math.round(count / 1024)} KB` : size(Math.round(count / 1048576))
@@ -16,5 +16,5 @@ export function duration(seconds: number) {
 
 export const decimal = (value: number) => value.toLocaleString('pt-BR', {maximumFractionDigits: 1})
 export const percent = (part: number, whole: number) => whole ? Math.round(part / whole * 100) + '%' : '0%'
-/** "118 mi", para quando o número exato não importa. */
+/** "118 mi", for when the exact number doesn't matter. */
 export const compact = (value: number) => new Intl.NumberFormat('pt-BR', {notation: 'compact', maximumFractionDigits: 1}).format(value)

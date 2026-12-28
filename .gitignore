@@ -1,11 +1,11 @@
-# sistema e editores
+# system and editors
 .DS_Store
 .idea/
 .vscode/
 *.iml
 .claude/
 
-# compilação
+# build
 target/
 node_modules/
 panel/web/dist/
@@ -14,9 +14,9 @@ hs_err_pid*
 *.class
 *.jar
 
-# segredos: nunca subir
+# secrets: never push them
 .env
 *.secret
 
-# os servidores, os mundos e os backups
+# the servers, the worlds and the backups
 /data/

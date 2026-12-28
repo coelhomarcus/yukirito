@@ -1,9 +1,9 @@
 export interface Shade { text: string, look: string }
 
-/** As 16 cores do jogo, na ordem dos códigos. */
+/** The 16 colors of the game, in the order of the codes. */
 export const COLORS = [['0', 'Preto'], ['8', 'Cinza-escuro'], ['7', 'Cinza'], ['f', 'Branco'], ['4', 'Vermelho-escuro'], ['c', 'Vermelho'], ['6', 'Laranja'], ['e', 'Amarelo'], ['2', 'Verde-escuro'], ['a', 'Verde'], ['3', 'Turquesa'], ['b', 'Azul-claro'], ['1', 'Azul-escuro'], ['9', 'Azul'], ['5', 'Roxo'], ['d', 'Rosa']] as const
 
-/** O que vale depois destes códigos: uma cor apaga os estilos, e o §r apaga tudo. */
+/** What counts after these codes: a color clears the styles, and §r clears everything. */
 function after(codes: string, before: {color: string, styles: string} = {color: '', styles: ''}) {
   let {color, styles} = before
   for (const [, letter] of codes.matchAll(/§(.)/gs)) {
@@ -15,7 +15,7 @@ function after(codes: string, before: {color: string, styles: string} = {color: 
   return {color, styles}
 }
 
-/** As linhas da mensagem com as cores do jogo. Como nele, a segunda linha continua com a cor da primeira. */
+/** The lines of the message with the colors of the game. As in it, the second line goes on with the color of the first. */
 export function shades(motd: string): Shade[][] {
   let now = after('')
   return motd.split('\n').map(line => {
@@ -30,7 +30,7 @@ export function shades(motd: string): Shade[][] {
   })
 }
 
-/** Põe um código onde o cursor está. Com um trecho marcado, só ele muda, e o que vem depois fica como estava. */
+/** Puts a code where the cursor is. With a part selected, only it changes, and what comes after stays as it was. */
 export function paint(motd: string, from: number, to: number, code: string) {
   const mark = '§' + code, start = motd.slice(0, from), chosen = motd.slice(from, to), end = motd.slice(to), color = /[0-9a-fr]/.test(code)
   if (!chosen) return {motd: start + mark + end, from: from + 2, to: from + 2}

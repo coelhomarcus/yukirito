@@ -1,5 +1,5 @@
-/* Pílulas que afundam no clique, campos sem borda que ganham um contorno grosso no foco,
-   cantos bem redondos, nada em negrito, e cor só no que é conteúdo. */
+/* Pills that sink when clicked, fields without a border that get a thick outline on focus,
+   very round corners, nothing in bold, and color only in what is content. */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--pill);
@@ -13,12 +13,12 @@
   &.go { background: var(--green-fill); color: #fff; &:hover:not(:disabled) { background: var(--green-lit) } }
   &.danger { background: var(--red-fill); color: #fff; &:hover:not(:disabled) { background: var(--red-lit) } }
   &.quiet { background: none; color: var(--soft); &:hover:not(:disabled) { background: #ffffff14; color: var(--text) } }
-  /* o que mexe com quem está jogando ou apaga algo. O vermelho cheio fica para a confirmação */
+  /* what touches who is playing or erases something. The full red is for the confirmation */
   &.risky { background: #ff6b7024; color: #ff8d91; &:hover:not(:disabled) { background: var(--red-fill); color: #fff } }
   &.icon { --air: 11px; width: 40px; padding: 0; flex: none; &:active:not(:disabled) { scale: .92 } }
   &.small { min-height: 32px; padding: 0 14px; font-size: 14px; &.icon { --air: 8px; width: 32px; padding: 0 } }
 }
-/* no fim de uma linha, o que encosta na coluna é o ícone, e não o ar em volta dele */
+/* at the end of a row, what touches the column is the icon, and not the air around it */
 :is(li, td, .line, .acts) > .button.quiet.icon:last-child { margin-right: calc(-1 * var(--air)) }
 .block > header .button.quiet:last-child { margin-right: -14px }
 
@@ -60,7 +60,7 @@
 .switch {
   flex: none; width: 48px; height: 28px; padding: 3px; border: 0; border-radius: var(--pill); background: var(--lit); transition: background-color .2s ease-out;
   &::before { content: ""; display: block; width: 22px; height: 22px; border-radius: var(--pill); background: #fff; transition: translate .25s var(--out), width .25s var(--out) }
-  /* o botão estica enquanto se aperta */
+  /* the button stretches while it is pressed */
   &:active:not(:disabled)::before { width: 27px }
   &[aria-checked=true] { background: #16a05d; &::before { translate: 20px 0 } &:active:not(:disabled)::before { translate: 15px 0 } }
   &:disabled { opacity: .5; cursor: default }
@@ -71,17 +71,17 @@
   > div:first-child { flex: 1; min-width: 0 } p { margin-top: 1px; color: var(--faint); font-size: 14px; max-width: 70ch }
 }
 
-/* a última de um cartão acaba nele */
+/* the last one of a card ends on it */
 .block > .setting:last-child, .in > .setting:last-child { border: 0; margin-bottom: -10px }
 .block > .setting:first-child { margin-top: -10px }
 
-/* uma escolha entre poucas, um filtro ou as partes de uma página: a escolhida é a pílula de dentro */
+/* a choice among a few, a filter or the parts of a page: the chosen one is the pill inside */
 .choices, .chips, .tabs {
   display: flex; gap: 2px; width: fit-content; max-width: 100%; padding: 4px; border-radius: 20px; background: var(--raised);
   :is(button, a) { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; border-radius: var(--pill); background: none; color: var(--soft); font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .15s ease-out, color .15s ease-out, scale .15s ease-out; &:hover:not(:disabled) { color: var(--text) } &:active:not(:disabled) { scale: .96 } &:disabled { cursor: default } &:is([aria-pressed=true], [aria-current]) { background: var(--picked); color: #fff } &:focus-visible { outline-offset: -2px } }
 }
 .chips { flex-wrap: wrap }
-/* uma escolha entre várias, cada uma no seu lugar. A escolhida ganha o mesmo contorno de um campo em foco */
+/* a choice among several, each one in its place. The chosen one gets the same outline as a field in focus */
 .option {
   border: 0; border-radius: var(--near); outline: 2px solid transparent; outline-offset: -2px; background: var(--raised); font-weight: 500; transition: background-color .15s ease-out, outline-color .15s ease-out, scale .15s ease-out;
   &:hover:not(:disabled) { background: var(--hover) } &:active:not(:disabled) { scale: .985 } &:disabled { opacity: .5; cursor: default }
@@ -91,14 +91,14 @@
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--pill); background: #ffffff14; color: var(--soft); font-size: 13px; font-weight: 500; white-space: nowrap }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5d5d63; &.on { background: var(--green) } &.busy { background: var(--yellow) } &.fail { background: var(--red) } }
 
-/* um menu que sai de um botão */
+/* a menu that comes out of a button */
 .drop {
   position: absolute; z-index: 8; right: 0; top: calc(100% + 8px); width: max-content; min-width: 200px; max-width: calc(100vw - 24px); padding: 6px; border-radius: 22px; background: var(--float); box-shadow: 0 0 0 1px var(--ring), 0 26px 50px #000a; transform-origin: calc(100% - 20px) 0; animation: pop .28s var(--out);
   a, button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 8px 14px; border: 0; border-radius: var(--near); background: none; text-align: left; font-weight: 500; transition: background-color .15s ease-out; > svg { color: var(--faint) } &:hover, &:focus-visible { background: var(--raised); > svg { color: var(--text) } } }
 }
-/* o botão de três pontos, com o menu dele */
+/* the button of three dots, with its menu */
 .more-menu { position: relative; display: inline-block; text-align: left; .drop .bad { color: var(--red) } }
-/* o nome de um botão só com o ícone, ou o que um pedaço de gráfico quer dizer */
+/* the name of a button with only the icon, or what a piece of a chart means */
 .tip { position: fixed; inset: auto; margin: 0; padding: 7px 13px; border: 0; border-radius: var(--pill); background: var(--ink); color: var(--on-ink); font-size: 14px; line-height: 1.3; font-weight: 500; white-space: nowrap; pointer-events: none; translate: -50% -100%; animation: pop .18s var(--out); &.under { translate: -50% 0 } }
 .empty { display: grid; justify-items: center; gap: 12px; padding: 36px 20px; color: var(--faint); text-align: center; text-wrap: balance; small { display: block; margin-top: 4px; font-size: 13.5px } }
 .loading { display: grid; place-items: center; padding: 40px; color: var(--faint); svg { animation: turn 1s linear infinite } }
@@ -107,10 +107,10 @@
 .letter { flex: none; display: grid; place-items: center; border-radius: 28%; background: var(--pink-fill); color: #fff; font-style: normal; font-weight: 500; line-height: 1 }
 
 
-/* o começo de toda página: o nome dela, os botões e, quando ajuda, uma frase */
+/* the start of every page: its name, the buttons and, when it helps, a phrase */
 .heading {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 22px;
-  /* o nome tem a altura de um botão, e fica no mesmo lugar com ou sem um do lado */
+  /* the name has the height of a button, and stays in the same place with or without one next to it */
   h1 { min-height: 40px; align-content: center; overflow-wrap: anywhere }
   > p { order: 1; flex: 1 0 100%; text-wrap: pretty; padding-right: max(0px, 100% - 75ch); color: var(--soft) }
   > .aside { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto }
@@ -118,7 +118,7 @@
 .tabs { margin-bottom: 20px; overflow-x: auto; scrollbar-width: none }
 kbd { padding: 3px 8px; border-radius: var(--pill); background: var(--raised); color: var(--soft); font: 500 12px/1.3 "DM Sans", system-ui, sans-serif; white-space: nowrap }
 
-/* o que se abre por cima da página */
+/* what opens above the page */
 .dialog {
   width: min(460px, calc(100vw - 32px)); padding: 28px; border: 0; border-radius: var(--far); background: var(--float); color: var(--text); box-shadow: 0 0 0 1px var(--ring), 0 26px 60px #000c;
   &[open] { animation: pop .32s var(--out) } &::backdrop { background: #000000b8; animation: fade .2s }
@@ -129,26 +129,26 @@ kbd { padding: 3px 8px; border-radius: var(--pill); background: var(--raised); c
 }
 
 .toasts { position: fixed; z-index: 30; right: 24px; bottom: 24px; width: max-content; max-width: calc(100vw - 32px) }
-body:has(.pending) .toasts { bottom: 88px } /* embaixo, o aviso cobriria o Salvar */
+body:has(.pending) .toasts { bottom: 88px } /* at the bottom, the notice would cover Salvar */
 .toast {
   display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 7px 7px 7px 18px; border-radius: 23px; background: var(--raised); box-shadow: 0 0 0 1px var(--ring), 0 18px 40px #000a; font-weight: 500; letter-spacing: -.015em; animation: toast .25s var(--out);
   > svg { flex: none; color: var(--red) }
   &.good { color: var(--text) } &.good > svg { color: #bef264 }
   &.waiting { padding-right: 20px; > svg { color: var(--soft); animation: turn 1s linear infinite } }
 }
-/* com letra menor, o iPhone aproxima a página ao tocar no campo */
+/* with smaller letters, the iPhone zooms the page when the field is touched */
 @media (max-width: 760px) { .input, .select, .area { font-size: 16px } .heading { margin-bottom: 16px; > .aside:has(> .button + .button) { width: 100%; > .button { flex: 1 } } &:has(> p) > .aside:has(> .search, > .choices) { order: 2; width: 100%; margin-top: 4px; > .choices { width: 100%; button { flex: 1 0 auto } } } } .block > header { gap: 10px; margin-bottom: 12px; .aside:has(> :nth-child(2)) { width: 100%; > .button:not(.quiet) { flex: 1 } } .aside > .quiet:first-child:not(:last-child) { margin-left: -14px } } .toasts { right: 12px; left: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); width: auto } }
 
 @media (max-width: 760px) { .setting { flex-wrap: wrap; > div:first-child { flex: 1 1 60% } } }
 
-/* o que falta salvar acompanha a página, e o aviso não cobre os botões */
+/* what is left to save follows the page, and the notice doesn't cover the buttons */
 .pending { position: sticky; z-index: 5; bottom: 20px; grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 24px auto 0; padding: 8px 8px 8px 22px; border-radius: 28px; background: var(--raised); box-shadow: 0 0 0 1px var(--ring), 0 18px 40px #000a; font-weight: 500; animation: toast .25s var(--out); p { margin-right: 14px } .button:not(.main) { background: #ffffff14 } }
 @media (max-width: 760px) {
   .pending { bottom: calc(12px + env(safe-area-inset-bottom)); width: 100%; p { margin-right: auto; font-size: 14px; line-height: 1.3 } }
   body:has(.pending) .toasts { bottom: calc(84px + env(safe-area-inset-bottom)) }
 }
 
-/* um assunto da página é uma superfície. Dentro de outra, ele não tem fundo */
+/* a subject of the page is a surface. Inside another one, it has no background */
 .block:not(.modal .block) { padding: 18px var(--pad) 22px; border-radius: var(--round); background: var(--card) }
 .block {
   min-width: 0; + .block { margin-top: var(--gap) }
@@ -157,28 +157,28 @@ body:has(.pending) .toasts { bottom: 88px } /* embaixo, o aviso cobriria o Salva
   > footer { padding: 12px 0; color: var(--faint); font-size: 14px }
 }
 
-/* uma lista: linhas da largura da página, divididas por um traço */
+/* a list: rows of the width of the page, divided by a line */
 .rows { > li { border-bottom: 1px solid var(--line) } &.lined { border-top: 1px solid var(--line) } }
 .rows > li:last-child { border-bottom: 0 }
-/* a linha que divide vai reta até a ponta */
+/* the line that divides goes straight to the end */
 li.line { border-radius: 0 }
 .line {
   display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; border-radius: var(--near); background: none; text-align: left; transition: background-color .15s ease-out;
   &:is(a, button) { width: calc(100% + 2 * var(--bleed)); margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); &:hover { background: #ffffff0a } } &:focus-visible { outline-offset: -2px }
   .grow { flex: 1; min-width: 0; overflow-wrap: anywhere } small { display: block; color: var(--faint); font-size: 14px } > .button { flex: none }
 }
-/* procurar e escolher o que uma lista mostra */
+/* searching and choosing what a list shows */
 .choosing { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; .search { width: 300px } }
 @media (max-width: 760px) { .choosing .search { width: 100% } }
 .nothing { padding: 14px 0; color: var(--faint) }
 .write { display: flex; gap: 8px; margin-top: 12px }
-/* uma tabela dentro de um bloco. No celular cada linha vira um bloco, e data-name diz o que é o número */
+/* a table inside a block. On the phone each row becomes a block, and data-name says what the number is */
 .tight {
   width: 100%; border-collapse: collapse; .act { width: 1%; text-align: right; white-space: nowrap }
   th { height: 36px; padding: 0 10px; color: var(--faint); font-size: 14px; font-weight: 500; text-align: left } td { height: var(--row, 44px); padding: 0 10px; border-top: 1px solid var(--line) }
   .n { text-align: right; font-variant-numeric: tabular-nums } a:not(.button, .drop a) { font-weight: 500; &:hover { text-decoration: underline 1px; text-underline-offset: 3px } } .who { display: flex; align-items: center; gap: 12px } .opens { cursor: pointer; td { transition: background-color .15s ease-out } &:hover td { background: #ffffff08 } } :is(th, td) { &:first-child { padding-left: 0 } &:last-child { padding-right: 0 } }
 }
-/* um aviso em cima da página, ou o que pede atenção num formulário */
+/* a notice on top of the page, or what asks for attention in a form */
 .note { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 10px 10px 18px; border-radius: 20px; background: var(--card); > svg { flex: none } p { flex: 1; min-width: 0; overflow-wrap: anywhere; > span { margin-right: 18px } } &.bad { background: #ff6b701f; color: #ffd3d5; > svg { color: var(--red) } } &.warn { background: #ffb8001a; color: #ffe2ab } }
 .heed { display: flex; gap: 10px; padding: 11px 14px; border-radius: var(--near); background: #ffb80014; color: #ffe2ab; font-size: 13px; > svg { flex: none; margin-top: 1px; color: var(--yellow) } }
 
@@ -188,13 +188,13 @@ li.line { border-radius: 0 }
   .line { gap: 12px }
   .tight { thead { display: none } tr:has(> .act) { position: relative; padding-right: 44px } tr:has(.drop) { z-index: 3 } td.act { position: absolute; right: 0; top: 50%; width: auto; translate: 0 -50% } tr { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 12px 0; + tr { border-top: 1px solid var(--line) } } td { height: auto; padding: 0; border: 0; color: var(--soft); &:first-child { width: 100%; color: var(--text); font-weight: 500 } &:empty { display: none } &[data-name]::before { content: attr(data-name) " "; color: var(--faint) } } .n { text-align: left } }
 }
-/* duas colunas de cartões */
+/* two columns of cards */
 .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; .block { margin: 0 } > div { display: grid; gap: var(--gap) } &.wide-first { grid-template-columns: 2fr 1fr; align-items: stretch } }
 @media (max-width: 760px) { .halves, .halves.wide-first { grid-template-columns: minmax(0, 1fr) } }
-/* volta para a página de onde se veio */
+/* goes back to the page one came from */
 .back-to { margin: -8px 0 10px -18px }
 
-/* uma janela: o nome em cima, os botões embaixo, e só o meio rola */
+/* a window: the name on top, the buttons below, and only the middle scrolls */
 .modal {
   width: min(600px, calc(100vw - 32px)); max-height: min(860px, 100dvh - 48px); padding: 0; overflow: hidden;
   &:focus-visible { outline: 0 } &[open] { display: flex; flex-direction: column }
@@ -210,11 +210,11 @@ li.line { border-radius: 0 }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px }
 .modal { .choices { flex-wrap: wrap } .setting { margin-top: 18px; border: 0; padding: 12px 18px; border-radius: 20px; background: var(--raised) } }
 @media (max-width: 760px) {
-  /* no celular a janela sobe da borda de baixo */
+  /* on the phone the window comes up from the bottom edge */
   .modal, .modal.wide, .modal.slim { width: 100vw; max-width: none; max-height: calc(100dvh - 40px); margin: auto 0 0; border-radius: var(--far) var(--far) 0 0; &[open] { animation: sheet .32s var(--out) } > header { padding: 18px 22px 12px; flex-wrap: wrap; gap: 14px 16px; > div { padding-top: 8px } > .button { width: 44px; min-height: 44px } > .acts { order: 1; flex: 1 0 100%; padding: 0; .button { flex: 1 } } } > .body { padding: 4px 22px 22px } > footer { flex-wrap: wrap; padding: 0 22px calc(18px + env(safe-area-inset-bottom)); > p { flex: 1 0 100% } > .gap { display: none } .button { flex: 1 } } }
 }
 
-/* uma medida: o número é o maior, e o nome e a explicação ficam em volta dele */
+/* a measure: the number is the biggest, and the name and the explanation are around it */
 .gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 32px }
 .gauge {
   display: flex; flex-direction: column; min-width: 0; h3 { color: var(--soft); font-size: 14px; font-weight: 400; letter-spacing: 0 }

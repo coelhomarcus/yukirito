@@ -4,7 +4,7 @@ import {addressOf, isRunning} from '../state'
 import {Block, Button, Choices, copy, Failed, Field, Heading, Input, Loading, Pending, tell} from '../ui'
 import {change, said, useDetails, useDraft} from './changes'
 
-/** Onde ele ouve, e quem chega nele. */
+/** Where it listens, and who reaches it. */
 export function NetworkPage({server}: {server: Server}) {
   const {data, error} = useDetails(server.id), address = addressOf(server)
   return <><Heading title="Rede"/>

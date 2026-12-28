@@ -8,7 +8,7 @@ import {Block, Button, copy, Failed, Field, Heading, Input, Loading, Pending, Se
 import {size} from '../words'
 import {change, said, useDetails, useDraft} from './changes'
 
-/** Como o servidor liga: o comando, e o que se muda nele. */
+/** How the server starts: the command, and what can be changed in it. */
 export function StartupPage({server}: {server: Server}) {
   const {data, error} = useDetails(server.id)
   return <><Heading title="Inicialização"/>

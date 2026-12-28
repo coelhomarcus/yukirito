@@ -1,4 +1,4 @@
-// As partes de um servidor, com o ícone de cada uma. `also` são outras palavras com que se procura.
+// The parts of a server, with the icon of each one. `also` are other words it is searched by.
 import {Archive, Blocks, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, Rocket, Settings, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
 import type {Server} from '../api/types'
 
@@ -17,10 +17,10 @@ const TABS = [
 ] as const satisfies readonly {path: string, name: string, icon: LucideIcon, also: string}[]
 export type TabPath = typeof TABS[number]['path']
 
-/** Como se chama o que se adiciona ao programa dele. Falta no Vanilla, que não aceita nada, e num jar próprio, de que não se sabe. */
+/** What the things added to its program are called. Missing in Vanilla, which accepts none, and in a jar of one's own, which nothing is known about. */
 export const addonsOf = ({software}: Pick<Server, 'software'>) => ['paper', 'purpur', 'velocity'].includes(software) ? 'Plugins' : ['fabric', 'forge', 'neoforge'].includes(software) ? 'Mods' : undefined
 
-/** Só as que servem para ele. */
+/** Only those that make sense for it. */
 export function tabsOf(server: Pick<Server, 'software' | 'proxy'>) {
   const addons = addonsOf(server)
   return TABS.filter(({path}) => path === 'plugins' ? addons : path === 'jogadores' || path === 'minecraft' ? !server.proxy : true).map(tab => ({...tab, name: tab.path === 'plugins' ? addons! : tab.name}))

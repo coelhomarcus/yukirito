@@ -14,7 +14,7 @@ import './listing.css'
 const STYLES: [code: string, name: string, icon: LucideIcon][] = [['l', 'Negrito', Bold], ['o', 'Itálico', Italic], ['n', 'Sublinhado', Underline], ['m', 'Riscado', Strikethrough], ['k', 'Letras embaralhadas', Shuffle], ['r', 'Sem cor nem estilo daqui em diante', Eraser]]
 const LONGEST = 300
 
-/** Como o servidor aparece na lista do jogo: a prévia em cima, e o que se muda nela embaixo. */
+/** How the server appears in the game's list: the preview on top, and what changes in it below. */
 export function Listing({server, motd, most, change}: {server: Server, motd: string, most: string, change: (motd: string) => void}) {
   const {id} = server, {data} = useWatch('icon', {server: id}, 60_000), {data: players} = useWatch('players', {server: id}, 15_000)
   const [cut, setCut] = useState(false), [picture, setPicture] = useState<HTMLImageElement>(), [busy, work] = useBusy(), [over, setOver] = useState(false)
@@ -53,7 +53,7 @@ export function Listing({server, motd, most, change}: {server: Server, motd: str
     <p className="faint under">O nome em branco é o que cada jogador escreve quando adiciona o servidor.</p>
     <div className="listing">
       <div className="field"><label htmlFor="motd">Mensagem (MOTD)</label>
-        <div className="paints" role="toolbar" aria-label="Cor e estilo">{/* sem tirar o cursor da mensagem */}
+        <div className="paints" role="toolbar" aria-label="Cor e estilo">{/* without taking the cursor out of the message */}
           <div>{COLORS.map(([code, name]) => <button key={code} type="button" className={'paint c' + code} data-tip={`${name}, §${code}`} aria-label={name} onMouseDown={event => event.preventDefault()} onClick={() => mark(code)}/>)}</div>
           <div>{STYLES.map(([code, name, icon]) => <Button key={code} small look="quiet" icon={icon} title={`${name}, §${code}`} onMouseDown={event => event.preventDefault()} onClick={() => mark(code)}/>)}</div></div>
         <textarea ref={box} id="motd" className="area" rows={2} maxLength={LONGEST} spellCheck={false} value={motd} onChange={event => change(event.target.value.split('\n').slice(0, 2).join('\n'))}/>
@@ -69,7 +69,7 @@ export function Listing({server, motd, most, change}: {server: Server, motd: str
     {picture && <Crop image={picture} busy={busy} close={() => setPicture(undefined)} send={async icon => { if (await send(icon)) setPicture(undefined) }}/>}</Block>
 }
 
-/** Como a imagem fica depois de convertida. */
+/** How the picture looks after it is converted. */
 function Crop({image, busy, send, close}: {image: HTMLImageElement, busy: boolean, send: (icon: string) => void, close: () => void}) {
   const [fit, setFit] = useState<Fit>('fill'), {width, height} = sizeOf(image), icon = convert(image, fit)
   return <Modal className="slim" title="Novo ícone" about={width === height ? undefined : 'A imagem não é quadrada. Escolha como ela entra.'} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" disabled={busy} data-first onClick={() => send(icon)}>Usar este ícone</Button></>}>

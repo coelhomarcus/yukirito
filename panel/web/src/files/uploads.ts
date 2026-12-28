@@ -5,7 +5,7 @@ import {tell} from '../ui'
 import {plural} from '../words'
 import {inside} from './place'
 
-/** O que está sendo enviado. Continua ao trocar de página, e só um arquivo vai de cada vez. */
+/** What is being sent. It goes on when the page changes, and only one file goes at a time. */
 export interface Sending { name: string, sent: number, size: number, left: number }
 export const sending = store<Sending | null>(null)
 guard(() => !!sending.get())

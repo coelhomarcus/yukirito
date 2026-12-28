@@ -11,12 +11,12 @@ export interface Row {
   time?: string
   from?: string
   kind: Kind
-  /** É continuação da linha de cima. */
+  /** It continues the line above. */
   rest: boolean
   pieces: Piece[]
 }
 
-/** As linhas do console de um servidor, que chegam sozinhas, com as da instalação. */
+/** The lines of the console of a server, which arrive by themselves, with those of the installation. */
 export function useConsole(server: string) {
   const [rows, setRows] = useState<Row[]>([]), last = useRef<Kind>('info'), id = useRef(0)
 
@@ -25,7 +25,7 @@ export function useConsole(server: string) {
     last.current = 'info'
     setRows([])
   }, [])
-  /** O que se digitou aqui aparece antes da resposta do servidor. */
+  /** What was typed here shows before the server answers. */
   const echo = useCallback((text: string) => push([{id: ++id.current, raw: text, text, time: new Date().toLocaleTimeString('pt-BR'), kind: 'own', rest: false, pieces: [[text]]}]), [push])
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export function useConsole(server: string) {
           start = page.start
           after = page.next
           if (page.lines.length) push(page.lines.map(raw => {
-            const line = parse(raw), kind = last.current = line.kind ?? last.current //as linhas de baixo de um erro não dizem a gravidade, mas são dele
+            const line = parse(raw), kind = last.current = line.kind ?? last.current //the lines below an error don't say the severity, but belong to it
             return {...line, id: ++id.current, raw, kind, rest: !line.kind, pieces: kind === 'error' ? [[line.text]] : painted(line.text)}
           }))
         } catch {

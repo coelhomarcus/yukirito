@@ -1,4 +1,4 @@
 import {drafts} from '../store'
 
-/** O que foi digitado num arquivo e ainda não foi salvo, com a versão em que se começou. */
+/** What was typed in a file and isn't saved yet, with the version it started from. */
 export const changes = drafts<{text: string, version: string}>()

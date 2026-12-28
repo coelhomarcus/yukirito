@@ -1,46 +1,46 @@
-// O que o painel responde, igual ao que `Web.java` e o daemon escrevem.
+// What the panel answers, the same that `Web.java` and the daemon write.
 
-/** LOST é da página: o daemon parou de responder, e ninguém sabe do servidor. */
+/** LOST is of the page: the daemon stopped answering, and nobody knows about the server. */
 export type ServerState = 'OFF' | 'STARTING' | 'ON' | 'STOPPING' | 'LOST'
 
 export interface Server {
-  /** Nunca muda. O nome é só o que se lê. */
+  /** Never changes. The name is only what people read. */
   id: string
   name: string
   software: string
-  /** O nome do programa. */
+  /** The name of the program. */
   program: string
-  /** Junta servidores, e não é um: não tem mundo, jogadores nem whitelist. */
+  /** It joins servers, and isn't one: it has no world, players or whitelist. */
   proxy?: boolean
-  /** Vazia num jar próprio. */
+  /** Empty in a jar of one's own. */
   version: string
   install: 'INSTALLING' | 'FAILED' | 'READY'
-  /** Onde está a instalação, em bytes. Falta enquanto procura o que baixar. `total` é 0 se quem oferece não diz, e com `setup` já é o instalador que roda. */
+  /** Where the installation is, in bytes. Missing while it looks for what to download. `total` is 0 if the source doesn't say, and with `setup` it is already the installer that runs. */
   progress?: {done: number, total: number, setup: boolean}
-  /** Por que não instalou. */
+  /** Why it wasn't installed. */
   error?: string
   state: ServerState
-  /** Alguém ligou, e ele deve continuar no ar. */
+  /** Someone turned it on, and it should stay up. */
   wanted: boolean
-  /** Há quanto tempo está neste estado. */
+  /** How long it has been in this state. */
   seconds: number
-  /** Algo mudou e só vale depois de reiniciar. */
+  /** Something changed and only counts after a restart. */
   outdated?: boolean
-  /** O que se faz com os arquivos dele, e que não deixa ligar. */
+  /** What is being done with its files, and doesn't let it start. */
   busy?: string
-  /** Por que não ligou, ou desistiu de ligar. */
+  /** Why it didn't start, or gave up starting. */
   problem?: string
-  /** Quantas vezes caiu em 24 horas, e quando foi a última. */
+  /** How many times it crashed in 24 hours, and when the last one was. */
   crashes?: number
   crashed?: number
-  /** Em MB, como `limit` e `disk`. */
+  /** In MB, like `limit` and `disk`. */
   memory: number
   processor?: number
   disk?: number
-  /** O que se reserva da máquina para ele, com a folga. */
+  /** What is reserved of the machine for it, with the slack. */
   limit: number
   port: number
-  /** Só se chega nele de dentro da máquina. */
+  /** It is only reached from inside the machine. */
   internal?: boolean
 }
 
@@ -51,7 +51,7 @@ export interface Machine {
   free?: number
   disk?: number
   diskFree?: number
-  /** Quanto ainda dá para reservar. */
+  /** How much can still be reserved. */
   room?: number
 }
 
@@ -59,7 +59,7 @@ export interface State {
   servers: Server[]
   memory: number
   machine: Machine
-  /** A versão da página que o painel tem. */
+  /** The version of the page that the panel has. */
   panel: string
 }
 
@@ -74,7 +74,7 @@ export interface Program {
 export interface Catalog {
   software: Program[]
   javas: number[]
-  /** Como "25565 a 25600". */
+  /** Like "25565 a 25600". */
   ports: string
 }
 export interface Versions { versions: string[], recommended?: string }
@@ -98,10 +98,10 @@ export interface ConsolePage {
 }
 
 export interface Details {
-  /** O que o programa pode usar, em MB, e o mínimo. */
+  /** What the program can use, in MB, and the least. */
   memory: number
   least: number
-  /** O escolhido, ou 0 para o que a versão pede, que é `needs`. */
+  /** The chosen one, or 0 for the one the version needs, which is `needs`. */
   java: number
   needs: number
   build: string
@@ -113,7 +113,7 @@ export interface Details {
   eulaAt?: number
   eulaBy?: string
   command: string
-  /** Quanto dá para reservar para ele, com o que já é dele. */
+  /** How much can be reserved for it, with what is already its own. */
   room?: number
   ports: string
   javas: number[]
@@ -131,14 +131,14 @@ export interface OpenedFile {
   size: number
   modified: number
   text?: string
-  /** Muda a cada texto diferente. Vai junto ao salvar, para ninguém passar por cima de outra mudança. */
+  /** Changes with each different text. It goes along when saving, so that nobody overwrites another change. */
   version?: string
   folder?: boolean
-  /** Por que não vem o texto. */
+  /** Why the text doesn't come. */
   why?: 'link' | 'large' | 'binary'
 }
 
-/** As opções do server.properties que o painel mostra. Só vêm as que a versão dele tem. */
+/** The options of server.properties that the panel shows. Only those that its version has come. */
 export type GameOptions = Record<string, string>
 
 export interface ServerIcon { icon?: string, wrong?: boolean }
@@ -146,14 +146,14 @@ export interface ServerIcon { icon?: string, wrong?: boolean }
 export type PlayerAction = 'op' | 'deop' | 'allow' | 'disallow' | 'kick' | 'ban' | 'pardon'
 export interface Ban { name: string, reason: string, by: string, at: number }
 export interface Players {
-  /** Faltam com ele desligado, ou se ele não respondeu. */
+  /** Missing with it off, or if it didn't answer. */
   online?: string[]
   count?: number
   most?: number
   operators: string[]
   allowed: string[]
   banned: Ban[]
-  /** Quem já entrou, do mais recente ao mais antigo. */
+  /** Who has already joined, from the most recent to the oldest. */
   seen: string[]
   whitelist: boolean
 }
@@ -164,14 +164,14 @@ export interface Project {
   slug: string
   icon?: string
 }
-/** Um .jar da pasta. O que não é do Modrinth só tem o arquivo. */
+/** A .jar of the folder. One that isn't from Modrinth only has the file. */
 export interface Addon extends Partial<Project> {
   file: string
   size: number
   version?: string
   update?: {id: string, version: string}
 }
-/** @see silent o Modrinth não respondeu, e só se sabe dos arquivos */
+/** @see silent Modrinth didn't answer, and only the files are known */
 export interface Addons { installed: Addon[], silent?: boolean }
 export interface Found extends Project { about: string, author: string, downloads: number }
 export interface Release {
@@ -180,7 +180,7 @@ export interface Release {
   type: 'release' | 'beta' | 'alpha'
   at: number
   size: number
-  /** O que vem junto, porque ele não funciona sem. */
+  /** What comes along, because it doesn't work without it. */
   needs: string[]
 }
 
@@ -193,11 +193,11 @@ export interface Backup {
 }
 export interface Backups {
   backups: Backup[]
-  /** Quantos ficam, sem contar os protegidos. */
+  /** How many are kept, without counting the protected ones. */
   kept: number
-  /** Enquanto se faz um: quanto já foi lido, em MB. */
+  /** While one is being made: how much was already read, in MB. */
   making?: number
-  /** Por que o último não deu certo. */
+  /** Why the last one failed. */
   error?: string
   busy?: string
 }
@@ -205,9 +205,9 @@ export interface Backups {
 export type TaskAction = 'COMMAND' | 'START' | 'STOP' | 'RESTART' | 'BACKUP'
 export interface Task {
   action: TaskAction
-  /** O comando, ou o nome do backup. */
+  /** The command, or the name of the backup. */
   text: string
-  /** Quantos segundos depois da de cima. */
+  /** How many seconds after the one above. */
   pause: number
 }
 export interface CronFields { minute: string, hour: string, day: string, month: string, week: string }
@@ -235,7 +235,7 @@ export interface LogEntry {
   action: string
   detail: string
   server: string
-  /** Como o servidor se chamava. */
+  /** What the server was called. */
   name: string
   ip: string
 }
@@ -244,10 +244,10 @@ export interface LogPage { entries: LogEntry[], more: boolean }
 export interface Session { stage: 'in' | 'setup' | 'login', user?: string }
 
 type None = Record<string, never>
-/** Um pedido sobre um servidor. */
+/** A request about a server. */
 type Of<T = object> = {server: string} & T
 
-/** Cada endereço de /api: o que se manda e o que volta. */
+/** Each address of /api: what is sent and what comes back. */
 export interface Calls {
   session: [None, Session]
   setup: [{code: string, user: string, password: string}, {secret: string, qr: string}]
@@ -279,9 +279,9 @@ export interface Calls {
   unzip: [Of<{path: string}>, None]
   options: [Of, {values: GameOptions}]
   setoptions: [Of<{values: GameOptions}>, {values: GameOptions}]
-  /** O server-icon.png em base64. `wrong` é o que está na pasta e o jogo não aceita. */
+  /** The server-icon.png in base64. `wrong` is one that is in the folder and the game doesn't accept. */
   icon: [Of, ServerIcon]
-  /** Vazio tira o que havia. */
+  /** Empty removes the one there was. */
   seticon: [Of<{icon: string}>, ServerIcon]
   players: [Of, Players]
   player: [Of<{action: PlayerAction, name: string, reason?: string}>, Players]

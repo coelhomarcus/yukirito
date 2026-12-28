@@ -8,7 +8,7 @@ import {clean, marked, type Piece} from './lines'
 import {Prompt} from './Prompt'
 import {useConsole, type Row} from './useConsole'
 
-/** O console de um servidor e onde se digita nele. */
+/** The console of a server and where one types in it. */
 export function Terminal({server}: {server: Server}) {
   const {rows, echo, wipe} = useConsole(server.id)
   const [search, find] = useState(''), [bad, setBad] = useState(false), wanted = useDeferredValue(search)
@@ -17,7 +17,7 @@ export function Terminal({server}: {server: Server}) {
     return rows.filter(row => (!bad || row.kind !== 'info') && (!low || row.raw.toLowerCase().includes(low)))
   }, [rows, bad, wanted])
 
-  //acompanha o fim, até alguém subir para ler
+  //follows the end, until someone scrolls up to read
   const box = useRef<HTMLDivElement>(null), [following, setFollowing] = useState(true), seen = useRef(0)
   const bottom = useCallback(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [])
   useLayoutEffect(() => {

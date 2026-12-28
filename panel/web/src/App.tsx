@@ -8,14 +8,14 @@ import {StateProvider} from './state'
 import {hasUnsaved} from './store'
 import {ask, Loading, Overlays, tell} from './ui'
 
-/** Quem está no painel, ou a tela de entrar. */
+/** Who is in the panel, or the screen to sign in. */
 export function App() {
   const [session, setSession] = useState<Session>(), inside = useRef(false)
   const start = useCallback(async () => {
     try {
       const next = await api('session', {})
       if (next.stage !== 'in') {
-        queries.clear() //nada do que se via fica para quem entrar depois
+        queries.clear() //nothing that was on the screen stays for who signs in next
         if (inside.current) tell('Sua sessão acabou. Entre de novo.')
       }
       inside.current = next.stage === 'in'

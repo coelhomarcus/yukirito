@@ -1,8 +1,8 @@
-// Os dias e as horas da agenda: de cron para palavras, e dos campos simples para cron.
+// The days and times of the schedules: from cron to words, and from the simple fields to cron.
 import type {CronFields} from '../api/types'
 
 export const DAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
-/** Segunda é 1, terça 2, quarta 4... somados. */
+/** Monday is 1, Tuesday 2, Wednesday 4... added up. */
 export const EVERY = 127
 const WEEK = 31
 const two = (value: number) => String(value).padStart(2, '0')
@@ -13,13 +13,13 @@ function repeats(days: number) {
   if (days === EVERY - WEEK) return 'Sábado e domingo'
   return 'Toda ' + new Intl.ListFormat('pt-BR').format(DAYS.filter((_, i) => days >> i & 1))
 }
-/** O dia como o campo do navegador o escreve. */
+/** The day as the browser's field writes it. */
 export const dayOf = (at: number) => { const date = new Date(at); return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}` }
 
-/** O que se escolhe sem saber cron: uns dias da semana, ou um dia só, e uma hora. */
+/** What can be chosen without knowing cron: some days of the week, or a single day, and a time. */
 export interface Simple { often: 'week' | 'once', days: number, date: string, hour: string }
 
-/** Nada se ainda falta algo. */
+/** Nothing if something is still missing. */
 export function toCron({often, days, date, hour}: Simple): CronFields | undefined {
   const time = /^(\d\d):(\d\d)/.exec(hour), day = /^\d{4}-(\d\d)-(\d\d)$/.exec(date)
   if (!time || often === 'once' && !day || often === 'week' && !days) return
@@ -28,7 +28,7 @@ export function toCron({often, days, date, hour}: Simple): CronFields | undefine
   return {...at, day: '*', month: '*', week: days === EVERY ? '*' : DAYS.flatMap((_, i) => days >> i & 1 ? [(i + 1) % 7] : []).sort().join(',')}
 }
 
-/** O contrário. Nada se é um horário que os campos simples não dizem. */
+/** The other way around. Nothing if it is a time that the simple fields can't say. */
 export function fromCron({minute, hour, day, month, week}: CronFields, once: boolean, now = new Date()): Simple | undefined {
   if (!/^\d+$/.test(minute) || !/^\d+$/.test(hour)) return
   const time = `${two(+hour)}:${two(+minute)}`, blank = {days: EVERY, date: dayOf(now.getTime())}
@@ -40,7 +40,7 @@ export function fromCron({minute, hour, day, month, week}: CronFields, once: boo
 }
 
 export const cronText = ({minute, hour, day, month, week}: CronFields) => [minute, hour, day, month, week].join(' ')
-/** Quando acontece, em palavras, ou o próprio cron se não há palavras curtas para ele. */
+/** When it happens, in words, or the cron itself if there are no short words for it. */
 export function said(cron: CronFields, once: boolean) {
   const simple = fromCron(cron, once), every = /^\*\/(\d+)$/.exec(cron.minute)
   if (simple) return simple.often === 'week' ? `${repeats(simple.days)} às ${simple.hour}` : `Em ${two(+cron.day)}/${two(+cron.month)} às ${simple.hour}, uma vez`

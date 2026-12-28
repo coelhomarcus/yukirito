@@ -1,24 +1,24 @@
 import {useState, type PointerEvent, type ReactNode} from 'react'
 import {clock} from '../words'
 
-/** Uma medida: o número grande, do que ele é e, embaixo, o que ajuda a entender. @param rest o que vem depois do número, menor */
+/** A measure: the big number, what it is of and, below, what helps to understand it. @param rest what comes after the number, smaller */
 export const Gauge = ({name, value, rest, note, tone, children}: {name: string, value: ReactNode, rest?: ReactNode, note?: ReactNode, tone?: 'good' | 'bad', children?: ReactNode}) =>
   <div className="gauge"><h3>{name}</h3><p className="value"><strong className={tone}>{value}</strong>{rest && <> {rest}</>}</p>{note && <p className="tell">{note}</p>}{children}</div>
 
-/** Quanto de um todo já foi. Sem o todo, uma parte vai e volta: anda, mas não se sabe quanto falta. */
+/** How much of a whole is already done. Without the whole, a part goes back and forth: it moves, but nobody knows how much is left. */
 export const Meter = ({part = 0, whole, label}: {part?: number, whole?: number, label?: string}) =>
   <i className={'meter' + (whole === undefined ? ' moving' : '')} role={label && 'img'} aria-label={label}><i style={whole === undefined ? undefined : {width: Math.min(100, whole ? part / whole * 100 : 0) + '%'}}/></i>
 
 export interface Reading { at: number, value: number }
 
 /**
- * Como um número andou até agora, sempre do zero ao máximo que ele pode ter. O que não foi medido fica riscado.
- * @param span quanto tempo aparece
- * @param step de quanto em quanto tempo se mede
+ * How a number went until now, always from zero to the most it can be. What wasn't measured is hatched.
+ * @param span how much time is shown
+ * @param step how often it is measured
  */
 export function Trend({readings, span, step, top, say, label}: {readings: Reading[], span: number, step: number, top: number, say: (value: number) => string, label: string}) {
   const now = Date.now(), all = readings.filter(one => one.at > now - span), last = all.at(-1), [over, setOver] = useState<number>()
-  //a última medida vale até a próxima
+  //the last measure counts until the next one
   if (last && now - last.at < 3 * step) all.push({at: now, value: last.value})
   const x = (at: number) => 100 - (now - at) / span * 100, y = (value: number) => 100 - Math.min(1, value / (top || 1)) * 100, near = over === undefined ? undefined : all[over]
   const parts = all.reduce<Reading[][]>((parts, one, i) => {

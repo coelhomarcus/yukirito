@@ -15,10 +15,10 @@ import './files.css'
 export const folderLink = (server: string, path: string) => link('servidor', `${server}/arquivos${path && '/' + path}`)
 const editor = (server: string, path: string) => `${server}/editar/${path}`
 
-/** O que a janela aberta faz. */
+/** What the open window does. */
 type Asking = {what: 'file'} | {what: 'folder'} | {what: 'rename', name: string} | {what: 'move', names: string[]}
 
-/** Os arquivos de um servidor, uma pasta de cada vez. */
+/** The files of a server, one folder at a time. */
 export function Files({server: {id, name: called}, path}: {server: Server, path: string}) {
   const {data, error, isPlaceholderData} = useWatch('files', {server: id, path}, 10_000), files = data && !isPlaceholderData ? sorted(data.files) : undefined
   const [marked, mark] = useState<{at: string, names: string[]}>({at: path, names: []}), [asking, setAsking] = useState<Asking>(), [busy, setBusy] = useState(false), [over, setOver] = useState(false), input = useRef<HTMLInputElement>(null)
@@ -72,7 +72,7 @@ export function Files({server: {id, name: called}, path}: {server: Server, path:
   </div>
 }
 
-/** Onde se está, com cada pasta para voltar a ela. */
+/** Where one is, with each folder to go back to it. */
 export function Trail({server, name, path}: {server: string, name: string, path: string}) {
   const parts = path ? path.split('/') : []
   return <nav className="trail" aria-label="Pasta">{parts.length ? <a href={folderLink(server, '')}>{name}</a> : <span>{name}</span>}{parts.map((part, i) => <Fragment key={i}>/{i === parts.length - 1 ? <span>{part}</span> : <a href={folderLink(server, parts.slice(0, i + 1).join('/'))}>{part}</a>}</Fragment>)}</nav>
@@ -91,13 +91,13 @@ function Row({server, path, file, busy, chosen, toggle, rename, move, copy, zip,
       <button type="button" className="bad" disabled={busy} onClick={erase}><Trash2 size={17} aria-hidden/>Apagar</button></More></li>
 }
 
-/** O envio de agora, em qualquer servidor. */
+/** The upload of now, in any server. */
 function Progress() {
   const now = sending.use()
   return now && <div className="note sending" role="status"><Upload size={20} aria-hidden/><div><p>Enviando {now.name}{now.left > 0 && `, faltam mais ${now.left}`} <span className="faint">{percent(now.sent, now.size)} de {bytes(now.size)}</span></p><Meter part={now.sent} whole={now.size} label="Quanto já foi"/></div><Button onClick={cancel}>Cancelar</Button></div>
 }
 
-/** A janela do nome de algo, ou de para onde vai. */
+/** The window for the name of something, or for where it goes. */
 function Ask({asking, path, files, busy, send, close}: {asking: Asking, path: string, files: Entry[], busy: boolean, send: (text: string) => void, close: () => void}) {
   const {what} = asking, own = asking.what === 'rename' ? asking.name : '', [text, type] = useState(what === 'move' ? '/' + path : own), [tried, setTried] = useState(false)
   const mistake = what === 'move' ? cleaned(text) === path ? 'Já está nesta pasta.' : '' : text.trim() === own && own ? 'É o nome de agora.' : mistakeIn(text.trim(), files, own)
@@ -112,5 +112,5 @@ function Ask({asking, path, files, busy, send, close}: {asking: Asking, path: st
     <form id="naming" onSubmit={submit}><Field label={label!} hint={hint}><Input autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={tried && !!mistake} value={text} onChange={event => type(event.target.value)}/>{tried && mistake && <small className="bad" role="alert">{mistake}</small>}</Field></form></Modal>
 }
 
-/** Volta para a pasta de um arquivo. */
+/** Goes back to the folder of a file. */
 export const backTo = (server: string, path: string) => folderLink(server, parentOf(path))

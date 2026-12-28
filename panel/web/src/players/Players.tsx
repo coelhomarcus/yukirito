@@ -9,7 +9,7 @@ import {Block, Button, Empty, Failed, Field, Heading, Input, Loading, Modal, Mor
 import {moment, plural} from '../words'
 import './players.css'
 
-/** Cada coisa que se faz com um jogador: o nome da janela, o botão, o que se diz depois e o que muda para ele. */
+/** Each thing done to a player: the name of the window, the button, what is said afterwards and what changes for them. */
 const DEEDS: Record<PlayerAction, {title: string, verb: string, done: string, about?: string, reason?: boolean, risky?: boolean}> = {
   op: {title: 'Dar OP', verb: 'Dar OP', done: 'virou OP', about: 'Quem é OP usa todos os comandos do jogo, até os de banir e de desligar o servidor.'},
   deop: {title: 'Tirar o OP', verb: 'Tirar o OP', done: 'não é mais OP'},
@@ -21,12 +21,12 @@ const DEEDS: Record<PlayerAction, {title: string, verb: string, done: string, ab
 }
 interface Asking { action: PlayerAction, name?: string }
 
-/** Por quanto tempo o jogo ainda diz que está online quem acabou de sair. */
+/** For how long the game still says that who has just left is online. */
 const LATE = 7000
-/** O que o jogo escreve quando não há motivo, e quando não foi um jogador que baniu. */
+/** What the game writes when there is no reason, and when it wasn't a player who banned. */
 const NO_REASON = 'Banned by an operator.', CONSOLE = ['Server', 'Console', '(Unknown)']
 
-/** Quem está no servidor e as listas dele. */
+/** Who is in the server, and its lists. */
 export function PlayersPage({server}: {server: Server}) {
   const {id} = server, {data, error} = useWatch('players', {server: id}, 5000), [asking, setAsking] = useState<Asking>(), [busy, work] = useBusy(), [out, setOut] = useState<Record<string, number>>({}), on = server.state === 'ON'
   const act = (action: PlayerAction, name: string, reason?: string) => work(async () => {
@@ -64,7 +64,7 @@ const Player = ({name, about, tags, children}: {name: string, about?: string, ta
 const List = ({title, note, aside, about, names, empty, children}: {title: string, note?: string, aside: ReactNode, about: ReactNode, names: string[], empty: string, children: (name: string) => ReactNode}) =>
   <Block title={title} note={note} aside={aside}><p className="soft">{about}</p>{names.length ? <ul className="rows players">{names.map(name => <Player key={name} name={name}>{children(name)}</Player>)}</ul> : <p className="nothing">{empty}</p>}</Block>
 
-/** A janela de quando falta o nome, ou o motivo. */
+/** The window for when the name, or the reason, is missing. */
 function Ask({asking: {action, name: given}, players: {seen}, busy, send, close}: {asking: Asking, players: Players, busy: boolean, send: (name: string, reason: string) => void, close: () => void}) {
   const {title, verb, about, reason, risky} = DEEDS[action], [name, setName] = useState(given || ''), [why, setWhy] = useState('')
   function submit(event: FormEvent) {

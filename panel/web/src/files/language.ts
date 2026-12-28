@@ -1,11 +1,11 @@
-// As cores de cada tipo de arquivo.
+// The colors of each kind of file.
 import {json} from '@codemirror/lang-json'
 import {yaml} from '@codemirror/lang-yaml'
 import {HighlightStyle, StreamLanguage, type StreamParser} from '@codemirror/language'
 import {toml} from '@codemirror/legacy-modes/mode/toml'
 import {tags as t} from '@lezer/highlight'
 
-/** Os arquivos sem linguagem própria: comentários com #, títulos e nome: valor. */
+/** The files without a language of their own: comments with #, titles and name: value. */
 const PLAIN: StreamParser<{value: boolean}> = {
   startState: () => ({value: false}),
   token(stream, now) {
@@ -37,7 +37,7 @@ export const COLORS = HighlightStyle.define([
   {tag: [t.comment, t.lineComment], color: '#8a8a9d', fontStyle: 'italic'}, {tag: [t.heading, t.keyword, t.labelName, t.typeName], color: '#f5c863'}, {tag: [t.punctuation, t.separator], color: '#b4b4c4'}
 ])
 
-/** O que o CodeMirror escreve na tela. */
+/** What CodeMirror writes on the screen. */
 export const WORDS = {
   Find: 'Procurar', Replace: 'Trocar por', next: 'Próximo', previous: 'Anterior', all: 'Selecionar todos', 'match case': 'Diferenciar maiúsculas', regexp: 'Expressão regular', 'by word': 'Palavra inteira',
   replace: 'Trocar', 'replace all': 'Trocar todos', close: 'Fechar', 'current match': 'atual', 'on line': 'na linha', 'replaced $ matches': '$ trocados', 'replaced match on line $': 'trocado na linha $',

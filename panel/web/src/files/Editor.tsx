@@ -13,13 +13,13 @@ interface Props {
   ref?: Ref<EditorHandle>
   path: string
   text: string
-  /** Mostra o que mudou desde este texto. */
+  /** Shows what changed since this text. */
   original?: string
   change: (text: string) => void
   save: () => void
 }
 
-/** O que muda desde o original, com um botão para desfazer cada parte. */
+/** What changes from the original, with a button to undo each part. */
 const compared = (original: string) => unifiedMergeView({
   original, highlightChanges: true, gutter: true, collapseUnchanged: {margin: 3, minSize: 6},
   mergeControls: (type, action) => {
@@ -30,7 +30,7 @@ const compared = (original: string) => unifiedMergeView({
   }
 })
 
-/** O CodeMirror, que só é baixado por quem abre um arquivo. */
+/** CodeMirror, which is only downloaded by who opens a file. */
 export default function Editor({ref, path, text, original, change, save}: Props) {
   const box = useRef<HTMLDivElement>(null), view = useRef<EditorView>(null), compare = useRef(new Compartment()), latest = useRef({change, save})
   latest.current = {change, save}
@@ -53,11 +53,11 @@ export default function Editor({ref, path, text, original, change, save}: Props)
     ]})})
     return () => editor.destroy()
   }, [path])
-  //o texto mudou por fora: descartado, ou outra pessoa salvou
+  //the text changed from outside: discarded, or someone else saved
   useEffect(() => {
     const old = view.current!.state.doc.toString()
     if (old === text) return
-    //troca só o pedaço diferente, para o cursor e a rolagem ficarem no lugar
+    //only replaces the piece that differs, so that the cursor and the scroll stay in place
     let from = 0, to = old.length, end = text.length
     while (from < to && from < end && old[from] === text[from]) from++
     while (to > from && end > from && old[to - 1] === text[end - 1]) to--, end--

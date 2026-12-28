@@ -11,10 +11,10 @@ import {backTo, Trail} from './Files'
 import './files.css'
 
 const Editor = lazy(() => import('./Editor'))
-/** Por que um arquivo não se edita aqui. */
+/** Why a file isn't edited here. */
 const WHY = {link: 'É um atalho para outro lugar, e atalhos não se abrem.', large: 'É grande demais para editar aqui.', binary: 'Não é um arquivo de texto.'}
 
-/** Um arquivo aberto no editor. */
+/** A file open in the editor. */
 export function FilePage({server: {id, name}, path}: {server: Server, path: string}) {
   const {data, error} = useWatch('file', {server: id, path}, 15_000)
   const title = <h1><Trail server={id} name={name} path={path}/></h1>
@@ -23,12 +23,12 @@ export function FilePage({server: {id, name}, path}: {server: Server, path: stri
       : <Opened title={title} server={id} path={path} now={{...data, text: data.text, version: data.version!}}/>}</div>
 }
 
-/** O arquivo e o que se digitou nele chegam juntos: ao salvar, um troca de lugar com o outro sem mexer no editor. */
+/** The file and what was typed in it arrive together: when saving, one takes the place of the other without touching the editor. */
 function Opened({title, server, path, now}: {title: ReactNode, server: string, path: string, now: OpenedFile & {text: string, version: string}}) {
   const key = server + '/' + path, draft = changes.use()[key], saved = useMemo(() => now.text.replace(/\r\n?/g, '\n'), [now.text])
   const [comparing, setComparing] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(''), editor = useRef<EditorHandle>(null)
   const text = draft?.text ?? saved, moved = !!draft && draft.version !== now.version
-  /** Guarda o que se digitou, ou esquece se voltou a ser o que está salvo. */
+  /** Keeps what was typed, or forgets it if it is again what is saved. */
   function change(text: string) {
     setFailed('')
     changes.set(key, text === saved ? undefined : {text, version: changes.get(key)?.version || now.version})
@@ -40,8 +40,8 @@ function Opened({title, server, path, now}: {title: ReactNode, server: string, p
     setFailed('')
     try {
       const next = await api('save', {server, path, text: now.text.includes('\r\n') ? sent.text.replaceAll('\n', '\r\n') : sent.text, version: sent.version})
-      await put(['file', {server, path}], next) //antes de esquecer o que se digitou, para o texto antigo não voltar por um instante
-      const later = changes.get(key) //o que se digitou enquanto salvava continua por salvar, agora por cima da versão nova
+      await put(['file', {server, path}], next) //before forgetting what was typed, so that the old text doesn't come back for an instant
+      const later = changes.get(key) //what was typed while saving is still to be saved, now on top of the new version
       changes.set(key, later === sent || !later ? undefined : {text: later.text, version: next.version!})
       void refresh('files')
       tell('Salvo.', true)

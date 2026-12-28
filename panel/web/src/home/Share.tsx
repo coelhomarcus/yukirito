@@ -2,7 +2,7 @@ import {size} from '../words'
 
 const NOT_DISK = 'É a memória que ele usa enquanto está ligado, e não o espaço em disco.'
 
-/** Quanto da RAM da máquina os ligados já reservaram, quanto este toma e quanto fica. */
+/** How much of the machine's RAM those that are on already reserved, how much this one takes and how much is left. */
 export function Share({takes, room, whole}: {takes: number, room?: number, whole?: number}) {
   if (room === undefined || !whole) return <p className="faint">{NOT_DISK} Com o que o Java usa à parte, reserva {size(takes)} de RAM.</p>
   const part = (mb: number) => ({width: Math.max(0, Math.min(100, mb / whole * 100)) + '%'}), over = takes > room

@@ -34,10 +34,10 @@ const PAGES: Record<TabPath, (server: Server, rest: string) => ReactNode> = {
   ajustes: server => <OptionsPage server={server}/>,
   atividade: server => <><Heading title="Atividade"/><Log server={server.id}/></>
 }
-/** Um arquivo aberto, que é da aba Arquivos. */
+/** An open file, which belongs to the Arquivos tab. */
 const EDITOR = 'editar'
 
-/** Um servidor aberto, com as abas dele. @param path o id, a aba e o que está aberto nela */
+/** An open server, with its tabs. @param path the id, the tab and what is open in it */
 export function ServerPage({path}: {path: string}) {
   const {state, lost} = useServers(), [id, inside] = split(path), [head, rest] = split(inside), server = state?.servers.find(one => one.id === id)
   if (!server) return <main>{state ? <Empty icon={ServerOff}>Este servidor não existe mais.</Empty> : lost ? <Failed>Sem contato com o daemon.</Failed> : <Loading/>}</main>

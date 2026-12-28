@@ -12,11 +12,11 @@ import {bytes, compact, moment, plural} from '../words'
 import './addons.css'
 
 const SEARCH = 'buscar'
-/** Os plugins ou mods de um servidor, ou onde se buscam mais. */
+/** The plugins or mods of a server, or where to search for more. */
 export const AddonsPage = ({server, path}: {server: Server, path: string}) => path === SEARCH ? <Search server={server}/> : <Installed server={server}/>
 
 const later = (server: Server) => isRunning(server) ? ' Vale quando o servidor reiniciar.' : ''
-/** O desenho dele no Modrinth, ou um igual para todos. */
+/** Its picture on Modrinth, or the same one for all. */
 function Picture({icon, size}: Partial<Pick<Project, 'icon'>> & {size: number}) {
   const [broken, setBroken] = useState('')
   return icon && broken !== icon ? <img className="picture" src={icon} width={size} height={size} alt="" loading="lazy" onError={() => setBroken(icon)}/> : <span className="picture" style={{width: size, height: size}}><Blocks size={size / 2} strokeWidth={1.5} aria-hidden/></span>
@@ -71,7 +71,7 @@ function Search({server}: {server: Server}) {
     {chosen && <Install server={server} project={chosen} close={() => choose(undefined)}/>}</>
 }
 
-/** Escolhe a versão e instala. */
+/** Chooses the version and installs it. */
 function Install({server, project: {project, title, about, slug}, close}: {server: Server, project: Found, close: () => void}) {
   const {data, error} = useWatch('releases', {server: server.id, project}, 600_000), [picked, pick] = useState(''), [busy, work] = useBusy(), release = data?.releases.find(one => one.id === (picked || data.choice))
   async function install() {

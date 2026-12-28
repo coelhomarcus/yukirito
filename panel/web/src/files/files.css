@@ -1,11 +1,11 @@
 .files { border-radius: var(--round); outline: 2px solid transparent; outline-offset: 12px; transition: outline-color .15s ease-out; &.over { outline-color: var(--ink) } .block > header h2 { min-width: 0 } .pending .button.quiet { background: none } }
-/* onde se está: cada pasta volta a ela */
+/* where one is: each folder goes back to it */
 .trail { display: flex; flex-wrap: wrap; gap: 6px; color: var(--faint); font-size: 15px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere; a { color: var(--soft); transition: color .15s ease-out; &:hover { color: var(--text) } } span { color: var(--text); font-weight: 500 } }
 .file-row {
   display: flex; align-items: center; gap: 14px; min-height: 52px; margin-inline: calc(-1 * var(--bleed)); padding: 6px var(--bleed); border-radius: 14px; transition: background-color .15s ease-out; &:hover { background: #ffffff0a } &:focus-visible { outline-offset: -2px } > svg { flex: none; color: var(--faint); &.folder { color: var(--text); fill: #ffffff24 } }
   b { flex: 1; min-width: 0; overflow-wrap: anywhere } .tag { margin-left: 10px } :is(.size, .when) { flex: none; width: 110px; color: var(--faint); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums } .when { width: 180px; white-space: nowrap }
 }
-/* a caixa de escolher e o menu ficam fora do link */
+/* the box to pick and the menu stay out of the link */
 .with-menu { position: relative; display: flex; align-items: center; gap: 4px; .file-row { flex: 1; min-width: 0; margin-left: 0; padding-right: calc(var(--bleed) + 36px) } .file-row small { color: var(--faint); font-weight: 400 } > .more-menu { position: absolute; right: -11px; top: 50%; translate: 0 -50% } &:has(.drop) { z-index: 3 } }
 .check { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); cursor: pointer }
 .sending { > div { flex: 1; min-width: 0; .meter { margin-top: 6px } } }
@@ -47,9 +47,9 @@
 @media (max-width: 760px) {
   .check { width: 22px; height: 22px } .file-row .when { display: none } .file-row .size { width: auto }
   .file { gap: 10px; height: calc(100dvh - 150px); > .note { flex-wrap: wrap } }
-  /* com dois botões, o nome do arquivo fica em cima deles */
+  /* with two buttons, the name of the file goes above them */
   .file > header:has(.button + .button) { h1 { flex-basis: 100% } .button { flex: 1 } } .editor > .tools .right small { display: none }
   .cm-textfield { font-size: 16px }
-  /* três botões ao lado do texto só cabem sem os ícones */
+  /* three buttons next to the text only fit without the icons */
   .files .pending { gap: 4px; padding-left: 16px; p span { display: none } .button { flex: none } .button:not(.icon) { padding-inline: 11px; svg { display: none } } }
 }

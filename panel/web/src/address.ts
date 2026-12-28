@@ -5,7 +5,7 @@ export type Page = typeof PAGES[number]
 
 export interface Address {
   page: Page
-  /** O que está aberto nela: o id do servidor, a aba e o que há nela. */
+  /** What is open in it: the id of the server, the tab and what is in it. */
   path: string
 }
 
@@ -13,17 +13,17 @@ export function parse(hash: string): Address {
   let text = hash.replace(/^#\/?/, '')
   try {
     text = decodeURIComponent(text)
-  } catch { /* um % solto no endereço */ }
+  } catch { /* a loose % in the address */ }
   const [name, path] = split(text)
   return (PAGES as readonly string[]).includes(name) ? {page: name as Page, path} : {page: 'servidor', path: ''}
 }
 
-/** Um nome de arquivo pode ter # e %, que no endereço querem dizer outra coisa. */
+/** The name of a file can have # and %, which mean something else in an address. */
 const written = (path: string) => path.split('/').map(encodeURIComponent).join('/')
-/** Sem nada depois, os servidores são o começo de tudo. */
+/** With nothing after it, the servers are where everything starts. */
 export const link = (page: Page, path = '') => page === 'servidor' && !path ? '#' : '#' + page + (path && '/' + written(path))
 export const go = (page: Page, path = '') => { location.hash = link(page, path) }
-/** "arquivos/plugins/a.yml" em "arquivos" e "plugins/a.yml". */
+/** "arquivos/plugins/a.yml" into "arquivos" and "plugins/a.yml". */
 export const split = (path: string): [head: string, rest: string] => {
   const at = path.indexOf('/')
   return at < 0 ? [path, ''] : [path.slice(0, at), path.slice(at + 1)]

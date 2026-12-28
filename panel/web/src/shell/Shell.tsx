@@ -16,11 +16,11 @@ import './shell.css'
 
 const NAMES: Record<Page, string> = {servidor: 'Servidores', admin: 'Administração', conta: 'Conta'}
 
-/** O painel por dentro: a barra do topo, com um botão para cada lugar, e o que está aberto. */
+/** The panel from the inside: the top bar, with a button for each place, and what is open. */
 export function Shell({user, leave}: {user: string, leave: () => void}) {
   const address = useAddress(), {state, lost, error} = useServers(), {page, path} = address, [head, rest] = split(path)
   const server = page === 'servidor' && head ? state?.servers.find(one => one.id === head) : undefined, name = server?.name || NAMES[page]
-  //cada servidor, cada aba dele e cada parte da Administração começa do alto
+  //each server, each of its tabs and each part of Administração starts from the top
   const spot = [page, head, page === 'servidor' && split(rest)[0]].join('/')
   useEffect(() => { document.title = name + ' · yukirito' }, [name])
   useEffect(() => { scrollTo(0, 0) }, [spot])

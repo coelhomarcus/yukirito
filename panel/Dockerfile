@@ -1,8 +1,8 @@
-# O painel, separado do daemon: atualizar um não derruba os servidores. Veja docker-compose.panel.yml.
+# The panel, apart from the daemon: updating one doesn't bring the servers down. See docker-compose.panel.yml.
 FROM node:24-slim AS page
 WORKDIR /page
 COPY panel/web/package.json panel/web/package-lock.json ./
-# os pacotes ficam guardados entre um deploy e outro
+# the packages are kept between one deploy and the next
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
 COPY panel/web .
 RUN npm test && npm run build

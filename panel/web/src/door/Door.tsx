@@ -8,7 +8,7 @@ const User = ({first}: {first?: boolean}) => <Field label="Usuário"><Input name
 const Code = ({hint, first}: {hint?: string, first?: boolean}) => <Field label="Código de 6 números" hint={hint || 'Aparece no seu aplicativo autenticador, como o Google Authenticator.'}>
   <Input className="code" name="totp" required autoFocus={first} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7}/></Field>
 
-/** A tela de entrar, ou a de criar a primeira conta. */
+/** The screen to sign in, or the one to create the first account. */
 export function Door({stage, entered}: {stage: 'login' | 'setup' | 'in', entered: () => void}) {
   const [pending, setPending] = useState<{secret: string, qr: string}>()
   useEffect(() => { document.title = 'yukirito' }, [])

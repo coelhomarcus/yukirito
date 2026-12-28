@@ -9,7 +9,7 @@ import './log.css'
 
 const KINDS = LOG_KINDS.map(([kind, name]) => [kind, name] as const)
 
-/** Quem fez o quê no painel, do mais novo para o mais antigo. */
+/** Who did what in the panel, from the newest to the oldest. */
 export function Log({server = ''}: {server?: string}) {
   const [{search, kind}, find] = useState({search: '', kind: ''}), [busy, setBusy] = useState(false), key = ['log', 'page', search, kind, server]
   const {data, error, isPlaceholderData} = useLive<LogPage>(key, async signal => join(queries.getQueryData(key), await api('log', {search, kind, before: 0, server}, signal)), 5000)
@@ -32,10 +32,10 @@ export function Log({server = ''}: {server?: string}) {
   </section>
 }
 
-/** O que apaga, derruba à força ou não deu certo. */
+/** What erases, kills or failed. */
 const ILL = /^(Apagou|Encerrou|Não conseguiu)/
 
-/** Quem, o quê e, embaixo, no que, de onde e há quanto tempo. @param named se diz em qual servidor foi */
+/** Who, what and, below, to what, from where and how long ago. @param named if it says in which server it was */
 function Entry({entry, named}: {entry: LogEntry, named: boolean}) {
   const Icon = iconOf(entry), {user, detail, name, ip, at} = entry
   return <li className={ILL.test(entry.action) ? 'ill' : undefined}><span className="glyph"><Icon size={19} aria-hidden/></span><div><p><b>{user}</b> {did(entry)}</p>{detail && <p className="detail">{detail}</p>}<small>{named && name && <span>{name}</span>}<span>{ip}</span><span title={moment(at)}><Since at={at}/></span></small></div></li>

@@ -1,10 +1,10 @@
 import {ChevronRight} from 'lucide-react'
 import {useRef, useState, type KeyboardEvent} from 'react'
 
-/** O que já se digitou em cada servidor, e o que ficou escrito sem enviar. */
+/** What was already typed in each server, and what was written and not sent. */
 const histories = new Map<string, string[]>(), unsent = new Map<string, string>()
 
-/** Onde se digita. As setas trazem o que já se mandou. `silent` diz por que não dá para digitar. */
+/** Where one types. The arrows bring what was already sent. `silent` says why typing isn't possible. */
 export function Prompt({server, name, silent, run}: {server: string, name: string, silent?: string, run: (text: string) => void}) {
   if (!histories.has(server)) histories.set(server, [])
   const history = histories.get(server)!, at = useRef(history.length), [text, setText] = useState(unsent.get(server) || '')

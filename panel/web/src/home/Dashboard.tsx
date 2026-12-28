@@ -13,7 +13,7 @@ import {decimal, size} from '../words'
 import {openCreate} from './Create'
 import './home.css'
 
-/** Os servidores, um por cartão. */
+/** The servers, one per card. */
 export function Dashboard() {
   const {state, lost} = useServers()
   if (!state) return lost ? <Failed>Sem contato com o daemon.</Failed> : <Loading/>
@@ -24,14 +24,14 @@ export function Dashboard() {
   </>
 }
 
-/** Sem nenhum servidor, a página é a escolha do programa do primeiro. */
+/** Without any server, the page is the choice of the program of the first one. */
 function First() {
   const {data} = useWatch('software', {}, 300_000)
   return <div className="first"><h1>Crie o primeiro servidor</h1><p>Escolha o programa. Ele é baixado de quem o faz, instalado e ligado sozinho.</p>
     {data ? <div className="programs">{data.software.map(({id, name}) => <button key={id} type="button" className="program" onClick={() => openCreate(id)}><Mark software={id} size={40}/><span><b>{name}</b><small>{kindIn(id)}</small></span></button>)}</div> : <Loading/>}</div>
 }
 
-/** Um servidor: o que ele é, como está, onde ouve e quanto toma. O sinal de um desligado fica apagado, e no lugar do que ele usaria fica Ligar. */
+/** A server: what it is, how it is, where it listens and how much it takes. The mark of one that is off is dimmed, and Ligar takes the place of what it would use. */
 function Card({server}: {server: Server}) {
   const {id, name, software, memory, limit, processor, disk, port, internal, install} = server, on = isAlive(server), step = installing(server), why = whyDown(server), [mood, said] = status(server), [busy, work] = useBusy()
   return <div className={'server ' + mood}>

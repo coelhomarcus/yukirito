@@ -6,7 +6,7 @@ import {App} from './App'
 import {hasUnsaved} from './store'
 import './styles/base.css'
 
-//fechar ou recarregar a aba perde o que não foi salvo: o navegador pergunta antes
+//closing or reloading the tab loses what wasn't saved: the browser asks first
 addEventListener('beforeunload', event => hasUnsaved() && event.preventDefault())
 
 createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={queries}><App/></QueryClientProvider></StrictMode>)

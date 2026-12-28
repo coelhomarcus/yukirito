@@ -4,7 +4,7 @@ import type {Server, State} from './api/types'
 import {bytes} from './words'
 
 export interface Now {
-  /** Falta até a primeira resposta. Sem contato, é a última, com os servidores sem resposta. */
+  /** Missing until the first answer. Without contact, it is the last one, with the servers not answering. */
   state?: State
   lost: boolean
   error?: string
@@ -13,7 +13,7 @@ export interface Now {
 const Context = createContext<Now>({lost: false})
 export const useServers = () => use(Context)
 
-/** Pergunta pelos servidores enquanto se está dentro do painel, uma vez só para a página toda. */
+/** Asks about the servers while one is inside the panel, only once for the whole page. */
 export function StateProvider({children}: {children: ReactNode}) {
   const {data, error} = useWatch('state', {}, 2000)
   const state = data && error ? {...data, servers: data.servers.map(server => ({...server, state: 'LOST' as const}))} : data
@@ -21,12 +21,12 @@ export function StateProvider({children}: {children: ReactNode}) {
 }
 
 export const isRunning = (server: Server) => server.state !== 'OFF' || server.wanted
-/** Se dá para ligar. */
+/** If it can be turned on. */
 export const isReady = (server: Server) => server.install === 'READY' && !server.busy && server.state !== 'LOST'
 
 export type Mood = 'on' | 'busy' | 'fail' | 'off'
 
-/** O estado de um servidor em palavras. */
+/** The state of a server in words. */
 export function status(server: Server): [Mood, string] {
   if (server.state === 'LOST') return ['fail', 'Sem resposta']
   if (server.install === 'INSTALLING') return ['busy', 'Instalando']
@@ -38,13 +38,13 @@ export function status(server: Server): [Mood, string] {
   return ['on', server.outdated ? 'No ar, falta reiniciar' : 'No ar']
 }
 
-/** Se há um processo dele de pé, ligado ou a caminho. */
+/** If there is a process of it alive, on or on its way. */
 export const isAlive = ({state}: Server) => state === 'ON' || state === 'STARTING' || state === 'STOPPING'
-/** Por que ele não está no ar, se não é porque alguém desligou. */
+/** Why it isn't up, if it isn't because someone turned it off. */
 export const whyDown = ({install, error, state, problem}: Server) => install === 'FAILED' ? error : state === 'OFF' ? problem : undefined
 
 export interface Step { name: string, value: string, of?: string, part?: number, whole?: number }
-/** Onde está a instalação, em palavras. Sem `whole`, não se sabe quanto falta. */
+/** Where the installation is, in words. Without `whole`, it isn't known how much is left. */
 export function installing({install, progress}: Pick<Server, 'install' | 'progress'>): Step | undefined {
   if (install !== 'INSTALLING') return
   if (!progress) return {name: 'Preparando', value: 'Procurando o arquivo'}
@@ -53,7 +53,7 @@ export function installing({install, progress}: Pick<Server, 'install' | 'progre
   return total ? {name: 'Baixando', value: bytes(done), of: 'de ' + bytes(total), part: done, whole: total} : {name: 'Baixando', value: bytes(done)}
 }
 
-/** O programa e a versão, como "Paper 1.21.11". */
+/** The program and the version, like "Paper 1.21.11". */
 export const kindOf = ({program, version}: Server) => (program + ' ' + version).trim()
-/** O que os jogadores digitam. O painel e os servidores estão na mesma máquina. */
+/** What the players type. The panel and the servers are on the same machine. */
 export const addressOf = ({port, internal}: Pick<Server, 'port' | 'internal'>) => (internal ? '127.0.0.1' : location.hostname) + ':' + port

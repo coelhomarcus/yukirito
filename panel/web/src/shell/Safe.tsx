@@ -2,7 +2,7 @@ import {Bug} from 'lucide-react'
 import {Component, type ReactNode} from 'react'
 import {Button} from '../ui'
 
-/** Um erro numa página fica nela: o menu e as outras continuam funcionando. @param at o endereço: ao mudar, tenta de novo */
+/** An error in a page stays in it: the menu and the others go on working. @param at the address: when it changes, it tries again */
 export class Safe extends Component<{children: ReactNode, at: string}, {failed: boolean}> {
   override state = {failed: false}
   static getDerivedStateFromError = () => ({failed: true})

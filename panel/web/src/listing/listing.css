@@ -1,10 +1,10 @@
-/* A letra que imita a do Minecraft, de macimas, com licença OFL 1.1 (letters/OFL.txt). A do jogo é da Mojang, e não pode estar aqui. Só carrega onde aparece */
+/* The font that imitates Minecraft's, by macimas, under the OFL 1.1 (letters/OFL.txt). The game's own is Mojang's, and can't be here. It only loads where it appears */
 @font-face { font-family: Blocky; font-weight: 400; font-display: block; src: url("./letters/macsMinecraft-Regular.woff2") format("woff2") }
 @font-face { font-family: Blocky; font-weight: 700; font-display: block; src: url("./letters/macsMinecraft-Bold.woff2") format("woff2") }
 @font-face { font-family: Blocky; font-weight: 400; font-style: italic; font-display: block; src: url("./letters/macsMinecraft-Italic.woff2") format("woff2") }
 @font-face { font-family: Blocky; font-weight: 700; font-style: italic; font-display: block; src: url("./letters/macsMinecraft-BoldItalic.woff2") format("woff2") }
 
-/* Uma linha da lista do jogo. --dot é um ponto dele: um número inteiro de pixels, ou a letra borra */
+/* A line of the game's list. --dot is one dot of it: a whole number of pixels, or the letters blur */
 .listed { container-type: inline-size; padding: 28px 0; border-radius: var(--near); background: var(--back) }
 .entry {
   --dot: 2px; position: relative; width: calc(305 * var(--dot)); height: calc(32 * var(--dot)); margin: 0 auto; overflow: hidden;

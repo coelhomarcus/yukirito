@@ -8,7 +8,7 @@ import {moment, plural} from '../words'
 import {useBusy} from './actions'
 import {change, useDetails, useDraft} from './changes'
 
-/** O nome, o que se sabe dele, e o que não tem volta. */
+/** The name, what is known about it, and what can't be undone. */
 export function OptionsPage({server}: {server: Server}) {
   const {id, crashes, crashed} = server, {data} = useDetails(id)
   const facts: [string, string | undefined][] = [['Id', id], ['Programa', kindOf(server)], ['Compilação', data?.build], ['Java', data && String(data.java || data.needs || '')], ['Criado', data && moment(data.created)], ['EULA aceita', data?.eulaAt ? [data.eulaBy && 'por ' + data.eulaBy, 'em ' + moment(data.eulaAt)].filter(Boolean).join(' ') : undefined]]

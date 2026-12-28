@@ -18,7 +18,7 @@
     <build>
         <finalName>panel</finalName>
         <resources>
-            <!-- a página, que o Vite compila: veja panel/web -->
+            <!-- the page, which Vite builds: see panel/web -->
             <resource>
                 <directory>web/dist</directory>
                 <targetPath>web</targetPath>

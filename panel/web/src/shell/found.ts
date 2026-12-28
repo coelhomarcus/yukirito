@@ -1,11 +1,11 @@
-// O que a busca geral acha sem perguntar a ninguém.
+// What the general search finds without asking anyone.
 
-/** Sem acento e em minúsculas, para "moderacao" achar Moderação. */
+/** Without accents and in lowercase, so that "moderacao" finds Moderação. */
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export interface Findable { name: string, also?: string }
 
-/** Os que têm todas as palavras da busca, em qualquer ordem. Primeiro os que começam com ela, depois os que a têm no nome. */
+/** Those that have all the words of the search, in any order. First those that start with it, then those that have it in the name. */
 export function sift<T extends Findable>(all: readonly T[], search: string): T[] {
   const text = plain(search.trim()), words = text.split(/\s+/).filter(Boolean)
   const rank = (one: T) => {

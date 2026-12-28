@@ -2,12 +2,12 @@ import react from '@vitejs/plugin-react'
 import {readFile} from 'node:fs/promises'
 import {defineConfig, type Plugin} from 'vite'
 
-/** O painel em Java, para trabalhar na página sem compilar tudo: PANEL=http://127.0.0.1:8080 npm run dev */
-const proxy = {'^/(api/|download)': {target: process.env.PANEL || 'http://127.0.0.1:8080', changeOrigin: false}} //o painel recusa pedidos de outro endereço
-/** A mesma de Web.java: `npm run preview` mostra se algo da página pronta é barrado por ela. */
+/** The panel in Java, to work on the page without building everything: PANEL=http://127.0.0.1:8080 npm run dev */
+const proxy = {'^/(api/|download)': {target: process.env.PANEL || 'http://127.0.0.1:8080', changeOrigin: false}} //the panel refuses requests from another address
+/** The same as Web.java's: `npm run preview` shows if something of the finished page is blocked by it. */
 const policy = (styles: string) => `default-src 'none'; script-src 'self'; style-src ${styles}; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
 
-/** O editor de arquivos escreve os próprios estilos, e prova com uma palavra que veio com a página. */
+/** The file editor writes its own styles, and proves it with a word that came with the page. */
 const page: Plugin = {
   name: 'page',
   configurePreviewServer: ({middlewares}) => {
@@ -23,7 +23,7 @@ export default defineConfig({
   plugins: [react(), page],
   build: {
     target: 'es2023',
-    assetsInlineLimit: 0, //a política de segurança não aceita letra escrita dentro do estilo
+    assetsInlineLimit: 0, //the security policy doesn't accept a font written inside the style
     modulePreload: {polyfill: false},
     manifest: 'manifest.json',
     chunkSizeWarningLimit: 700

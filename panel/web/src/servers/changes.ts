@@ -4,17 +4,17 @@ import type {Change} from '../api/types'
 import {put, refresh, useWatch} from '../api/watch'
 import {attempt} from '../ui'
 
-/** Os detalhes de um servidor. */
+/** The details of a server. */
 export const useDetails = (server: string) => useWatch('details', {server}, 15_000)
 
-/** Muda algo dele. Responde se deu certo. */
+/** Changes something in it. Answers if it worked. */
 export async function change(server: string, what: Change, done: string) {
   const good = await attempt(async () => put(['details', {server}], await api('change', {server, ...what})), done)
   await refresh('state')
   return good
 }
 
-/** O que se digitou por cima dos valores de agora, e ainda não foi salvo. */
+/** What was typed on top of the current values, and isn't saved yet. */
 export function useDraft<T extends object>(now: T) {
   const [draft, setDraft] = useState<Partial<T>>({}), [busy, setBusy] = useState(false), touched = (Object.keys(draft) as (keyof T)[]).filter(key => JSON.stringify(draft[key]) !== JSON.stringify(now[key]))
   return {
@@ -26,5 +26,5 @@ export function useDraft<T extends object>(now: T) {
     }
   }
 }
-/** Quando uma mudança passa a valer. */
+/** When a change starts to count. */
 export const said = (on: boolean) => on ? 'Salvo. Vale quando o servidor reiniciar.' : 'Salvo.'

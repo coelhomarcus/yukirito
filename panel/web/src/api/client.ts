@@ -1,13 +1,13 @@
 import type {Calls} from './types'
 
-/** O mais que se espera por uma resposta. Uma conexão que caiu calada não pode prender a página. */
+/** The longest wait for an answer. A connection that dropped silently can't hold the page. */
 const PATIENCE = 45_000
-/** Criar pergunta pelas versões à fonte do programa, e uma pasta grande demora a virar .zip. */
+/** Creating asks the program's source for the versions, and a big folder takes long to become a .zip. */
 const SLOW: Partial<Record<keyof Calls, number>> = {create: 100_000, versions: 70_000, delete: 130_000, zip: 600_000, unzip: 600_000, copy: 600_000, erase: 120_000}
-/** Um envio vai em pedaços deste tamanho: o que está na frente do painel pode recusar um pedido enorme. */
+/** An upload goes in pieces of this size: what is in front of the panel may refuse a huge request. */
 const PIECE = 8 << 20, TRIES = 3
 
-/** A sessão acabou: quem ouve volta para a tela de entrar. */
+/** The session is over: who listens goes back to the screen to sign in. */
 let ended = () => {}
 export const onEnd = (listener: () => void) => { ended = listener }
 
@@ -16,10 +16,10 @@ export async function api<P extends keyof Calls>(path: P, body: Calls[P][0], sig
   return send(path, 'application/json', JSON.stringify(body), 'Sem conexão com o painel.', late, signal)
 }
 
-/** O que o painel respondeu, e que não adianta pedir de novo. */
+/** What the panel answered, and that there is no use in asking again. */
 class Refused extends Error {}
 
-/** Envia um arquivo para uma pasta de um servidor. @param sent quanto já foi, em bytes */
+/** Sends a file to a folder of a server. @param sent how much already went, in bytes */
 export async function upload(server: string, path: string, file: File, sent: (bytes: number) => void, signal: AbortSignal) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join('')
   let from = 0
@@ -39,7 +39,7 @@ export async function upload(server: string, path: string, file: File, sent: (by
   } while (from < file.size)
 }
 
-/** O endereço de onde se baixa um arquivo ou um backup. */
+/** The address a file or a backup is downloaded from. */
 export const fileLink = (server: string, path: string) => '/download?' + new URLSearchParams({server, path})
 export const backupLink = (server: string, backup: string) => '/download?' + new URLSearchParams({server, backup})
 

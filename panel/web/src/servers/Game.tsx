@@ -7,7 +7,7 @@ import {isRunning} from '../state'
 import {attempt, Block, Choices, Failed, Field, Heading, Input, Loading, Pending, Select, tell, Toggle} from '../ui'
 import {useDraft} from './changes'
 
-/** O que se liga e desliga, com o que quer dizer ligado e desligado. */
+/** What is turned on and off, with what on and off mean. */
 const TOGGLES: Record<string, [name: string, on: string, off: string]> = {
   'white-list': ['Whitelist', 'Só entra quem está na lista, que fica em Jogadores.', 'Entra qualquer um que não foi banido.'],
   'online-mode': ['Só contas originais', 'A Mojang confere a conta de quem entra.', 'Entra qualquer um com qualquer nome, até o de um OP. Só deixe assim atrás de um proxy ou com um plugin de login.'],
@@ -26,10 +26,10 @@ const NUMBERS: Record<string, [name: string, hint: string, least: number, most: 
 }
 const MODES = [['survival', 'Sobrevivência'], ['creative', 'Criativo'], ['adventure', 'Aventura'], ['spectator', 'Espectador']] as const
 const LEVELS = [['peaceful', 'Pacífico'], ['easy', 'Fácil'], ['normal', 'Normal'], ['hard', 'Difícil']] as const
-/** O que muda na hora, sem reiniciar. */
+/** What changes right away, without a restart. */
 const LIVE = ['gamemode', 'difficulty', 'white-list']
 
-/** As opções do jogo, que ficam no server.properties. */
+/** The options of the game, which are in server.properties. */
 export function GamePage({server}: {server: Server}) {
   const {data, error} = useWatch('options', {server: server.id}, 15_000)
   return <><Heading title="Opções do Minecraft"/>

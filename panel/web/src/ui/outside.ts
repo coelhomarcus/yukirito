@@ -1,6 +1,6 @@
 import {useEffect, type RefObject} from 'react'
 
-/** Fecha algo com um clique fora dele ou com Esc. */
+/** Closes something with a click outside it or with Esc. */
 export function useOutside(box: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return

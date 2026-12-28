@@ -12,10 +12,10 @@ import {decimal, duration, size} from '../words'
 import {act, useBusy, type Verb} from './actions'
 import {Terminal} from './Terminal'
 
-/** Perto do limite: já pode faltar. */
+/** Close to the limit: it may already run out. */
 const HIGH = .9
 
-/** O console no meio, os botões em cima, os números de um lado e como eles andaram embaixo. */
+/** The console in the middle, the buttons on top, the numbers on one side and how they went over time below. */
 export function ConsolePage({server}: {server: Server}) {
   const {id, name, state, install, error, problem} = server, [busy, work] = useBusy(), off = !isRunning(server), ready = isReady(server), press = (action: Verb) => () => work(() => act(server, action))
   return <>
@@ -33,14 +33,14 @@ export function ConsolePage({server}: {server: Server}) {
   </>
 }
 
-/** Quanto falta para instalar, enquanto instala. */
+/** How much is left to install, while it installs. */
 function Installing({server}: {server: Server}) {
   const step = installing(server)
   return step && <section className="block installing" role="status"><header><h2>Instalando o {kindOf(server)}</h2><small>{step.name === 'Baixando' ? 'Baixando, ' : ''}{step.value} {step.of}</small></header>
     <Meter part={step.part} whole={step.whole} label="Quanto já baixou"/><p>Pode sair desta página: a instalação continua sozinha. O que ela faz aparece no console.</p></section>
 }
 
-/** Os números de agora, um embaixo do outro. */
+/** The numbers of now, one below the other. */
 function Stats({server}: {server: Server}) {
   const {state, seconds, processor, memory, limit, disk, crashes} = server, on = state === 'ON', alive = isAlive(server), lost = state === 'LOST', address = addressOf(server)
   return <div className="stats">
@@ -57,7 +57,7 @@ function Stat({icon: Icon, name, of, tone, meter, act, children}: {icon: LucideI
   return act ? <button type="button" className="stat" title="Copiar" onClick={act}>{all}</button> : <div className="stat">{all}</div>
 }
 
-/** O que ele tomou da máquina na última hora. */
+/** What it took from the machine in the last hour. */
 function Charts({server: {id, limit}}: {server: Server}) {
   const {data} = useWatch('usage', {server: id}, 30_000), hour = data?.hour || [], most = Math.max(0, ...hour.map(one => one.processor)), top = Math.max(20, Math.ceil(most / 10) * 10)
   return <div className="charts">

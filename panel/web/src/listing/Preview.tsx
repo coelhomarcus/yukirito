@@ -2,7 +2,7 @@ import {Image as ImageIcon} from 'lucide-react'
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {shades, type Shade} from './motd'
 
-/** Uma linha da lista de servidores do Minecraft Java, com as medidas dele: tudo está em pontos do jogo. @see cut se o texto não coube, que o jogo corta */
+/** A line of the server list of Minecraft Java, in its measures: everything is in dots of the game. @see cut if the text didn't fit, which the game cuts */
 export function Preview({name, motd, icon, count, most, cut}: {name: string, motd: string, icon?: string, count: number, most: string, cut: (is: boolean) => void}) {
   const text = useRef<HTMLDivElement>(null), tell = useRef(cut)
   tell.current = cut
@@ -10,7 +10,7 @@ export function Preview({name, motd, icon, count, most, cut}: {name: string, mot
     let here = true
     const measure = () => here && text.current && tell.current(text.current.scrollHeight > text.current.clientHeight + 2)
     measure()
-    void document.fonts.ready.then(measure) //antes de a letra chegar, as medidas são de outra
+    void document.fonts.ready.then(measure) //before the font arrives, the measures are of another one
     return () => { here = false }
   }, [motd])
   return <div className="listed"><div className="entry" role="img" aria-label={`Na lista do jogo: ${name}, ${motd.replace(/§./gs, '')}, ${count} de ${most} jogadores`}>
@@ -23,7 +23,7 @@ export function Preview({name, motd, icon, count, most, cut}: {name: string, mot
 
 const Piece = ({text, look}: Shade) => <span className={look}>{look.includes('sk') ? <Scrambled text={text}/> : text}</span>
 
-/** As letras do §k trocam sem parar, sempre por outra da mesma largura. */
+/** The letters of §k change without stopping, always to another one of the same width. */
 const WIDTHS = ['!,.:;|i\'', 'l`', 'It[]"()*{}', 'fk<>', 'ABCDEFGHJKLMNOPQRSTUVWXYZabcdeghjmnopqrsuvwxyz0123456789#$%&+-/=?^_']
 function Scrambled({text}: {text: string}) {
   const [, turn] = useState(0)
@@ -38,5 +38,5 @@ function Scrambled({text}: {text: string}) {
   }).join('')
 }
 
-/** As cinco barras de quem está perto do servidor. */
+/** The five bars of who is close to the server. */
 const Signal = () => <svg className="signal" viewBox="0 0 10 8" shapeRendering="crispEdges" aria-hidden>{[0, 1, 2, 3, 4].map(i => <g key={i}><rect x={i * 2} y={4 - i} width={1} height={3 + i} fill="#1fe03c"/><rect x={i * 2 + 1} y={5 - i} width={1} height={3 + i} fill="#0b7a1c"/></g>)}</svg>

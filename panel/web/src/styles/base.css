@@ -1,4 +1,4 @@
-/* As cores, a letra e os tamanhos do painel inteiro. Para mudar a cara dele, comece aqui. */
+/* The colors, the font and the sizes of the whole panel. To change how it looks, start here. */
 @font-face {
   font-family: "DM Sans";
   font-weight: 100 1000;
@@ -8,21 +8,21 @@
 
 :root {
   color-scheme: dark;
-  --back: #050506; /* o terminal e o que fica por trás */
-  --page: #0b0b0c; /* onde as páginas ficam */
+  --back: #050506; /* the terminal and what is behind everything */
+  --page: #0b0b0c; /* where the pages are */
   --card: #161617;
-  --float: #1b1b1d; /* o que fica por cima da página: janelas, menus e avisos */
-  --raised: #262628; /* o que se clica ou preenche */
+  --float: #1b1b1d; /* what stays above the page: windows, menus and notices */
+  --raised: #262628; /* what is clicked or filled in */
   --hover: #333336;
   --lit: #434347;
-  --picked: #56565b; /* a escolhida entre poucas */
+  --picked: #56565b; /* the chosen one among a few */
   --line: #ffffff12;
-  --ring: #ffffff1a; /* em volta do que flutua */
-  /* o forte e o apagado se separam pela cor, e não pelo peso da letra */
+  --ring: #ffffff1a; /* around what floats */
+  /* strong and faint are told apart by the color, and not by the weight of the letters */
   --text: #f5f5f7;
   --soft: #b0b0b5;
   --faint: #929298;
-  /* o botão principal, e o contorno do que está escolhido ou em foco */
+  /* the main button, and the outline of what is chosen or in focus */
   --ink: #f5f5f7;
   --on-ink: #111112;
   --pink: #ff6fb5;
@@ -34,24 +34,24 @@
   --red: #ff6b70;
   --red-fill: #c0333b;
   --red-lit: #d43f48;
-  /* os cantos: um dentro do outro, cada vez menores. O que se clica é uma pílula */
+  /* the corners: one inside the other, always smaller. What is clicked is a pill */
   --pill: 99px;
-  --far: 30px; /* janelas */
-  --round: 24px; /* as superfícies */
-  --near: 16px; /* campos, opções e linhas */
-  --out: cubic-bezier(.2, .8, .2, 1); /* chega depressa e para devagar */
-  /* a textura do que está vazio, acabou ou é de antes: é a mesma em toda página */
+  --far: 30px; /* windows */
+  --round: 24px; /* the surfaces */
+  --near: 16px; /* fields, options and rows */
+  --out: cubic-bezier(.2, .8, .2, 1); /* arrives fast and stops slowly */
+  /* the texture of what is empty, over or from before: the same on every page */
   --hatch: repeating-linear-gradient(135deg, #ffffff1f 0 1px, transparent 1px 5px);
-  /* toda página usa a mesma largura, no meio da tela, e a mesma coluna do lado */
+  /* every page uses the same width, in the middle of the screen, and the same column on the side */
   --wide: 1200px;
   --edge: 24px;
   --gap: 16px;
-  /* tudo dentro de uma superfície começa e acaba na mesma coluna, a --pad da borda. Só o fundo do mouse, numa linha, passa --bleed dela */
+  /* everything inside a surface starts and ends on the same column, --pad from the edge. Only the background of the mouse, on a row, goes --bleed past it */
   --pad: 24px;
   --bleed: 12px;
   --side: 340px;
-  --top: 16px; /* onde para o que acompanha a rolagem */
-  --tall: calc(100dvh - 250px); /* a altura do que rola por dentro, embaixo do título da página */
+  --top: 16px; /* where what follows the scroll stops */
+  --tall: calc(100dvh - 250px); /* the height of what scrolls inside, below the title of the page */
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   font: 400 15px/1.45 "DM Sans", system-ui, sans-serif;
   letter-spacing: -.011em;
@@ -79,12 +79,12 @@ img, canvas, svg { display: block }
 
 .soft { color: var(--soft) }
 .faint { color: var(--faint) }
-/* um link no meio do texto: o traço acende ao passar o mouse */
+/* a link in the middle of the text: its line lights up under the mouse */
 .link { color: var(--text); font-weight: 500; text-decoration: underline 1px #ffffff40; text-underline-offset: 3px; transition: text-decoration-color .15s ease-out; &:hover { text-decoration-color: currentColor } }
 .bad { color: var(--red) }
 .good { color: var(--green) }
 
-/* as cores do jogo. O azul e o preto dele somem no escuro e ficam mais claros */
+/* the colors of the game. Its blue and its black vanish in the dark, and are made lighter */
 .c0 { color: #8a8a9d } .c1 { color: #6b7cff } .c2 { color: #2fc45a } .c3 { color: #22b8b8 } .c4 { color: #f0535a } .c5 { color: #d267e0 } .c6 { color: #ffaa00 } .c7 { color: var(--text) }
 .c8 { color: #8a8a9d } .c9 { color: #7d8cff } .ca { color: #55ff55 } .cb { color: #55ffff } .cc { color: #ff6b6b } .cd { color: #ff75ff } .ce { color: #ffff55 } .cf { color: #fff }
 

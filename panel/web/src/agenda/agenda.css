@@ -1,7 +1,7 @@
 .tag { &.on { background: #3ddc8424; color: var(--green) } &.busy { background: #ffb80021; color: #ffc93d } }
 .schedules { --row: 56px }
 .schedule-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 18px; > div:first-child { flex: 1 1 280px; min-width: 0 } h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; overflow-wrap: anywhere } .tag { letter-spacing: 0 } p { display: flex; flex-wrap: wrap; gap: 2px 24px; margin-top: 6px; color: var(--soft); b { color: var(--text) } } .aside { display: flex; gap: 8px } }
-/* os cinco campos, cada um no seu cartão */
+/* the five fields, each one in its card */
 .cron { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); margin-bottom: var(--gap); > div { padding: 14px 18px 16px; border-radius: var(--round); background: var(--card) } dt { color: var(--soft); font-size: 14px } dd { margin-top: 2px; font-size: 22px; font-weight: 500; overflow-wrap: anywhere } }
 .on-server .rows .line { code { display: block; margin-top: 2px; color: var(--soft); font: 13px/1.5 var(--mono); overflow-wrap: anywhere } .text { display: flex; margin-top: 4px } }
 .schedule-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: var(--gap) }

@@ -1,4 +1,4 @@
 import icon from '../assets/icon.svg'
 
-/** O nome, com o sinal dele. */
+/** The name, with its mark. */
 export const Brand = ({size = 32}: {size?: number}) => <><img src={icon} alt="" width={size} height={size}/><span>yukirito</span></>

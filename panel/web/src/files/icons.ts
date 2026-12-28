@@ -1,4 +1,4 @@
-// O ícone de cada arquivo e pasta, pelo nome.
+// The icon of each file and folder, by the name.
 import {Archive, Braces, Coffee, Database, Earth, FileArchive, FileCode, FileCog, FileText, Folder, FolderCog, Image, Link2, Lock, Puzzle, ScrollText, type LucideIcon} from 'lucide-react'
 import type {Entry} from '../api/types'
 

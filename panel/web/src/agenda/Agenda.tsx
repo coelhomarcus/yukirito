@@ -9,7 +9,7 @@ import {clock, moment} from '../words'
 import {cronText, day, dayOf, DAYS, EVERY, fromCron, said, toCron, type Simple} from './plan'
 import './agenda.css'
 
-/** O que pode acontecer sozinho. */
+/** What can happen by itself. */
 const ACTIONS: Record<TaskAction, {name: string, icon: LucideIcon, about: string}> = {
   COMMAND: {name: 'Mandar um comando', icon: TerminalSquare, about: 'O mesmo que digitar no console.'},
   BACKUP: {name: 'Fazer backup', icon: Archive, about: 'Com o nome que você der. Os mais velhos saem sozinhos, menos os protegidos.'},
@@ -22,14 +22,14 @@ const hasText = (action: TaskAction) => action === 'COMMAND' || action === 'BACK
 const MOST_TASKS = 10, LONGEST_PAUSE = 900
 
 const to = (server: string, id?: number) => link('servidor', `${server}/agenda${id === undefined ? '' : '/' + id}`)
-/** Manda uma inteira, com o que mudou nela. */
+/** Sends a whole one, with what changed in it. */
 const save = async (server: string, schedule: ScheduleDraft & {id?: number}) => {
   const {id, name, minute, hour, day, month, week, active, once, online, tasks} = schedule, answer = await api('setagenda', {...id !== undefined && {id}, server, name, minute, hour, day, month, week, active, once, online, tasks})
   await put(['agenda', {server}], {schedules: answer.schedules})
   return answer.saved
 }
 
-/** O que um servidor faz sozinho, em dia e hora marcados, ou um desses aberto. */
+/** What a server does by itself, on a set day and time, or one of these open. */
 export function AgendaPage({server, path}: {server: Server, path: string}) {
   const {data, error} = useWatch('agenda', {server: server.id}, 5000), [adding, add] = useState(false), own = data?.schedules || [], opened = own.find(one => String(one.id) === path)
   if (path && data) return opened ? <Opened server={server} schedule={opened}/> : <><Back server={server.id}/><Empty icon={CalendarClock}>Isso já saiu da agenda.</Empty></>
@@ -46,7 +46,7 @@ const near = (at: number) => `${day(at)}, às ${clock(at)}`
 const Back = ({server}: {server: string}) => <a className="button quiet back-to" href={to(server)}><ArrowLeft size={18} aria-hidden/>Agenda</a>
 const Standing = ({schedule: {active, running}}: {schedule: Schedule}) => <Tag className={running ? 'busy' : active ? 'on' : ''}>{running ? 'Acontecendo' : active ? 'Ativo' : 'Pausado'}</Tag>
 
-/** Um agendamento: quando acontece, o que faz em cada passo, e os botões. */
+/** A schedule: when it happens, what it does in each step, and the buttons. */
 function Opened({server, schedule}: {server: Server, schedule: Schedule}) {
   const {id, name, next, last, active, error, running, tasks} = schedule, when = said(schedule, schedule.once), raw = when === cronText(schedule), [open, setOpen] = useState<'edit' | number>(), [busy, setBusy] = useState(false)
   async function act(action: () => Promise<unknown>, done: string) {
@@ -82,7 +82,7 @@ function Opened({server, schedule}: {server: Server, schedule: Schedule}) {
 const BLANK: Task = {action: 'COMMAND', text: '', pause: 0}
 const isReady = (task: Task) => task.action !== 'COMMAND' || !!task.text.trim()
 
-/** O nome e a hora. Uma nova já nasce com a primeira tarefa. */
+/** The name and the time. A new one is already born with its first task. */
 function Form({server, schedule, close}: {server: Server, schedule?: Schedule, close: () => void}) {
   const simple = schedule ? fromCron(schedule, schedule.once) : undefined
   const [name, setName] = useState(schedule?.name || ''), [plan, setPlan] = useState<Simple>(simple || {often: 'week', days: EVERY, date: dayOf(Date.now()), hour: ''}), [raw, setRaw] = useState(!!schedule && !simple)
@@ -129,7 +129,7 @@ function TaskForm({first, task, busy, send, close}: {first: boolean, task?: Task
     <form id="tasking" className="stack" onSubmit={async event => { event.preventDefault(); if (await send(now)) close() }}><TaskFields first={first} task={now} change={change}/></form></Modal>
 }
 
-/** O que acontece, o texto se ela tem um, e quanto espera. A primeira não tem o que esperar. */
+/** What happens, the text if it has one, and how long it waits. The first one has nothing to wait for. */
 function TaskFields({first, task: {action, text, pause}, change}: {first: boolean, task: Task, change: (task: Task) => void}) {
   return <>
     <Field label="O que acontece" hint={ACTIONS[action].about}><Select options={OPTIONS} value={action} change={next => change({action: next, text: '', pause})}/></Field>

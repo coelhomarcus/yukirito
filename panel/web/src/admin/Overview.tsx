@@ -10,10 +10,10 @@ import {percent, plural, size} from '../words'
 import './admin.css'
 
 export const HOUR = 3_600_000, MINUTE = 60_000
-/** Com menos que isto livre, já pode faltar. */
+/** With less than this free, it may already run out. */
 const TIGHT = .1
 
-/** A máquina numa olhada, e quem está em cada porta. */
+/** The machine at a glance, and who is on each port. */
 export function Overview() {
   const {state, lost} = useServers(), {data: catalog} = useWatch('software', {}, 300_000)
   if (!state) return lost ? <Failed>Sem contato com o daemon.</Failed> : <Loading/>
@@ -27,7 +27,7 @@ export function Overview() {
   </>
 }
 
-/** O que os servidores tomam da máquina, na última hora. */
+/** What the servers took from the machine in the last hour. */
 function Consumption({machine, memory, servers}: {machine: Machine, memory: number, servers: Server[]}) {
   const {data} = useWatch('usage', {}, 30_000), hour = data?.hour || [], busiest = Math.max(0, ...hour.map(one => one.processor)), up = servers.filter(isRunning)
   const {cores, processor, memory: all, free, disk, diskFree, room} = machine

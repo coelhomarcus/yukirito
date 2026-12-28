@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react'
 
-/** Um cubo visto de cima, no meio de (x, y): a face de cima, a da esquerda e a da direita. */
+/** A cube seen from above, centered at (x, y): the top face, the left one and the right one. */
 const cube = (x: number, y: number, r: number) => {
   const w = r * .866, h = r / 2
   return {top: `M${x} ${y - r}l${w} ${h}-${w} ${h}-${w}-${h}z`, left: `M${x - w} ${y - h}l${w} ${h}v${r}l-${w}-${h}z`, right: `M${x + w} ${y - h}l-${w} ${h}v${r}l${w}-${h}z`}
@@ -8,8 +8,8 @@ const cube = (x: number, y: number, r: number) => {
 const block = cube(16, 16.2, 10.6), comet = cube(12, 16, 7.4)
 
 /**
- * O sinal de cada programa, com a cor dele. São desenhos nossos, que lembram a marca de cada um sem copiar os arquivos dela.
- * `kind` diz em uma ou duas palavras para que ele serve.
+ * The mark of each program, in its color. They are our own drawings, which recall each brand without copying its files.
+ * `kind` says in one or two words what it is for.
  */
 const MARKS: Record<string, {tile: string, kind: string, art: ReactNode}> = {
   paper: {tile: '#2b62e3', kind: 'Plugins', art: <><path fill="#fff" d="m26.2 5.8-21 9 6.6 3.4z"/><path fill="#a9c1ff" d="m26.2 5.8-14.4 12.4 1 7.6 2.6-6z"/><path fill="#dce6ff" d="m26.2 5.8-10.8 14L22 23.6z"/><path fill="#7f9ff2" d="m12.8 25.8 2.6-6 2.7 1.6z"/></>},
@@ -27,7 +27,7 @@ const UNKNOWN = MARKS.custom!
 
 export const kindIn = (software: string) => (MARKS[software] || UNKNOWN).kind
 
-/** O sinal do programa de um servidor. O nome dele está sempre escrito ao lado. */
+/** The mark of the program of a server. Its name is always written next to it. */
 export function Mark({software, size = 48}: {software: string, size?: number}) {
   const {tile, art} = MARKS[software] || UNKNOWN
   return <svg className="mark" viewBox="0 0 32 32" width={size} height={size} aria-hidden><rect width="32" height="32" rx="9" fill={tile}/>{art}</svg>

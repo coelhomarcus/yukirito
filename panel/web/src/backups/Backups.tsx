@@ -9,9 +9,9 @@ import {ask, attempt, Button, Empty, Failed, Field, Heading, Input, Loading, Mod
 import {bytes, moment, size} from '../words'
 import './backups.css'
 
-/** As cópias dos arquivos de um servidor. */
+/** The copies of the files of a server. */
 export function BackupsPage({server}: {server: Server}) {
-  const {id, name: called, install} = server, {data, error} = useWatch('backups', {server: id}, answer => answer?.making !== undefined || answer?.busy ? 1000 : 10_000) //enquanto um é feito, pergunta mais vezes
+  const {id, name: called, install} = server, {data, error} = useWatch('backups', {server: id}, answer => answer?.making !== undefined || answer?.busy ? 1000 : 10_000) //while one is being made, it asks more often
   const [sending, setSending] = useState(false), [opened, open] = useState<Backup | 'new'>(), making = data?.making, busy = sending || making !== undefined || !!data?.busy, on = isRunning(server)
   const run = async (action: () => Promise<unknown>, done = '') => {
     setSending(true)
@@ -45,7 +45,7 @@ export function BackupsPage({server}: {server: Server}) {
   </div>
 }
 
-/** O nome de um backup, novo ou já feito, e se ninguém pode apagar. */
+/** The name of a backup, new or already made, and if nobody can erase it. */
 function Label({backup, busy, send, close}: {backup?: Backup, busy: boolean, send: (title: string, locked: boolean) => Promise<void>, close: () => void}) {
   const [title, setTitle] = useState(backup?.title || ''), [locked, lock] = useState(!!backup?.locked)
   return <Modal className="slim" title={backup ? 'Mudar o backup' : 'Novo backup'} about={backup && moment(backup.at)} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="labeling" look="main" disabled={busy}>{backup ? 'Salvar' : 'Fazer backup'}</Button></>}>

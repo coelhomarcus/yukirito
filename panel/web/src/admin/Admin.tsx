@@ -9,13 +9,13 @@ import {Overview} from './Overview'
 
 interface Part { path: string, name: string, icon: LucideIcon, show: () => ReactNode }
 
-/** O que não é de um servidor só, na ordem do menu. */
+/** What isn't of a single server, in the order of the menu. */
 const PARTS: Part[] = [
   {path: '', name: 'Visão geral', icon: LayoutDashboard, show: () => <Overview/>},
   {path: 'atividade', name: 'Atividade', icon: History, show: () => <><Heading title="Atividade" about="Quem fez o quê no painel."/><Log/></>}
 ]
 
-/** O menu de um lado e a parte aberta do outro. */
+/** The menu on one side and the open part on the other. */
 export function Admin({path}: {path: string}) {
   const part = PARTS.find(one => one.path === path) || PARTS[0]!, [open, setOpen] = useState(false), box = useRef<HTMLElement>(null)
   useOutside(box, open, () => setOpen(false))
