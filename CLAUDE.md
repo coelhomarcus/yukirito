@@ -11,10 +11,17 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
   it asks the daemon, with the `DAEMON_TOKEN`.
 - `panel/web`: the page, in React and TypeScript.
 
+## Language
+
+- Everything that is only for who works on the project is in English: this file, the README and any other documentation, the commits and pull requests, the comments, and the names of files, folders,
+  classes, functions, variables, tests and services of Docker.
+- Portuguese is only for who uses the panel: the texts of the page, the errors and the messages of the daemon and of the panel, and the addresses of the page. In the documentation, a button, tab or message is quoted as it appears there.
+- A migration already applied never changes, not even a comment: `0001_accounts.sql` keeps its two lines in Portuguese, because the panel refuses to start if the file differs from the one it applied.
+
 ## Commits
 
-- Semantic commits: `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `build:` or `chore:`, with an optional scope, as in `feat(daemon): instala o Paper`.
-  The description is in Portuguese, short, in lowercase and without a period. One subject per commit.
+- Semantic commits: `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `build:` or `chore:`, with an optional scope, as in `feat(daemon): install Paper`.
+  The description is in English, short, in lowercase and without a period. One subject per commit.
 - Never a co-author, nor a line of the tool that wrote it, in commits or pull requests.
 - Commit and push only when asked, or when a plan that the user approved says so. Never force a push.
 - This repository is **public**. Never commit secrets, `.env`, IPs, domains, data of players, jars, nor files of the game (textures, fonts, sounds, maps).
@@ -48,7 +55,7 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 - The layout is that of Pterodactyl (github.com/pterodactyl/panel), 1 to 1, with our own parts and colors: before placing something new, see where Pterodactyl puts it. What is of one server goes in it, the rest in **Administração**,
   and nothing is changed in two places. When in doubt, less on the page.
 - There is a single kind of account, without permissions or sub-users.
-- Text of the page in Portuguese, short. This file, the README and the name of every file and folder are in English.
+- Text of the page in Portuguese, short.
 - Almost black, with line icons (lucide). The colors are the variables of `src/styles/base.css`, and the buttons, rows and windows are those of `src/ui`. Flat colors, never a gradient.
 - Each subject is a `Block`: a round surface without an outline, a step lighter than the page. A `Block` never goes inside another. Inside it everything starts and ends on the same column, `--pad` from the edge.
 - What opens to change one thing is a `Modal`: name on top, buttons at the bottom, closes on the X, on Esc and by clicking outside, and on the phone it comes up from the bottom. Its button says exactly what will happen.
