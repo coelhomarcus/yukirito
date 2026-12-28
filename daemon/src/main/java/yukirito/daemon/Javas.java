@@ -64,7 +64,7 @@ final class Javas {
 
     Path program(int number) {
         Path program = found.get(number);
-        if (program == null) throw new IllegalArgumentException("O Java " + number + " não está nesta máquina. Escolha outro em Inicialização.");
+        if (program == null) throw new IllegalArgumentException("O Java " + number + " não está nesta máquina. Escolha outro em Configurações, Programa.");
         return program;
     }
 }

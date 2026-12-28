@@ -1,19 +1,16 @@
 // The parts of a server, with the icon of each one. `also` are other words it is searched by.
-import {Archive, Blocks, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, Rocket, Settings, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
+import {Archive, Blocks, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, MemoryStick, MessageSquareText, Package, Settings, SlidersHorizontal, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
+import {plain} from '../shell/found'
 import type {Server} from '../api/types'
 
 const TABS = [
   {path: '', name: 'Console', icon: SquareTerminal, also: 'comando log'},
   {path: 'jogadores', name: 'Jogadores', icon: Users, also: 'online op whitelist banir expulsar'},
-  {path: 'minecraft', name: 'Minecraft', icon: Gamepad2, also: 'opções dificuldade modo motd whitelist máximo server.properties'},
   {path: 'plugins', name: 'Plugins', icon: Blocks, also: 'instalar modrinth adicionar'},
   {path: 'arquivos', name: 'Arquivos', icon: FolderOpen, also: 'pasta configuração plugins mods'},
-  {path: 'agenda', name: 'Agenda', icon: CalendarClock, also: 'reinício horário'},
   {path: 'backups', name: 'Backups', icon: Archive, also: 'cópia restaurar'},
-  {path: 'rede', name: 'Rede', icon: EthernetPort, also: 'endereço porta'},
-  {path: 'inicio', name: 'Inicialização', icon: Rocket, also: 'memória ram java variáveis'},
-  {path: 'ajustes', name: 'Ajustes', icon: Settings, also: 'nome reinstalar apagar'},
-  {path: 'atividade', name: 'Atividade', icon: History, also: 'registro quem mudou'}
+  {path: 'agenda', name: 'Agenda', icon: CalendarClock, also: 'reinício horário'},
+  {path: 'configuracoes', name: 'Configurações', icon: Settings, also: 'ajustes opções nome apagar'}
 ] as const satisfies readonly {path: string, name: string, icon: LucideIcon, also: string}[]
 export type TabPath = typeof TABS[number]['path']
 
@@ -23,5 +20,28 @@ export const addonsOf = ({software}: Pick<Server, 'software'>) => ['paper', 'pur
 /** Only those that make sense for it. */
 export function tabsOf(server: Pick<Server, 'software' | 'proxy'>) {
   const addons = addonsOf(server)
-  return TABS.filter(({path}) => path === 'plugins' ? addons : path === 'jogadores' || path === 'minecraft' ? !server.proxy : true).map(tab => ({...tab, name: tab.path === 'plugins' ? addons! : tab.name}))
+  return TABS.filter(({path}) => path === 'plugins' ? addons : path === 'jogadores' ? !server.proxy : true).map(tab => ({...tab, name: tab.path === 'plugins' ? addons! : tab.name}))
+}
+
+/** The parts of Configurações. `has` are the names of what is in each one, which its search shows when it finds them. `game` is only for who has a world. */
+const PARTS = [
+  {path: '', name: 'Geral', icon: SlidersHorizontal, about: 'Nome, informações e apagar', has: ['Nome', 'Id', 'Data de criação', 'Quedas em 24 horas', 'Apagar o servidor'], also: 'renomear excluir deletar eula'},
+  {path: 'jogo', name: 'Jogo', icon: Gamepad2, about: 'Dificuldade, whitelist, limites', game: true, also: 'minecraft server.properties dimensão spawn pirata mundo',
+    has: ['Dificuldade', 'Modo de jogo', 'Máximo de jogadores', 'Whitelist', 'Só contas originais', 'PvP', 'Voar', 'Nether', 'Monstros', 'Blocos de comando', 'Distância em chunks', 'Proteção de onde se nasce']},
+  {path: 'mensagem', name: 'Mensagem e ícone', icon: MessageSquareText, about: 'Como aparece no Minecraft', game: true, has: ['Mensagem (MOTD)', 'Ícone', 'Cores'], also: 'server-icon imagem foto lista'},
+  {path: 'memoria', name: 'Memória RAM', icon: MemoryStick, about: 'Quanto ele pode usar', has: ['Memória RAM'], also: 'gb limite lag'},
+  {path: 'programa', name: 'Programa', icon: Package, about: 'Versão, Java e reinstalar', has: ['Versão do Java', 'Reinstalar', 'Opções do Java', 'Variáveis de ambiente', 'Comando que liga o servidor'], also: 'compilação atualizar flags inicialização'},
+  {path: 'endereco', name: 'Endereço', icon: EthernetPort, about: 'Porta e quem conecta', has: ['Endereço', 'Porta', 'Quem conecta nele'], also: 'ip rede dns domínio proxy'},
+  {path: 'atividade', name: 'Atividade', icon: History, about: 'O que foi feito no painel', has: ['Atividade'], also: 'registro quem mudou histórico log'}
+] as const satisfies readonly {path: string, name: string, icon: LucideIcon, about: string, has: readonly string[], also: string, game?: true}[]
+export type PartPath = typeof PARTS[number]['path']
+
+export const partsOf = ({proxy}: Pick<Server, 'proxy'>) => PARTS.filter(part => !proxy || !('game' in part))
+export type Part = typeof PARTS[number]
+
+/** The parts with what is searched, each with a line about it: what was found in it, or what it is. */
+export function findParts(parts: readonly Part[], search: string) {
+  const words = plain(search).split(/\s+/).filter(Boolean), all = (text: string) => words.every(word => plain(text).includes(word))
+  if (!words.length) return parts.map(part => ({part, line: part.about as string}))
+  return parts.filter(({name, about, has, also}) => all([name, about, ...has, also].join(' '))).map(part => ({part, line: part.has.filter(all).join(', ') || part.about}))
 }

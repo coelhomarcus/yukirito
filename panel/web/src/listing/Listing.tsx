@@ -52,7 +52,7 @@ export function Listing({server, motd, most, change}: {server: Server, motd: str
   return <Block title="Na lista de servidores" note="como aparece no Minecraft">
     <Preview name={server.name} motd={motd} icon={data?.icon} count={players?.count || 0} most={most} cut={setCut}/>
     <p className="mt-2.5 text-center text-md text-faint">O nome em branco é o que cada jogador escreve quando adiciona o servidor.</p>
-    <div className="mt-6 grid grid-cols-[minmax(0,1fr)_340px] gap-10 max-md:grid-cols-1 max-md:gap-6">
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)_320px] gap-10 max-md:grid-cols-1 max-md:gap-6">
       <div className={FIELDS}><label htmlFor="motd">Mensagem (MOTD)</label>
         <div className="my-0.5 flex flex-wrap justify-between gap-x-4 gap-y-2" role="toolbar" aria-label="Cor e estilo">{/* without taking the cursor out of the message */}
           <div className="flex flex-wrap items-center gap-1.5 max-md:gap-2">{COLORS.map(([code, name]) => <button key={code} type="button" className={cx('size-6 rounded-full bg-current shadow-[inset_0_0_0_1px_#ffffff2e] transition-[scale] hover:scale-115 active:scale-92 max-md:size-7.5', GAME['c' + code])} data-tip={`${name}, §${code}`} aria-label={name} onMouseDown={event => event.preventDefault()} onClick={() => mark(code)}/>)}</div>

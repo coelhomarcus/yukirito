@@ -245,7 +245,7 @@ final class Api {
         return json;
     }
 
-    /** What Inicialização and Rede show. */
+    /** What Configurações shows. */
     private JsonObject details(Server one) {
         JsonObject json = new JsonObject();
         one.read(definition -> {

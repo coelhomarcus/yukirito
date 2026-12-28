@@ -36,7 +36,7 @@ export function Installed({server}: {server: Server}) {
     await work(() => api('uninstall', {server: id, file}), 'Removido.' + later(server))
     await refresh('addons')
   }
-  return <><Heading title={kind}><Button look="main" icon={Plus} onClick={() => navigate(serverPath(id, 'plugins/buscar'))}>Adicionar {one}</Button></Heading>
+  return <><Heading part title={kind}><Button look="main" icon={Plus} onClick={() => navigate(serverPath(id, 'plugins/buscar'))}>Adicionar {one}</Button></Heading>
     {server.outdated && <Note tone="warn">Algo mudou e só vale depois de reiniciar.</Note>}
     {data?.silent && <Note tone="warn">O Modrinth não respondeu: por enquanto aparecem só os nomes dos arquivos.</Note>}
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : <Block title="Instalados" note={data.installed.length > 0 && data.installed.length} flush={data.installed.length > 0} aside={old.length > 1 && <Button small icon={RefreshCw} disabled={busy} onClick={() => updateThem(old)}>Atualizar os {old.length}</Button>}>
@@ -63,7 +63,7 @@ export function Search({server}: {server: Server}) {
     setBusy(false)
   }
   return <><p><Link className={cx(buttonLook({look: 'quiet'}), '-mt-2 mb-2.5 -ml-4.5')} to={serverPath(id, 'plugins')}><ArrowLeft size={18} aria-hidden/>{addonsOf(server)}</Link></p>
-    <Heading title={'Adicionar ' + kind} about={`Do catálogo do Modrinth, só os que servem no ${kindOf(server)}.`}/>
+    <Heading part title={'Adicionar ' + kind} about={`Do catálogo do Modrinth, só os que servem no ${kindOf(server)}.`}/>
     <div className="mb-3.5"><SearchBox className="w-[300px] max-md:w-full" label={'Buscar ' + kind} value="" find={setText} autoFocus/></div>
     {!found ? error ? <Failed>{error.message}</Failed> : <Loading/> : <Block title={text && !isPlaceholderData ? 'Encontrados' : 'Mais baixados'} note={plural(data.total, 'resultado', 'resultados')} flush>
       {!found.length ? <Empty icon={Blocks}>Nada com esse nome para este servidor.</Empty> : <ul className={isPlaceholderData ? 'opacity-50' : undefined}>{found.map(one => <li key={one.project} className={ROW}><Picture icon={one.icon}/>

@@ -42,6 +42,6 @@ bun run check    # the tests, the types and the build
 bun run preview  # the built page, with the same security policy as the panel
 ```
 
-- **Addresses** are in `src/address.ts`, and the routes in `src/shell/Shell.tsx` and `src/servers/ServerPage.tsx`. A new first part of an address also goes in `Assets.java`, which answers it with the page.
+- **Addresses** are in `src/address.ts`, and the routes in `src/shell/Shell.tsx`, `src/servers/ServerPage.tsx` and `src/config/Config.tsx`. A new first part of an address also goes in `Assets.java`, which answers it with the page.
 - **Styles** are Tailwind classes, next to what they paint. The colors, sizes and movements are in `src/styles.css`, and what more than one piece uses is in `src/ui`.
 - **Requests** have their types in `src/api/types.ts`, which follow the routes of `Web.java`.

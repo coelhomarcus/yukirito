@@ -47,8 +47,8 @@ export function Terminal({server}: {server: Server}) {
       tell((e as Error).message)
     }
   }
-  //it has the height of the numbers next to it, and not that of what is in it
-  return <div className="@container-size flex min-h-[440px] flex-col rounded-surface bg-card">
+  //what is left of the screen below the header and the numbers
+  return <div className="@container-size flex h-[max(440px,100dvh-390px)] flex-col rounded-surface bg-card">
     <div className="flex items-center gap-2.5 border-b border-line px-2.5 py-[9px] @max-[621px]:flex-wrap">
       <SearchBox small className="shrink basis-70 @max-[621px]:grow @max-[621px]:basis-full" label="Procurar no console" value="" find={text => { find(text); setFollowing(true) }}/>
       <Choices label="Quais linhas" options={[[false, 'Tudo'], [true, 'Avisos e erros']]} value={bad} change={value => { setBad(value); setFollowing(true) }}/>

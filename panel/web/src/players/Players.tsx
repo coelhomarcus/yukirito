@@ -35,12 +35,12 @@ export function PlayersPage({server}: {server: Server}) {
     put(['players', {server: id}], await api('player', {server: id, action, name, ...reason && {reason}}))
     if (action === 'kick' || action === 'ban') setOut({...out, [name.toLowerCase()]: Date.now() + LATE})
   }, `${name} ${DEEDS[action].done}.`)
-  if (!data) return <><Heading title="Jogadores"/>{error ? <Failed>{error.message}</Failed> : <Loading/>}</>
+  if (!data) return <><Heading part title="Jogadores"/>{error ? <Failed>{error.message}</Failed> : <Loading/>}</>
   const online = data.online?.filter(name => !(out[name.toLowerCase()]! > Date.now())), count = (data.count || 0) - (data.online?.length || 0) + (online?.length || 0)
   const {most = 0, operators, allowed, banned, whitelist} = data, still = busy || !on, same = (list: string[], name: string) => list.some(one => one.toLowerCase() === name.toLowerCase())
   const add = (action: PlayerAction, text: string) => <Button small icon={Plus} disabled={still} onClick={() => setAsking({action})}>{text}</Button>
-  return <><Heading title="Jogadores"/>
-    {!on && <Note>Com o servidor fora do ar dá para ver as listas, mas não mudar.</Note>}
+  return <><Heading part title="Jogadores"/>
+    {!on && <Note>Com o servidor desligado dá para ver as listas, mas não mudar.</Note>}
     {on && <Block title="Online agora" note={online && `${count} de ${most}`} flush={!!online?.length}>
       {!online ? <Empty icon={Users}>O servidor não respondeu quem está online.</Empty> : !online.length ? <Empty icon={Users}>{count ? `${plural(count, 'jogador', 'jogadores')}, mas o servidor não disse os nomes.` : 'Ninguém está jogando.'}</Empty>
         : <ul>{online.map(name => {
@@ -53,7 +53,7 @@ export function PlayersPage({server}: {server: Server}) {
               <Choice icon={Ban} bad disabled={still} onClick={() => setAsking({action: 'ban', name})}>Banir</Choice></More></Player>
         })}</ul>}</Block>}
     <Halves className="my-gap">
-      <List title="Whitelist" note={whitelist ? 'ligada' : 'desligada'} aside={add('allow', 'Pôr alguém')} names={allowed} empty="Ninguém na lista." about={<>{whitelist ? 'Só entra quem está aqui.' : 'Está desligada: entra qualquer um, na lista ou não.'} <Link className={LINK} to={serverPath(id, 'minecraft')}>{whitelist ? 'Desligar' : 'Ligar'} em Minecraft</Link></>}>{name => <Button small disabled={still} onClick={() => act('disallow', name)}>Tirar</Button>}</List>
+      <List title="Whitelist" note={whitelist ? 'ligada' : 'desligada'} aside={add('allow', 'Pôr alguém')} names={allowed} empty="Ninguém na lista." about={<>{whitelist ? 'Só entra quem está aqui.' : 'Está desligada: entra qualquer um, na lista ou não.'} <Link className={LINK} to={serverPath(id, 'configuracoes/jogo')}>{whitelist ? 'Desligar' : 'Ligar'} em Configurações</Link></>}>{name => <Button small disabled={still} onClick={() => act('disallow', name)}>Tirar</Button>}</List>
       <List title="OP" aside={add('op', 'Dar OP')} names={operators} empty="Ninguém é OP." about="Usam todos os comandos do jogo.">{name => <Button small disabled={still} onClick={() => act('deop', name)}>Tirar</Button>}</List></Halves>
     <Block title="Banidos" note={banned.length > 0 && banned.length} aside={add('ban', 'Banir alguém')} flush={banned.length > 0}>
       {!banned.length ? <p className="text-soft">Ninguém está banido.</p> : <ul>{banned.map(({name, reason, by, at}) => <Player key={name} name={name} about={[reason === NO_REASON ? '' : reason, by && (CONSOLE.includes(by) ? 'pelo painel ou pelo console' : 'por ' + by), at > 0 && moment(at)].filter(Boolean).join(', ')}><Button small disabled={still} onClick={() => act('pardon', name)}>Desbanir</Button></Player>)}</ul>}</Block>

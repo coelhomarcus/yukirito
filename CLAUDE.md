@@ -49,7 +49,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - The console only shows. Nothing is decided by what a server prints, except if it is ready.
 - Who is on comes from `Query`, and the lists of players from the files of the game, which only the game writes: the daemon types the command and waits for the file to change.
   A name or a reason that goes in a command is always checked first: it can't become another command.
-- An option of the game (`Options`) is written in `server.properties` and kept in `Definition.options` until the next start, because the server writes its old values over the file. A new option goes in `Options.RULES` and in `servers/Game.tsx`.
+- An option of the game (`Options`) is written in `server.properties` and kept in `Definition.options` until the next start, because the server writes its old values over the file. A new option goes in `Options.RULES` in `config/Game.tsx` and in the `has` of its part, in `servers/tabs.ts`.
 - Plugins and mods come only from Modrinth, checked against the SHA-512, and nothing goes to the folder before everything needed has arrived. One the catalogue doesn't know is never replaced.
 - No containers per server and no access to the Docker socket: it runs beside Dokploy.
 
@@ -57,6 +57,10 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 
 - What is of one server goes in it, the rest in **Administração**,
   and nothing is changed in two places. When in doubt, less on the page.
+- A server has the same header on all of its tabs (`servers/Header.tsx`): its mark, its name, how it is, its address and the buttons that turn it on and off. Only the buttons that work now are there: never a disabled **Ligar**. Nothing in the header is repeated below it.
+- The tabs are what one does with a server: **Console**, **Jogadores**, **Plugins**, **Arquivos**, **Backups**, **Agenda** and **Configurações**. What is configured is never a tab of its own: it is a part of **Configurações** (`src/config`, `servers/tabs.ts`), in the menu
+  on the side, with a line that says what is in it and its settings in `has`, which its search finds. A part is a single column of blocks.
+- In the top bar each place has its name written, and on the phone only the icon. What is of the account is behind its letter.
 - Addresses are paths, never with a `#`, and in Portuguese: `/servidor/<id>/arquivos`. They are made by `serverPath` and the names in `src/address.ts`, read by React Router's `Routes`, and opened by `Link` or `useNavigate`.
   Every one opens by itself when reloaded: a new first part also goes in `Assets.PLACE`, in the panel. An address that changes keeps leading to the new one.
 - Styles are Tailwind classes, written where they are used. What more than one place uses is a piece of `src/ui` or a name in `src/ui/looks.ts`, never a new class in CSS. `src/styles.css` only has the theme, the base of the page and what classes can't reach: the
@@ -74,7 +78,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - No bar, stripe or underline glued to the edge of something round: it never fits the corner. What is open or chosen has a light round background, and the state of a server is its dot and its words, in the color of the state. The mark of a server that is off is dimmed.
 - How the server appears in the game's list (`src/listing`) is a copy of the game, in its measures: there `--spacing` is one dot of the game and is always a whole number of pixels, or the letters blur.
   Its font is `macsMinecraft`, under the OFL, never the game's own: keep `letters/OFL.txt` next to it and the credit in the README. It is only for what shows the game, and is where bold is allowed.
-- A tab that doesn't serve for a program isn't shown (`tabsOf`, in `servers/tabs.ts`). All the tabs of a Paper fit in one row at 1366 px: one more has to fit too.
+- A tab that doesn't serve for a program isn't shown (`tabsOf`, in `servers/tabs.ts`). All the tabs of a Paper fit in one row, with their icons, at 1366 px. On the phone they are a button with the open one.
 - The page takes nothing from outside, except the pictures of Modrinth and the skins of Mojang.
 - The address of a server is always `useAddress`, never the domain of the panel: behind Cloudflare the game doesn't get through it.
 - A player always shows as `Player`, with the head and the name that open the skin (`src/skin`). The 3D is our own WebGL, without a library. The game's standard skins aren't here, since they are Mojang's.

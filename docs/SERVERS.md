@@ -18,13 +18,14 @@ They are separate on purpose. The panel asks the daemon for everything, with a p
 | Forge, NeoForge | their own installers | SHA-1 or SHA-256 |
 | Jar próprio | you, sending a `server.jar` in **Arquivos** | |
 
-The version of Minecraft decides the Java, among 8, 17, 21 and 25. Another one can be chosen in **Inicialização**.
+The version of Minecraft decides the Java, among 8, 17, 21 and 25. Another one can be chosen in **Configurações**, in **Programa**.
 
 ## Each server
 
 - **Address.** Each one has a port, the first free one in `PORTS`. With **Só o proxy** it only listens inside the daemon, to stay behind a proxy such as Velocity.
 - **Memory.** Java uses more than its `-Xmx`, so each server reserves 25% more (at least 512 MB, or 256 MB on Java 8). One that doesn't fit in what is left isn't started.
-- **Minecraft** has how the server appears in the game's list and the options of the game, which are lines of its `server.properties`. The icon can be any picture, and is converted to the PNG of 64 by 64 that the game asks for. Difficulty, game mode and whitelist count right away, and the others at the next start. The rest of the file is edited in **Arquivos**.
+- **Configurações** has everything that is changed in a server, in parts: its name, the options of the game, how it appears in the game's list, the RAM, the program, the address and what was done with it in the panel.
+- **The game**, in **Jogo** and in **Mensagem e ícone**, are lines of its `server.properties`. The icon can be any picture, and is converted to the PNG of 64 by 64 that the game asks for. Difficulty, game mode and whitelist count right away, and the others at the next start. The rest of the file is edited in **Arquivos**.
 - **Jogadores** shows who is on, by the query protocol of the game, and changes the operators, the whitelist and the banned by its commands, so the server has to be on. The skin is that of the Mojang account with the name. The daemon turns `enable-query` on for this. It answers in UDP, which the compose doesn't publish: running the daemon by hand, close the UDP of `PORTS` in the firewall.
 - **Plugins** (Paper, Purpur, Velocity) or **Mods** (Fabric, Forge, NeoForge) searches [Modrinth](https://modrinth.com) for what works on that version, and checks each file with the SHA-512 it publishes. What isn't there is sent in **Arquivos**, to the `plugins` or `mods` folder. The pictures come straight from Modrinth to your browser, and the skins from Mojang.
 - **If it crashes**, it starts again up to three times, waiting longer each time, and then stops and says why. One stopped on purpose, even by `stop` in the console, stays off.

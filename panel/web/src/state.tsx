@@ -34,8 +34,8 @@ export function status(server: Server): [Mood, string] {
   if (server.busy) return ['busy', server.busy]
   if (server.state === 'STARTING') return ['busy', 'Ligando']
   if (server.state === 'STOPPING') return ['busy', 'Desligando']
-  if (server.state === 'OFF') return server.wanted ? ['fail', 'Caiu, vai ligar de novo'] : server.problem ? ['fail', 'Não ficou no ar'] : ['off', 'Desligado']
-  return ['on', server.outdated ? 'No ar, falta reiniciar' : 'No ar']
+  if (server.state === 'OFF') return server.wanted ? ['fail', 'Caiu, vai ligar de novo'] : server.problem ? ['fail', 'Não ficou ligado'] : ['off', 'Desligado']
+  return ['on', server.outdated ? 'Ligado, falta reiniciar' : 'Ligado']
 }
 
 /** If there is a process of it alive, on or on its way. */

@@ -1,12 +1,12 @@
 import {CornerDownLeft, History, Layers, Plus, Power, RotateCw, Search, UserCog, UserRound, type LucideIcon} from 'lucide-react'
 import {useEffect, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
-import {useNavigate} from 'react-router'
+import {useLocation, useNavigate} from 'react-router'
 import {ACCOUNT, ADMIN, HOME, serverPath} from '../address'
 import type {Server} from '../api/types'
 import {openCreate} from '../home/Create'
 import {Mark} from '../marks/Mark'
 import {act} from '../servers/actions'
-import {tabsOf} from '../servers/tabs'
+import {partsOf, tabsOf} from '../servers/tabs'
 import {isReady, isRunning, kindOf, status, useServers} from '../state'
 import {store} from '../store'
 import {Dot} from '../ui'
@@ -57,13 +57,16 @@ export function Palette() {
 }
 
 function Finder() {
-  const dialog = useRef<HTMLDialogElement>(null), list = useRef<HTMLDivElement>(null), {state, lost} = useServers(), navigate = useNavigate(), [text, setText] = useState(''), [pointed, point] = useState(0), search = text.trim()
+  const dialog = useRef<HTMLDialogElement>(null), list = useRef<HTMLDivElement>(null), {state, lost} = useServers(), navigate = useNavigate(), here = useLocation().pathname.split('/')[2], [text, setText] = useState(''), [pointed, point] = useState(0), search = text.trim()
   useEffect(() => { dialog.current?.showModal() }, [])
-  const all = state?.servers || [], servers = all.map((server): Item => {
+  //the open server comes first
+  const all = (state?.servers || []).toSorted((a, b) => Number(b.id === here) - Number(a.id === here)), servers = all.map((server): Item => {
     const [mood, said] = status(server)
     return {key: 's' + server.id, name: server.name, also: 'servidor console ' + kindOf(server), to: serverPath(server.id), picture: <Mark software={server.software} size={30}/>, detail: <><Dot mood={mood}/>{said}</>}
   })
-  const parts = all.flatMap(server => tabsOf(server).slice(1).map(({path, name, also, icon: Icon}): Item => ({key: server.id + path, name: `${name} de ${server.name}`, also, to: serverPath(server.id, path), picture: icon(Icon)})))
+  const inside = (server: Server, path: string, name: string, also: string, Icon: LucideIcon): Item => ({key: server.id + path, name: `${name} de ${server.name}`, also, to: serverPath(server.id, path), picture: icon(Icon)})
+  const parts = all.flatMap(server => [...tabsOf(server).slice(1).map(one => inside(server, one.path, one.name, one.also, one.icon)),
+    ...partsOf(server).slice(1).map(one => inside(server, 'configuracoes/' + one.path, one.name, ['configurações', ...one.has, one.also].join(' '), one.icon))])
   const some = (title: string, items: Item[], most: number): Group => ({title, items: items.slice(0, most)}), doing = lost ? [] : actions(all)
   const groups = (search ? [some('Servidores', sift(servers, search), 6), some('Páginas', sift([...PAGES, ...parts], search), 8), some('Fazer', sift(doing, search), 6)]
     : [some('Servidores', servers, 8), some('Fazer', doing, 4), some('Páginas', PAGES, 10)]).filter(group => group.items.length)

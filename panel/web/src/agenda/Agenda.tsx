@@ -39,7 +39,7 @@ export function OpenedPage({server}: {server: Server}) {
 /** What a server does by itself, on a set day and time. */
 export function AgendaPage({server}: {server: Server}) {
   const {data, error} = useWatch('agenda', {server: server.id}, 5000), [adding, add] = useState(false), own = data?.schedules || [], navigate = useNavigate()
-  return <><Heading title="Agenda" about="O que o servidor faz sozinho, no dia e na hora marcados."><Button look="main" icon={Plus} onClick={() => add(true)}>Novo agendamento</Button></Heading>
+  return <><Heading part title="Agenda" about="O que o servidor faz sozinho, no dia e na hora marcados."><Button look="main" icon={Plus} onClick={() => add(true)}>Novo agendamento</Button></Heading>
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : !own.length ? <Empty icon={CalendarClock}>Nada marcado. Um bom começo é um backup todo dia de madrugada.</Empty>
       : <section className={SURFACE}><Table tall="[--row:56px]" names={['Nome', 'Quando', 'Próxima', 'Última', 'Estado', '']}>{own.map(one => <Row key={one.id} open={event => { if (!(event.target as Element).closest('a')) navigate(to(server.id, one.id)) }}>
         <Cell><Link className={NAME} to={to(server.id, one.id)}>{one.name}</Link></Cell><Cell>{said(one, one.once)}</Cell><Cell name="Próxima">{one.next ? near(one.next) : <span className="text-faint">Nenhuma</span>}</Cell><Cell name="Última" bad={!!one.error}>{one.last ? moment(one.last) : <span className="text-faint">Nunca</span>}</Cell><Cell><Standing schedule={one}/></Cell>
@@ -124,7 +124,7 @@ function Form({server, schedule, close}: {server: Server, schedule?: Schedule, c
           : <Field label="Dia"><Input className="scheme-dark" type="date" required min={dayOf(Date.now())} value={date} onChange={event => set({date: event.target.value})}/></Field>}
           <Field label="Hora"><Input className="scheme-dark" shape="h-11 w-32 rounded-field px-4" type="time" required value={hour} onChange={event => set({hour: event.target.value})}/></Field></div></>}
     {!schedule && <TaskFields first task={task} change={setTask}/>}
-    <Toggle boxed name="Só com o servidor no ar" on={online} change={() => setOnline(!online)}>Com ele desligado, espera a próxima vez.</Toggle>
+    <Toggle boxed name="Só com o servidor ligado" on={online} change={() => setOnline(!online)}>Com ele desligado, espera a próxima vez.</Toggle>
     {schedule && <Toggle boxed name="Ativo" on={active} change={() => setActive(!active)}>Pausado, ele fica guardado e não acontece.</Toggle>}
   </form></Modal>
 }

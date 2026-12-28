@@ -32,9 +32,9 @@ const CHOICE = 'flex min-h-10.5 w-full items-center gap-3 rounded-field px-3.5 p
 export const Choice = ({icon: Icon, bad, href, children, ...props}: {icon: LucideIcon, bad?: boolean, href?: string} & ButtonHTMLAttributes<HTMLButtonElement>) => href
   ? <a className={CHOICE} href={href} download><Icon size={17} aria-hidden/>{children}</a> : <button type="button" {...props} className={cx(CHOICE, bad && 'text-red')}><Icon size={17} aria-hidden/>{children}</button>
 
-/** The start of a page. @param about a phrase, only when the name isn't enough */
-export const Heading = ({title, about, children}: {title: ReactNode, about?: ReactNode, children?: ReactNode}) =>
-  <header className="mb-5.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:mb-4">{/* the name has the height of a button, and stays in the same place with or without one next to it */}<h1 className="min-h-10 content-center wrap-anywhere">{title}</h1>
+/** The start of a page. @param about a phrase, only when the name isn't enough @param part when it is a tab of a server, whose name is already the title of the page */
+export const Heading = ({title, about, part, children}: {title: ReactNode, about?: ReactNode, part?: boolean, children?: ReactNode}) =>
+  <header className="mb-5.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:mb-4">{/* the name has the height of a button, and stays in the same place with or without one next to it */}{part ? <h2 className="min-h-10 content-center text-xl tracking-title wrap-anywhere">{title}</h2> : <h1 className="min-h-10 content-center wrap-anywhere">{title}</h1>}
     {children && <div className="ml-auto flex flex-wrap items-center gap-2.5 max-md:has-[button+button]:w-full max-md:has-[button+button]:*:flex-1">{children}</div>}{about && <p className="order-1 shrink-0 grow basis-full pr-[max(0px,100%-75ch)] text-pretty text-soft">{about}</p>}</header>
 
 /** A subject of the page: its name and what there is in it. @param flush starts with a line, like a list or a table */
@@ -93,7 +93,7 @@ export const Toggle = ({name, boxed, children, ...props}: {name: string, boxed?:
 
 /** A choice among a few, all in sight. */
 export const Choices = <K extends string | boolean>({label, options, value, change, disabled}: {label: string, options: readonly (readonly [K, ReactNode])[], value: K, change: (value: K) => void, disabled?: boolean}) =>
-  <div className="flex w-fit max-w-full gap-0.5 rounded-[20px] bg-raised p-1 in-[dialog]:flex-wrap" role="group" aria-label={label}>{options.map(([key, name]) => <button key={String(key)} type="button"
+  <div className="flex w-fit max-w-full gap-0.5 rounded-[20px] bg-raised p-1 in-[dialog]:flex-wrap max-md:flex-wrap" role="group" aria-label={label}>{options.map(([key, name]) => <button key={String(key)} type="button"
     className="flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-md font-medium whitespace-nowrap text-soft transition not-disabled:hover:text-ink focus-visible:-outline-offset-2 not-disabled:active:scale-96 disabled:cursor-default aria-pressed:bg-picked aria-pressed:text-white max-md:min-h-11" data-key={key} aria-pressed={key === value} disabled={disabled} onClick={() => key === value || change(key)}>{name}</button>)}</div>
 
 /** What was changed on the page and doesn't count yet. */

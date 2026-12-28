@@ -12,7 +12,7 @@ import {percent, plural, size} from '../words'
 
 export const HOUR = 3_600_000, MINUTE = 60_000
 /** With less than this free, it may already run out. */
-const TIGHT = .1
+export const TIGHT = .1
 
 /** The machine at a glance, and who is on each port. */
 export function Overview() {
@@ -24,7 +24,7 @@ export function Overview() {
     {!lost && <Consumption machine={state.machine} memory={state.memory} servers={state.servers}/>}
     {!lost && down.length > 0 && <div className="mt-gap flex items-center gap-3 rounded-surface bg-red/12 px-pad py-3.5"><CircleAlert className="flex-none text-red" size={20} aria-hidden/><p>{plural(down.length, 'servidor precisa', 'servidores precisam')} de atenção: {down.map((one, i) => <span key={one.id}>{i > 0 && ', '}<Link className={LINK} to={serverPath(one.id)}>{one.name}</Link></span>)}.</p></div>}
     <Block className="mt-gap" title="Portas" note={catalog && `abertas para fora: ${catalog.ports}`} flush>{!servers.length ? <Empty>Nenhuma em uso.</Empty> : <Table names={['Porta', 'Servidor', 'Programa', 'Estado', 'Endereço']}>{servers.map(one => <Row key={one.id}>
-      <Cell>{one.port}</Cell><Cell><span className="flex items-center gap-2.5"><Mark software={one.software} size={26}/><Link className={NAME} to={serverPath(one.id, 'rede')}>{one.name}</Link></span></Cell><Cell>{kindOf(one)}</Cell><Cell><span className="flex items-center gap-2.5"><Dot mood={status(one)[0]}/>{status(one)[1]}</span></Cell><Cell>{one.internal ? <Tag>Só pelo proxy</Tag> : addressOf(one)}</Cell></Row>)}</Table>}</Block>
+      <Cell>{one.port}</Cell><Cell><span className="flex items-center gap-2.5"><Mark software={one.software} size={26}/><Link className={NAME} to={serverPath(one.id, 'configuracoes/endereco')}>{one.name}</Link></span></Cell><Cell>{kindOf(one)}</Cell><Cell><span className="flex items-center gap-2.5"><Dot mood={status(one)[0]}/>{status(one)[1]}</span></Cell><Cell>{one.internal ? <Tag>Só pelo proxy</Tag> : addressOf(one)}</Cell></Row>)}</Table>}</Block>
   </>
 }
 
@@ -35,7 +35,7 @@ function Consumption({machine, memory, servers}: {machine: Machine, memory: numb
   const {data} = useWatch('usage', {}, 30_000), hour = data?.hour || [], busiest = Math.max(0, ...hour.map(one => one.processor)), up = servers.filter(isRunning)
   const {cores, processor, memory: all, free, disk, diskFree, room} = machine
   return <section className={SURFACE} aria-label="Consumo"><div className="grid grid-cols-4 gap-x-8 gap-y-5 max-md:grid-cols-2 max-md:gap-x-5 max-md:gap-y-5.5">
-    <Gauge name="Servidores no ar" value={up.length} rest={`de ${servers.length}`} note={room !== undefined && `Ainda cabem ${size(room)} de RAM`}><Meter className="mt-auto h-1.5" part={up.length} whole={servers.length} label="Quantos estão no ar"/></Gauge>
+    <Gauge name="Servidores ligados" value={up.length} rest={`de ${servers.length}`} note={room !== undefined && `Ainda cabem ${size(room)} de RAM`}><Meter className="mt-auto h-1.5" part={up.length} whole={servers.length} label="Quantos estão ligados"/></Gauge>
     <Gauge name="Memória RAM usada" value={size(memory)} rest={all && `de ${size(all)}`} tone={all && free !== undefined && free < all * TIGHT ? 'bad' : undefined} note={free !== undefined ? `${size(free)} de RAM livres na máquina` : 'Todos os servidores juntos'}>
       {all && <Trend className={UNDER} label="Memória RAM na última hora" readings={hour.map(one => ({at: one.at, value: one.memory}))} span={HOUR} step={MINUTE} top={all} say={size}/>}</Gauge>
     <Gauge name="Uso do processador" value={processor === undefined ? 'Medindo' : Math.round(processor) + '%'} rest={processor !== undefined && `de ${plural(cores, 'núcleo', 'núcleos')}`} note={hour.length > 1 ? `Até ${Math.round(busiest)}% em 1 hora` : 'A última hora, minuto a minuto'}>

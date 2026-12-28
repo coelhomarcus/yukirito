@@ -58,7 +58,7 @@ export function Files({server: {id, name: called}}: {server: Server}) {
     if (good && asking.what === 'file') navigate(editor(id, to))
   }
   return <div className={cx('rounded-surface outline-2 outline-offset-12 transition-[outline-color]', over ? 'outline-ink' : 'outline-transparent')} onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setOver(true) } }} onDragLeave={event => event.currentTarget.contains(event.relatedTarget as Node) || setOver(false)} onDrop={drop}>
-    <Heading title="Arquivos"><Button icon={FolderPlus} disabled={busy || !files} onClick={() => setAsking({what: 'folder'})}>Nova pasta</Button><Button icon={Upload} disabled={!files} onClick={() => input.current?.click()}>Enviar</Button><Button look="main" icon={FilePlus} disabled={busy || !files} onClick={() => setAsking({what: 'file'})}>Novo arquivo</Button></Heading>
+    <Heading part title="Arquivos"><Button icon={FolderPlus} disabled={busy || !files} onClick={() => setAsking({what: 'folder'})}>Nova pasta</Button><Button icon={Upload} disabled={!files} onClick={() => input.current?.click()}>Enviar</Button><Button look="main" icon={FilePlus} disabled={busy || !files} onClick={() => setAsking({what: 'file'})}>Novo arquivo</Button></Heading>
     <input ref={input} type="file" multiple hidden onChange={event => { void add([...event.target.files || []]); event.target.value = '' }}/>
     <Progress/>
     {!files ? error ? <><p><Button className="-mt-2 mb-2.5 -ml-4.5" look="quiet" icon={CornerUpLeft} onClick={() => navigate(folderLink(id, ''))}>Ir para o começo</Button></p><Failed>{error.message}</Failed></> : <Loading/>

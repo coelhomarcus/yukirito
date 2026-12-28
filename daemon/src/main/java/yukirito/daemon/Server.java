@@ -145,7 +145,7 @@ final class Server {
     private synchronized void check() {
         if (gone) throw new IllegalArgumentException("Este servidor foi apagado.");
         if (definition.install == Definition.Install.INSTALLING) throw new IllegalArgumentException("Espere a instalação acabar.");
-        if (definition.install == Definition.Install.FAILED) throw new IllegalArgumentException("A instalação falhou: tente de novo em Ajustes.");
+        if (definition.install == Definition.Install.FAILED) throw new IllegalArgumentException("A instalação falhou: tente de novo.");
         if (busy != null) throw new IllegalArgumentException(busy + ". Espere acabar.");
     }
 
@@ -171,7 +171,7 @@ final class Server {
         Software software = servers.software(one.software);
         int port = one.port;
         if (one.launch.contains("-jar") && !folder.has(one.launch.get(one.launch.indexOf("-jar") + 1))) {
-            throw new IllegalArgumentException(one.software.equals("custom") ? "Falta o programa: envie o server.jar em Arquivos." : "O programa do servidor não está mais na pasta: reinstale em Ajustes.");
+            throw new IllegalArgumentException(one.software.equals("custom") ? "Falta o programa: envie o server.jar em Arquivos." : "O programa do servidor não está mais na pasta: reinstale em Configurações, Programa.");
         }
         try (ServerSocket socket = new ServerSocket()) {
             socket.bind(one.internal ? new InetSocketAddress(InetAddress.getLoopbackAddress(), port) : new InetSocketAddress(port));

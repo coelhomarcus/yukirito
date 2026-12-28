@@ -5,11 +5,11 @@ import {addressOf, installing, whyDown, isRunning, kindOf, status} from './state
 const server = (change: Partial<Server> = {}): Server => ({id: 'abc12345', name: 'Sobrevivência', software: 'paper', program: 'Paper', version: '1.21.11', install: 'READY', state: 'ON', wanted: true, seconds: 1, memory: 1, limit: 2, port: 25565, ...change})
 
 test('the state in words', () => {
-  expect(status(server())).toEqual(['on', 'No ar'])
-  expect(status(server({outdated: true}))).toEqual(['on', 'No ar, falta reiniciar'])
+  expect(status(server())).toEqual(['on', 'Ligado'])
+  expect(status(server({outdated: true}))).toEqual(['on', 'Ligado, falta reiniciar'])
   expect(status(server({state: 'OFF'}))).toEqual(['fail', 'Caiu, vai ligar de novo'])
   expect(status(server({state: 'OFF', wanted: false}))).toEqual(['off', 'Desligado'])
-  expect(status(server({state: 'OFF', wanted: false, problem: 'Caiu 4 vezes seguidas.'}))).toEqual(['fail', 'Não ficou no ar'])
+  expect(status(server({state: 'OFF', wanted: false, problem: 'Caiu 4 vezes seguidas.'}))).toEqual(['fail', 'Não ficou ligado'])
   expect(status(server({state: 'OFF', wanted: false, install: 'INSTALLING'}))).toEqual(['busy', 'Instalando'])
   expect(status(server({state: 'OFF', wanted: false, install: 'FAILED'}))).toEqual(['fail', 'A instalação falhou'])
   expect(status(server({state: 'OFF', wanted: false, busy: 'Restaurando um backup'}))).toEqual(['busy', 'Restaurando um backup'])

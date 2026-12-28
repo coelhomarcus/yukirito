@@ -7,6 +7,9 @@ const written = (path: string) => path.split('/').map(encodeURIComponent).join('
 /** @param inside the tab and what is open in it, like "arquivos/plugins" */
 export const serverPath = (id: string, inside = '') => `/servidor/${id}${inside && '/' + written(inside)}`
 
+/** Where the tabs that no longer exist are now, for who kept the address. */
+export const GONE: Record<string, string> = {minecraft: 'configuracoes/jogo', rede: 'configuracoes/endereco', inicio: 'configuracoes/memoria', ajustes: 'configuracoes', atividade: 'configuracoes/atividade'}
+
 /** Where an address of before leads to: they were all written after a #. */
 export function moved(hash: string) {
   const [, page, rest = ''] = /^#\/?(servidor|admin|conta)(\/.*)?$/.exec(hash) || []
