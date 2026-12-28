@@ -22,11 +22,11 @@ export function Create() {
 
 function Form({catalog: {software, javas, ports}, close}: {catalog: Catalog, close: () => void}) {
   const {state} = useServers(), room = state?.machine.room, most = room === undefined ? undefined : fits(room)
-  const [name, setName] = useState(''), [program, setProgram] = useState(software[0]!), [picked, pick] = useState(''), [memory, setMemory] = useState(toGigabytes(Math.min(2048, Math.max(1024, most ?? 2048))))
+  const [name, setName] = useState(''), [program, setProgram] = useState(software[0]!), [picked, pick] = useState(''), [typed, setMemory] = useState<string>()
   const [eula, setEula] = useState(false), [start, setStart] = useState(true), [port, setPort] = useState(''), [java, setJava] = useState('0'), [internal, setInternal] = useState(false)
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
   const own = program.id === 'custom', {data: list, error, isPlaceholderData} = useWatch('versions', {software: program.id}, 600_000, !own), versions = isPlaceholderData ? undefined : list
-  const version = versions?.versions.includes(picked) ? picked : versions?.recommended || versions?.versions[0] || '', megabytes = toMegabytes(memory), takes = megabytes && reserved(megabytes), tight = !!takes && room !== undefined && takes > room
+  const version = versions?.versions.includes(picked) ? picked : versions?.recommended || versions?.versions[0] || '', memory = typed ?? toGigabytes(program.proxy ? 512 : Math.min(2048, Math.max(1024, most ?? 2048))), megabytes = toMegabytes(memory), takes = megabytes && reserved(megabytes), tight = !!takes && room !== undefined && takes > room
   async function send(event: FormEvent) {
     event.preventDefault()
     if (!megabytes) return setFailed('A memória é um número, como 2 ou 2,5.')
