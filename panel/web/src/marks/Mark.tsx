@@ -28,7 +28,7 @@ const UNKNOWN = MARKS.custom!
 export const kindIn = (software: string) => (MARKS[software] || UNKNOWN).kind
 
 /** The mark of the program of a server. Its name is always written next to it. */
-export function Mark({software, size = 48}: {software: string, size?: number}) {
+export function Mark({software, size = 48, className = ''}: {software: string, size?: number, className?: string}) {
   const {tile, art} = MARKS[software] || UNKNOWN
-  return <svg className="mark" viewBox="0 0 32 32" width={size} height={size} aria-hidden><rect width="32" height="32" rx="9" fill={tile}/>{art}</svg>
+  return <svg className={'flex-none ' + className} viewBox="0 0 32 32" width={size} height={size} aria-hidden><rect width="32" height="32" rx="9" fill={tile}/>{art}</svg>
 }

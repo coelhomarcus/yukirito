@@ -15,6 +15,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
 
 /**
@@ -32,6 +33,14 @@ record Assets(Map<String, Asset> files, String version) {
     static final String PAGE = "/index.html";
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css",
             "png", "image/png", "svg", "image/svg+xml", "webp", "image/webp", "woff2", "font/woff2", "ttf", "font/ttf");
+
+    /** What React Router reads in the page: the first part of the address, as in panel/web/src/address.ts. A file open in the editor comes in it too, with any name. */
+    private static final Pattern PLACE = Pattern.compile("/|/(?:servidor|admin|conta)(?:/.*)?");
+
+    /** The name of the file of an address, which is the page itself for any place of the panel. */
+    static String nameOf(String path) {
+        return PLACE.matcher(path).matches() ? PAGE : path;
+    }
 
     static Assets load() throws IOException {
         byte[] list = read("manifest.json");
@@ -69,7 +78,7 @@ record Assets(Map<String, Asset> files, String version) {
 
     private static byte[] read(String name) throws IOException {
         try (InputStream file = Assets.class.getResourceAsStream("/web/" + name)) {
-            if (file == null) throw new IllegalStateException("Falta " + name + " da página do painel. Compile panel/web antes: npm ci && npm run build");
+            if (file == null) throw new IllegalStateException("Falta " + name + " da página do painel. Compile panel/web antes: bun install && bun run build");
             return file.readAllBytes();
         }
     }

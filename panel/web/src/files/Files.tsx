@@ -1,26 +1,27 @@
 import {Copy, CornerUpLeft, Download, FileArchive, FilePlus, FolderInput, FolderOpen, FolderPlus, PackageOpen, Pencil, Trash2, Upload, X} from 'lucide-react'
 import {Fragment, useRef, useState, type DragEvent, type FormEvent} from 'react'
-import {go, link} from '../address'
+import {Link, useNavigate, useParams} from 'react-router'
+import {serverPath} from '../address'
 import {api, fileLink} from '../api/client'
 import type {Entry, Server} from '../api/types'
 import {refresh, useWatch} from '../api/watch'
-import {ask, attempt, Block, Button, Empty, Failed, Field, Heading, Input, Loading, Modal, More, Since, tell, tellWaiting} from '../ui'
+import {ask, attempt, Block, Button, Choice, Empty, Failed, Field, Heading, Hint, Input, Loading, Modal, More, Note, Since, tell, tellWaiting} from '../ui'
 import {Meter} from '../ui/Gauge'
+import {cx, DIVIDED, PENDING} from '../ui/looks'
 import {bytes, moment, percent, plural} from '../words'
 import {iconFor} from './icons'
 import {cleaned, inside, isZip, mistakeIn, parentOf, sorted} from './place'
 import {cancel, send, sending} from './uploads'
-import './files.css'
 
-export const folderLink = (server: string, path: string) => link('servidor', `${server}/arquivos${path && '/' + path}`)
-const editor = (server: string, path: string) => `${server}/editar/${path}`
+export const folderLink = (server: string, path: string) => serverPath(server, 'arquivos' + (path && '/' + path))
+const editor = (server: string, path: string) => serverPath(server, 'editar/' + path)
 
 /** What the open window does. */
 type Asking = {what: 'file'} | {what: 'folder'} | {what: 'rename', name: string} | {what: 'move', names: string[]}
 
 /** The files of a server, one folder at a time. */
-export function Files({server: {id, name: called}, path}: {server: Server, path: string}) {
-  const {data, error, isPlaceholderData} = useWatch('files', {server: id, path}, 10_000), files = data && !isPlaceholderData ? sorted(data.files) : undefined
+export function Files({server: {id, name: called}}: {server: Server}) {
+  const {'*': path = ''} = useParams(), navigate = useNavigate(), {data, error, isPlaceholderData} = useWatch('files', {server: id, path}, 10_000), files = data && !isPlaceholderData ? sorted(data.files) : undefined
   const [marked, mark] = useState<{at: string, names: string[]}>({at: path, names: []}), [asking, setAsking] = useState<Asking>(), [busy, setBusy] = useState(false), [over, setOver] = useState(false), input = useRef<HTMLInputElement>(null)
   const chosen = marked.at === path && files ? marked.names.filter(name => files.some(one => one.name === name)) : [], choose = (names: string[]) => mark({at: path, names}), full = (names: string[]) => names.map(name => inside(path, name))
 
@@ -54,47 +55,52 @@ export function Files({server: {id, name: called}, path}: {server: Server, path:
     const good = asking.what === 'file' ? await work(() => api('save', {server: id, path: to, text: ''}), '') : asking.what === 'folder' ? await work(() => api('folder', {server: id, path: to}), 'Pasta criada.')
       : asking.what === 'rename' ? await work(() => api('move', {server: id, paths: full([asking.name]), to, rename: true}), 'Nome mudado.') : await work(() => api('move', {server: id, paths: full(asking.names), to: cleaned(text)}), 'Movido.')
     if (good) setAsking(undefined)
-    if (good && asking.what === 'file') go('servidor', editor(id, to))
+    if (good && asking.what === 'file') navigate(editor(id, to))
   }
-  return <div className={'files' + (over ? ' over' : '')} onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setOver(true) } }} onDragLeave={event => event.currentTarget.contains(event.relatedTarget as Node) || setOver(false)} onDrop={drop}>
+  return <div className={cx('rounded-surface outline-2 outline-offset-12 transition-[outline-color]', over ? 'outline-ink' : 'outline-transparent')} onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setOver(true) } }} onDragLeave={event => event.currentTarget.contains(event.relatedTarget as Node) || setOver(false)} onDrop={drop}>
     <Heading title="Arquivos"><Button icon={FolderPlus} disabled={busy || !files} onClick={() => setAsking({what: 'folder'})}>Nova pasta</Button><Button icon={Upload} disabled={!files} onClick={() => input.current?.click()}>Enviar</Button><Button look="main" icon={FilePlus} disabled={busy || !files} onClick={() => setAsking({what: 'file'})}>Novo arquivo</Button></Heading>
     <input ref={input} type="file" multiple hidden onChange={event => { void add([...event.target.files || []]); event.target.value = '' }}/>
     <Progress/>
-    {!files ? error ? <><p><Button className="back-to" look="quiet" icon={CornerUpLeft} onClick={() => go('servidor', id + '/arquivos')}>Ir para o começo</Button></p><Failed>{error.message}</Failed></> : <Loading/>
+    {!files ? error ? <><p><Button className="-mt-2 mb-2.5 -ml-4.5" look="quiet" icon={CornerUpLeft} onClick={() => navigate(folderLink(id, ''))}>Ir para o começo</Button></p><Failed>{error.message}</Failed></> : <Loading/>
       : <Block title={<Trail server={id} name={called} path={path}/>} note={files.length > 0 && plural(files.length, 'item', 'itens')} flush>
         {!files.length ? <Empty icon={FolderOpen}>Não há nada nesta pasta. Arraste arquivos para cá, ou use Enviar.</Empty>
-          : <ul className="rows">{files.map(file => <Row key={file.name} server={id} path={inside(path, file.name)} file={file} busy={busy} chosen={chosen.includes(file.name)} toggle={() => choose(chosen.includes(file.name) ? chosen.filter(one => one !== file.name) : [...chosen, file.name])}
+          : <ul>{files.map(file => <Row key={file.name} server={id} path={inside(path, file.name)} file={file} busy={busy} chosen={chosen.includes(file.name)} toggle={() => choose(chosen.includes(file.name) ? chosen.filter(one => one !== file.name) : [...chosen, file.name])}
             rename={() => setAsking({what: 'rename', name: file.name})} move={() => setAsking({what: 'move', names: [file.name]})} zip={() => zip([file.name])} erase={() => erase([file.name])}
             copy={() => work(() => api('copy', {server: id, path: inside(path, file.name)}), 'Copiado.', 'Copiando...')} unzip={() => work(() => api('unzip', {server: id, path: inside(path, file.name)}), 'Extraído nesta pasta.', 'Extraindo...')}/>)}</ul>}</Block>}
-    {chosen.length > 0 && <div className="pending"><p>{chosen.length}<span> {chosen.length === 1 ? 'escolhido' : 'escolhidos'}</span></p><Button small icon={FolderInput} disabled={busy} onClick={() => setAsking({what: 'move', names: chosen})}>Mover</Button><Button small icon={FileArchive} disabled={busy} onClick={() => zip(chosen)}>Compactar</Button>
-      <Button small look="risky" icon={Trash2} disabled={busy} onClick={() => erase(chosen)}>Apagar</Button><Button small look="quiet" icon={X} title="Não escolher nenhum" onClick={() => choose([])}/></div>}
+    {chosen.length > 0 && <div className={cx(PENDING, 'max-md:gap-1 max-md:pl-4')} data-pending><p className="mr-3.5 max-md:mr-auto max-md:text-md">{chosen.length}<span className="max-md:hidden"> {chosen.length === 1 ? 'escolhido' : 'escolhidos'}</span></p><Button small className={ACT} icon={FolderInput} disabled={busy} onClick={() => setAsking({what: 'move', names: chosen})}>Mover</Button><Button small className={ACT} icon={FileArchive} disabled={busy} onClick={() => zip(chosen)}>Compactar</Button>
+      <Button small className={ACT} look="risky" icon={Trash2} disabled={busy} onClick={() => erase(chosen)}>Apagar</Button><Button small look="quiet" icon={X} title="Não escolher nenhum" onClick={() => choose([])}/></div>}
     {asking && <Ask asking={asking} path={path} files={files || []} busy={busy} close={() => setAsking(undefined)} send={text => answer(asking, text)}/>}
   </div>
 }
 
+const BACK = 'text-soft transition-colors hover:text-ink'
+/** With three buttons next to it, on the phone the text only fits without the icons. */
+const ACT = 'bg-white/8 max-md:px-[11px] max-md:[&>svg]:hidden'
 /** Where one is, with each folder to go back to it. */
 export function Trail({server, name, path}: {server: string, name: string, path: string}) {
   const parts = path ? path.split('/') : []
-  return <nav className="trail" aria-label="Pasta">{parts.length ? <a href={folderLink(server, '')}>{name}</a> : <span>{name}</span>}{parts.map((part, i) => <Fragment key={i}>/{i === parts.length - 1 ? <span>{part}</span> : <a href={folderLink(server, parts.slice(0, i + 1).join('/'))}>{part}</a>}</Fragment>)}</nav>
+  return <nav className="flex flex-wrap gap-1.5 text-base font-normal tracking-normal wrap-anywhere text-faint" aria-label="Pasta">{parts.length ? <Link className={BACK} to={folderLink(server, '')}>{name}</Link> : <b className="text-ink">{name}</b>}{parts.map((part, i) => <Fragment key={i}>/{i === parts.length - 1 ? <b className="text-ink">{part}</b> : <Link className={BACK} to={folderLink(server, parts.slice(0, i + 1).join('/'))}>{part}</Link>}</Fragment>)}</nav>
 }
 
+/** The box to pick and the menu stay out of the link. */
+const LINE = '-mr-bleed flex min-h-13 min-w-0 flex-1 items-center gap-3.5 rounded-[14px] py-1.5 pr-[calc(var(--bleed)+36px)] pl-bleed transition-colors hover:bg-white/4 focus-visible:-outline-offset-2', FACT = 'flex-none text-right text-md text-faint tabular-nums'
 function Row({server, path, file, busy, chosen, toggle, rename, move, copy, zip, unzip, erase}: {server: string, path: string, file: Entry, busy: boolean, chosen: boolean} & Record<'toggle' | 'rename' | 'move' | 'copy' | 'zip' | 'unzip' | 'erase', () => void>) {
   const {name, folder, link: isLink, size, modified} = file, Icon = iconFor(file)
-  const words = <><Icon className={folder ? 'folder' : undefined} size={19} aria-hidden/><b>{name}{isLink && <small> atalho</small>}</b><span className="size">{!folder && bytes(size)}</span><span className="when" title={moment(modified)}><Since at={modified}/></span></>
-  return <li className="with-menu"><input type="checkbox" className="check" checked={chosen} aria-label={'Escolher ' + name} onChange={toggle}/>
-    {isLink ? <span className="file-row">{words}</span> : <a className="file-row" href={folder ? folderLink(server, path) : link('servidor', editor(server, path))}>{words}</a>}
-    <More title={'Mais de ' + name}><button type="button" disabled={busy} onClick={rename}><Pencil size={17} aria-hidden/>Mudar o nome</button><button type="button" disabled={busy} onClick={move}><FolderInput size={17} aria-hidden/>Mover</button>
-      {!isLink && <button type="button" disabled={busy} onClick={copy}><Copy size={17} aria-hidden/>Copiar</button>}
-      {!isLink && isZip(name) && <button type="button" disabled={busy} onClick={unzip}><PackageOpen size={17} aria-hidden/>Extrair aqui</button>}
-      {!isLink && !isZip(name) && <button type="button" disabled={busy} onClick={zip}><FileArchive size={17} aria-hidden/>Compactar</button>}
-      {!isLink && !folder && <a href={fileLink(server, path)} download><Download size={17} aria-hidden/>Baixar</a>}
-      <button type="button" className="bad" disabled={busy} onClick={erase}><Trash2 size={17} aria-hidden/>Apagar</button></More></li>
+  const words = <><Icon className={cx('flex-none', folder ? 'fill-white/14 text-ink' : 'text-faint')} size={19} aria-hidden/><b className="min-w-0 flex-1 wrap-anywhere">{name}{isLink && <small className="font-normal text-faint"> atalho</small>}</b><span className={cx(FACT, 'md:w-[110px]')}>{!folder && bytes(size)}</span><span className={cx(FACT, 'w-[180px] whitespace-nowrap max-md:hidden')} title={moment(modified)}><Since at={modified}/></span></>
+  return <li className={cx(DIVIDED, 'relative flex items-center gap-1 has-data-open:z-3')}><input type="checkbox" className="m-0 size-4.5 flex-none cursor-pointer accent-ink max-md:size-5.5" checked={chosen} aria-label={'Escolher ' + name} onChange={toggle}/>
+    {isLink ? <span className={LINE}>{words}</span> : <Link className={LINE} to={folder ? folderLink(server, path) : editor(server, path)}>{words}</Link>}
+    <More className="absolute top-1/2 -right-[11px] -translate-y-1/2" title={'Mais de ' + name}><Choice icon={Pencil} disabled={busy} onClick={rename}>Mudar o nome</Choice><Choice icon={FolderInput} disabled={busy} onClick={move}>Mover</Choice>
+      {!isLink && <Choice icon={Copy} disabled={busy} onClick={copy}>Copiar</Choice>}
+      {!isLink && isZip(name) && <Choice icon={PackageOpen} disabled={busy} onClick={unzip}>Extrair aqui</Choice>}
+      {!isLink && !isZip(name) && <Choice icon={FileArchive} disabled={busy} onClick={zip}>Compactar</Choice>}
+      {!isLink && !folder && <Choice icon={Download} href={fileLink(server, path)}>Baixar</Choice>}
+      <Choice icon={Trash2} bad disabled={busy} onClick={erase}>Apagar</Choice></More></li>
 }
 
 /** The upload of now, in any server. */
 function Progress() {
   const now = sending.use()
-  return now && <div className="note sending" role="status"><Upload size={20} aria-hidden/><div><p>Enviando {now.name}{now.left > 0 && `, faltam mais ${now.left}`} <span className="faint">{percent(now.sent, now.size)} de {bytes(now.size)}</span></p><Meter part={now.sent} whole={now.size} label="Quanto já foi"/></div><Button onClick={cancel}>Cancelar</Button></div>
+  return now && <Note icon={Upload} role="status" act={<Button onClick={cancel}>Cancelar</Button>}><p>Enviando {now.name}{now.left > 0 && `, faltam mais ${now.left}`} <span className="text-faint">{percent(now.sent, now.size)} de {bytes(now.size)}</span></p><Meter className="mt-1.5 h-1.5" part={now.sent} whole={now.size} label="Quanto já foi"/></Note>
 }
 
 /** The window for the name of something, or for where it goes. */
@@ -108,8 +114,8 @@ function Ask({asking, path, files, busy, send, close}: {asking: Asking, path: st
     setTried(true)
     if (!mistake) send(what === 'move' ? text : text.trim())
   }
-  return <Modal className="slim" title={title} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="naming" look="main" disabled={busy}>{verb}</Button></>}>
-    <form id="naming" onSubmit={submit}><Field label={label!} hint={hint}><Input autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={tried && !!mistake} value={text} onChange={event => type(event.target.value)}/>{tried && mistake && <small className="bad" role="alert">{mistake}</small>}</Field></form></Modal>
+  return <Modal size="slim" title={title} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="naming" look="main" disabled={busy}>{verb}</Button></>}>
+    <form id="naming" onSubmit={submit}><Field label={label!} hint={hint}><Input autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={tried && !!mistake} value={text} onChange={event => type(event.target.value)}/>{tried && mistake && <Hint bad>{mistake}</Hint>}</Field></form></Modal>
 }
 
 /** Goes back to the folder of a file. */

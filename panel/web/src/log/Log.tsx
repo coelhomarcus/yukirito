@@ -3,9 +3,9 @@ import {api} from '../api/client'
 import type {LogEntry, LogPage} from '../api/types'
 import {queries, useLive} from '../api/watch'
 import {did, iconOf, join, LOG_KINDS} from './entries'
-import {attempt, Button, Failed, Loading, SearchBox, Select, Since} from '../ui'
+import {attempt, Button, Failed, Glyph, Loading, SearchBox, Select, Since} from '../ui'
+import {cx, DIVIDED, SURFACE} from '../ui/looks'
 import {moment} from '../words'
-import './log.css'
 
 const KINDS = LOG_KINDS.map(([kind, name]) => [kind, name] as const)
 
@@ -23,12 +23,12 @@ export function Log({server = ''}: {server?: string}) {
     })
     setBusy(false)
   }
-  return <section className="block log">
-    <div className="choosing"><SearchBox label="Procurar" value="" find={search => find({search, kind})}/><Select aria-label="O que mostrar" options={KINDS} value={kind} change={kind => find({search, kind})}/></div>
-    {data && error && <p className="bad" role="alert">{error.message}</p>}
-    {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : !data.entries.length ? <p className="nothing">{search || kind ? 'Nada com esse filtro.' : 'Nada aconteceu ainda.'}</p>
-      : <div className={isPlaceholderData ? 'waiting' : ''}><ul className="rows">{data.entries.map(entry => <Entry key={entry.id} entry={entry} named={!server}/>)}</ul>
-        {data.more && <Button className="more" disabled={busy || isPlaceholderData} onClick={older}>Mostrar mais</Button>}</div>}
+  return <section className={SURFACE}>
+    <div className="mb-3.5 flex items-center gap-x-3.5 gap-y-2.5 max-md:gap-x-2"><SearchBox className="max-w-[420px] flex-1" label="Procurar" value="" find={search => find({search, kind})}/><Select className="h-10 w-[210px] flex-none max-md:w-33" aria-label="O que mostrar" options={KINDS} value={kind} change={kind => find({search, kind})}/></div>
+    {data && error && <p className="text-red" role="alert">{error.message}</p>}
+    {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : !data.entries.length ? <p className="py-3.5 text-faint">{search || kind ? 'Nada com esse filtro.' : 'Nada aconteceu ainda.'}</p>
+      : <div className={isPlaceholderData ? 'opacity-50' : undefined}><ul>{data.entries.map(entry => <Entry key={entry.id} entry={entry} named={!server}/>)}</ul>
+        {data.more && <Button className="mt-4" disabled={busy || isPlaceholderData} onClick={older}>Mostrar mais</Button>}</div>}
   </section>
 }
 
@@ -38,5 +38,5 @@ const ILL = /^(Apagou|Encerrou|Não conseguiu)/
 /** Who, what and, below, to what, from where and how long ago. @param named if it says in which server it was */
 function Entry({entry, named}: {entry: LogEntry, named: boolean}) {
   const Icon = iconOf(entry), {user, detail, name, ip, at} = entry
-  return <li className={ILL.test(entry.action) ? 'ill' : undefined}><span className="glyph"><Icon size={19} aria-hidden/></span><div><p><b>{user}</b> {did(entry)}</p>{detail && <p className="detail">{detail}</p>}<small>{named && name && <span>{name}</span>}<span>{ip}</span><span title={moment(at)}><Since at={at}/></span></small></div></li>
+  return <li className={cx(DIVIDED, 'flex items-start gap-3.5 py-[13px]')}><Glyph className="size-10" icon={Icon} size={19} tone={ILL.test(entry.action) ? 'bad' : undefined}/><div className="min-w-0 flex-1"><p className="wrap-anywhere text-soft"><b className="text-ink">{user}</b> {did(entry)}</p>{detail && <p className="wrap-anywhere">{detail}</p>}<small className="mt-0.5 flex flex-wrap gap-x-3.5 text-sm text-faint">{named && name && <span>{name}</span>}<span>{ip}</span><span title={moment(at)}><Since at={at}/></span></small></div></li>
 }

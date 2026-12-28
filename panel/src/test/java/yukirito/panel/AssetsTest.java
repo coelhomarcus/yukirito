@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +37,12 @@ class AssetsTest {
         assertFalse(page.contains("<style"), "estilo na página");
         assertFalse(Pattern.compile("<script(?![^>]*\\bsrc=)|\\s(?:style|on\\w+)=").matcher(page).find(), "script ou estilo na página");
         assertTrue(page.contains("{{nonce}}") && page.contains("{{version}}"), "falta o que Web preenche");
+    }
+
+    @Test
+    void everyPlaceOfThePanelIsThePage() {
+        for (String place : new String[]{"/", "/admin", "/admin/atividade", "/conta", "/servidor/abc12345", "/servidor/abc12345/editar/plugins/a.js"}) assertEquals(Assets.PAGE, Assets.nameOf(place));
+        for (String other : new String[]{"/assets/index-1.js", "/administrador", "/favicon.ico", "/contas"}) assertEquals(other, Assets.nameOf(other));
     }
 
     private static String text(Assets.Asset asset) {

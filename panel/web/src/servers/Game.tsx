@@ -1,10 +1,12 @@
-import {link} from '../address'
+import {Link} from 'react-router'
+import {serverPath} from '../address'
 import {api} from '../api/client'
 import type {GameOptions, Server} from '../api/types'
 import {put, refresh, useWatch} from '../api/watch'
 import {Listing} from '../listing/Listing'
 import {isRunning} from '../state'
-import {attempt, Block, Choices, Failed, Field, Heading, Input, Loading, Pending, Select, tell, Toggle} from '../ui'
+import {attempt, Block, Choices, Failed, Field, Halves, Heading, Input, Loading, Note, Pending, Select, tell, Toggle} from '../ui'
+import {LINK} from '../ui/looks'
 import {useDraft} from './changes'
 
 /** What is turned on and off, with what on and off mean. */
@@ -33,9 +35,9 @@ const LIVE = ['gamemode', 'difficulty', 'white-list']
 export function GamePage({server}: {server: Server}) {
   const {data, error} = useWatch('options', {server: server.id}, 15_000)
   return <><Heading title="Opções do Minecraft"/>
-    {server.outdated && <p className="note warn">Algo mudou e só vale depois de reiniciar.</p>}
+    {server.outdated && <Note tone="warn">Algo mudou e só vale depois de reiniciar.</Note>}
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : <Form server={server} values={data.values}/>}
-    <p className="faint more-options">O resto das opções fica no arquivo <a className="link" href={link('servidor', server.id + '/editar/server.properties')}>server.properties</a>, que aparece depois da primeira vez que ele liga.</p></>
+    <p className="mt-4.5 text-md text-faint">O resto das opções fica no arquivo <Link className={LINK} to={serverPath(server.id, 'editar/server.properties')}>server.properties</Link>, que aparece depois da primeira vez que ele liga.</p></>
 }
 
 function Form({server, values}: {server: Server, values: GameOptions}) {
@@ -56,16 +58,16 @@ function Form({server, values}: {server: Server, values: GameOptions}) {
     })
   }
   return <><Listing server={server} motd={value.motd || ''} most={value['max-players'] || '0'} change={motd => set({motd})}/>
-    <div className="halves game">
+    <Halves className="mt-gap">
     <div>
-      <Block title="Quem entra"><div className="stack">{number('max-players')}</div>{toggle('white-list')}{toggle('online-mode')}</Block>
+      <Block title="Quem entra"><div className="grid grid-cols-1 gap-5 not-last:mb-2 empty:hidden">{number('max-players')}</div>{toggle('white-list')}{toggle('online-mode')}</Block>
     </div>
     <div>
-      <Block title="Jogo"><div className="stack">
+      <Block title="Jogo"><div className="grid grid-cols-1 gap-5 not-last:mb-2 empty:hidden">
         <Field label="Modo de jogo de quem entra pela primeira vez"><Select options={MODES} value={value.gamemode as typeof MODES[number][0]} change={gamemode => set({gamemode})}/></Field>
-        <div className="field"><span>Dificuldade</span><Choices label="Dificuldade" options={LEVELS} value={value.difficulty as typeof LEVELS[number][0]} change={difficulty => set({difficulty})}/></div></div>
+        <Field group label="Dificuldade"><Choices label="Dificuldade" options={LEVELS} value={value.difficulty as typeof LEVELS[number][0]} change={difficulty => set({difficulty})}/></Field></div>
         {['force-gamemode', 'pvp', 'allow-flight'].map(toggle)}</Block>
-      <Block title="Mundo"><div className="stack">{['view-distance', 'simulation-distance', 'spawn-protection'].map(number)}</div>{['allow-nether', 'spawn-monsters', 'enable-command-block'].map(toggle)}</Block>
-    </div></div>
+      <Block title="Mundo"><div className="grid grid-cols-1 gap-5 not-last:mb-2 empty:hidden">{['view-distance', 'simulation-distance', 'spawn-protection'].map(number)}</div>{['allow-nether', 'spawn-monsters', 'enable-command-block'].map(toggle)}</Block>
+    </div></Halves>
     {touched.length > 0 && <Pending busy={busy} drop={drop} save={send}/>}</>
 }

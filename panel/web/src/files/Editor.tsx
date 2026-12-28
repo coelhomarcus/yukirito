@@ -6,6 +6,7 @@ import {Compartment, EditorState} from '@codemirror/state'
 import {drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection} from '@codemirror/view'
 import {useEffect, useImperativeHandle, useRef, type Ref} from 'react'
 import {isWide} from '../ui'
+import {buttonLook} from '../ui/looks'
 import {COLORS, languageOf, WORDS} from './language'
 
 export interface EditorHandle { find: () => void }
@@ -25,7 +26,7 @@ const compared = (original: string) => unifiedMergeView({
   mergeControls: (type, action) => {
     const button = document.createElement('button')
     if (type !== 'reject') button.hidden = true
-    else Object.assign(button, {type: 'button', className: 'button small', textContent: 'Desfazer', onmousedown: action})
+    else Object.assign(button, {type: 'button', className: buttonLook({small: true}) + ' min-h-6! px-[9px]! font-sans text-sm!', textContent: 'Desfazer', onmousedown: action})
     return button
   }
 })
@@ -64,5 +65,5 @@ export default function Editor({ref, path, text, original, change, save}: Props)
     view.current!.dispatch({changes: {from, to, insert: text.slice(from, end)}})
   }, [text])
   useEffect(() => view.current!.dispatch({effects: compare.current.reconfigure(original === undefined ? [] : compared(original))}), [original])
-  return <div className="code" ref={box}/>
+  return <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1" ref={box}/>
 }

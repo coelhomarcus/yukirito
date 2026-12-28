@@ -1,11 +1,10 @@
 import {useQuery} from '@tanstack/react-query'
 import {useEffect, useRef, useState, type KeyboardEvent, type PointerEvent} from 'react'
 import {api} from '../api/client'
-import {Empty, Loading, Modal} from '../ui'
+import {Empty, Letter, Loading, Modal} from '../ui'
 import {UserRound} from 'lucide-react'
 import {drawFace, load} from './image'
 import {stage} from './stage'
-import './skin.css'
 
 /** The panel already keeps the answer for a day: here it lasts while the page is open, except for the one that failed. */
 const useSkin = (name: string) => useQuery({queryKey: ['skin', {name}], queryFn: ({signal}) => api('skin', {name}, signal), staleTime: query => query.state.data?.kind === 'SILENT' ? 60_000 : Infinity, refetchOnWindowFocus: true, refetchOnReconnect: true}).data
@@ -22,7 +21,7 @@ export function Face({name}: {name: string}) {
     }, () => {})
     return () => { left = true }
   }, [code])
-  return <span className="skin-head" aria-hidden>{(!code || drawn !== code) && <i className="letter">{name.replace(/^[.*]/, '').charAt(0).toUpperCase()}</i>}<canvas ref={canvas} width={8} height={8} hidden={!code || drawn !== code}/></span>
+  return <span className="block size-8 flex-none" aria-hidden>{(!code || drawn !== code) && <Letter className="size-8 bg-raised text-md text-soft" of={name.replace(/^[.*]/, '')}/>}<canvas className="block size-full rounded-md [image-rendering:pixelated] [&[hidden]]:hidden" ref={canvas} width={8} height={8} hidden={!code || drawn !== code}/></span>
 }
 
 const WITHOUT = {
@@ -36,8 +35,8 @@ const WITHOUT = {
 export function SkinWindow({name, close}: {name: string, close: () => void}) {
   const skin = useSkin(name), [failed, setFailed] = useState<'SILENT' | 'FLAT'>()
   const why = failed || (skin && skin.kind !== 'OWN' ? skin.kind : undefined)
-  return <Modal className="slim" title={name} about={!why && 'Arraste para girar.'} close={close}>
-    <div className="figure">{why ? <Empty icon={UserRound}>{WITHOUT[why]}</Empty> : !skin?.code ? <Loading/> : <Figure name={name} code={skin.code} slim={!!skin.slim} fail={setFailed}/>}</div></Modal>
+  return <Modal size="slim" title={name} about={!why && 'Arraste para girar.'} close={close}>
+    <div className="relative grid h-105 place-items-center overflow-hidden rounded-[20px] bg-raised max-md:h-[min(420px,60dvh)]">{why ? <Empty icon={UserRound}>{WITHOUT[why]}</Empty> : !skin?.code ? <Loading/> : <Figure name={name} code={skin.code} slim={!!skin.slim} fail={setFailed}/>}</div></Modal>
 }
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
@@ -73,6 +72,6 @@ function Figure({name, code, slim, fail}: {name: string, code: string, slim: boo
     event.preventDefault()
     turn(step[0]!, step[1]!)
   }
-  return <>{!ready && <Loading/>}<canvas ref={canvas} tabIndex={0} role="img" aria-label={`Skin de ${name}. As setas giram.`} onKeyDown={key}
+  return <>{!ready && <Loading/>}<canvas className="absolute inset-0 size-full cursor-grab touch-none focus-visible:rounded-[20px] focus-visible:outline-3 focus-visible:-outline-offset-3 active:cursor-grabbing" ref={canvas} tabIndex={0} role="img" aria-label={`Skin de ${name}. As setas giram.`} onKeyDown={key}
     onPointerDown={event => event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={(event: PointerEvent) => event.buttons & 1 && turn(event.movementX * -.012, event.movementY * .008)}/></>
 }

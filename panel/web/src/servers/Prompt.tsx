@@ -27,10 +27,10 @@ export function Prompt({server, name, silent, run}: {server: string, name: strin
     write(history[at.current] || '')
     event.preventDefault()
   }
-  return <form className="prompt" onSubmit={event => {
+  return <form className="relative flex items-center gap-1.5 border-t border-line py-[7px] pr-2 pl-[13px] focus-within:border-pink/40" onSubmit={event => {
     event.preventDefault()
     send()
-  }}><ChevronRight size={18} aria-hidden/>
-    <input value={text} disabled={!!silent} placeholder={silent || 'Digite um comando'} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={1000} enterKeyHint="send" aria-label={'Comando para ' + name}
+  }}><ChevronRight className="flex-none text-pink" size={18} aria-hidden/>
+    <input className="h-[38px] min-w-0 flex-1 px-1 font-mono text-md outline-none placeholder:font-sans placeholder:text-base placeholder:text-faint disabled:cursor-default max-md:h-11 max-md:text-[16px]" value={text} disabled={!!silent} placeholder={silent || 'Digite um comando'} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={1000} enterKeyHint="send" aria-label={'Comando para ' + name}
       onChange={event => { at.current = history.length; write(event.target.value) }} onKeyDown={press}/></form>
 }

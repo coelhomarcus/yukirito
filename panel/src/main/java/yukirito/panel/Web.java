@@ -405,7 +405,7 @@ final class Web {
     }
 
     private void file(HttpExchange exchange, String path) throws IOException {
-        String name = path.equals("/") ? Assets.PAGE : path;
+        String name = Assets.nameOf(path);
         Assets.Asset asset = assets.files().get(name);
         if (asset == null || !exchange.getRequestMethod().equals("GET")) {
             send(exchange, 404, "text/plain", "Página não encontrada.".getBytes(StandardCharsets.UTF_8));

@@ -1,3 +1,4 @@
+import tailwind from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import {readFile} from 'node:fs/promises'
 import {defineConfig, type Plugin} from 'vite'
@@ -10,9 +11,10 @@ const policy = (styles: string) => `default-src 'none'; script-src 'self'; style
 /** The file editor writes its own styles, and proves it with a word that came with the page. */
 const page: Plugin = {
   name: 'page',
+  //the addresses of the page are all the same document, as in Web.java
   configurePreviewServer: ({middlewares}) => {
     middlewares.use(async (request, response, next) => {
-      if (request.url?.split('?')[0] !== '/') return next()
+      if (!/^\/($|servidor\/|admin(\/|$)|conta$)/.test(request.url?.split('?')[0] || '')) return next()
       response.setHeader('Content-Type', 'text/html; charset=utf-8').setHeader('Content-Security-Policy', policy("'self' 'nonce-preview'"))
       response.end((await readFile('dist/index.html', 'utf8')).replace('{{nonce}}', 'preview'))
     })
@@ -20,7 +22,7 @@ const page: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [react(), page],
+  plugins: [react(), tailwind(), page],
   build: {
     target: 'es2023',
     assetsInlineLimit: 0, //the security policy doesn't accept a font written inside the style
