@@ -129,6 +129,15 @@ final class Api {
             servers.usage().recount(one);
             return icon(one);
         });
+        own("/players", (one, body) -> {
+            checkGame(one);
+            return Players.list(one);
+        });
+        own("/player", (one, body) -> {
+            checkGame(one);
+            Players.act(one, body.get("action").getAsString(), body.get("name").getAsString(), body.has("reason") ? body.get("reason").getAsString() : "");
+            return Players.list(one);
+        });
         own("/backups", (one, body) -> backups.list(one));
         own("/makebackup", (one, body) -> {
             backups.begin(one, body.get("title").getAsString(), body.get("locked").getAsBoolean());

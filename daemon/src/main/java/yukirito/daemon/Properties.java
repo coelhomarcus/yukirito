@@ -41,6 +41,7 @@ final class Properties {
         wanted.put("server-port", String.valueOf(port));
         wanted.put("server-ip", internal ? "127.0.0.1" : "");
         wanted.put("query.port", String.valueOf(port));
+        wanted.put("enable-query", "true"); //how the daemon knows who is on
         String next = with(text, wanted);
         if (!next.equals(text)) folder.write("server.properties", next.getBytes(StandardCharsets.UTF_8));
     }
