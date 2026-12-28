@@ -37,6 +37,10 @@ class Downloads {
         }
     }
 
+    /** @param length 0 if they do not tell it */
+    record Answer(InputStream body, long length) {
+    }
+
     private record Kept(JsonElement json, long at) {
     }
 
@@ -83,12 +87,12 @@ class Downloads {
     void fetch(File file, Path target, Consumer<String> say) throws IOException {
         boolean whole = false;
         try {
-            HttpResponse<InputStream> response = open(file.url, Duration.ofMinutes(2));
-            long size = file.size > 0 ? file.size : response.headers().firstValueAsLong("Content-Length").orElse(0), total = 0;
+            Answer answer = open(file.url, Duration.ofMinutes(2));
+            long size = file.size > 0 ? file.size : answer.length, total = 0;
             say.accept("Baixando de " + URI.create(file.url).getHost() + (size > 0 ? ", " + Math.max(1, size >> 20) + " MB" : "") + "...");
             MessageDigest digest = MessageDigest.getInstance(file.algorithm == null ? "SHA-256" : file.algorithm);
             byte[] buffer = new byte[1 << 16];
-            try (InputStream body = response.body(); OutputStream output = Files.newOutputStream(target)) {
+            try (InputStream body = answer.body; OutputStream output = Files.newOutputStream(target)) {
                 for (int count; (count = body.read(buffer)) > 0; ) {
                     total += count;
                     if (Thread.currentThread().isInterrupted()) throw new IOException("parou no meio");
@@ -120,12 +124,12 @@ class Downloads {
         }
     }
 
-    private HttpResponse<InputStream> open(String url, Duration patience) throws IOException {
+    Answer open(String url, Duration patience) throws IOException {
         URI address = URI.create(url);
         if (!"https".equals(address.getScheme())) throw new IOException("só se baixa por HTTPS: " + url);
         try {
             HttpResponse<InputStream> response = http.send(HttpRequest.newBuilder(address).timeout(patience).header("User-Agent", agent).build(), HttpResponse.BodyHandlers.ofInputStream());
-            if (response.statusCode() == 200) return response;
+            if (response.statusCode() == 200) return new Answer(response.body(), response.headers().firstValueAsLong("Content-Length").orElse(0));
             response.body().close();
             if (response.statusCode() == 404) throw new Missing(url);
             throw new IOException(address.getHost() + " respondeu com o erro " + response.statusCode());
