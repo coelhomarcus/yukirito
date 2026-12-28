@@ -1,45 +1,68 @@
-import {ChevronRight, CircleAlert} from 'lucide-react'
-import {useState, type FormEvent} from 'react'
+import {ArrowLeft, ArrowRight, Check, CircleAlert, Copy, FolderOpen, SquareTerminal} from 'lucide-react'
+import {useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode} from 'react'
 import {useNavigate} from 'react-router'
 import {serverPath} from '../address'
 import {api} from '../api/client'
 import type {Catalog} from '../api/types'
 import {refresh, useWatch} from '../api/watch'
-import {kindIn, Mark} from '../marks/Mark'
-import {useServers} from '../state'
+import {Mark} from '../marks/Mark'
+import {TONES} from '../servers/Header'
+import {installing, status, useAddress, useServers} from '../state'
 import {store} from '../store'
-import {Button, Choices, Failed, Field, Hint, Input, Loading, Modal, Select, Toggle} from '../ui'
+import {Button, Choices, copy, Dot, Failed, Field, Hint, Input, Loading, Modal, Select, Toggle} from '../ui'
+import {ADVANCED, Opens} from '../ui/Advanced'
+import {Meter} from '../ui/Gauge'
 import {cx, LINK} from '../ui/looks'
+import {size} from '../words'
+import {amounts, kindBy, KINDS, OWN, suggested, type Kind} from './kinds'
 import {fits, reserved, toGigabytes, toMegabytes} from './memory'
-import {Share} from './Share'
 
 /** Two fields next to each other. A single one takes the whole width. */
 const PAIR = 'grid grid-cols-2 items-start gap-4 *:only:col-span-full max-md:grid-cols-1'
 const EULA = 'https://aka.ms/MinecraftEULA', FORM = 'creating', open = store<string | undefined>(undefined)
-/** @param program the one already chosen */
-export const openCreate = (program = '') => open.set(program)
+/** @param kind the one already chosen, which goes straight to the second step */
+export const openCreate = (kind = '') => open.set(kind)
 
 /** The window to create a server, opened from the list and from the search. */
 export function Create() {
   const shown = open.use(), {data, error} = useWatch('software', {}, 300_000, shown !== undefined), close = () => open.set(undefined)
   if (shown === undefined) return
-  return data ? <Form catalog={data} first={shown} close={close}/> : <Modal title="Criar servidor" close={close}>{error ? <Failed>{error.message}</Failed> : <Loading/>}</Modal>
+  return data ? <Steps catalog={data} first={shown} close={close}/> : <Modal title="Criar servidor" close={close}>{error ? <Failed>{error.message}</Failed> : <Loading/>}</Modal>
 }
 
-/** The programs to choose from: the mark of each one, its name and what it is for. */
-export const PROGRAMS = 'grid grid-cols-4 gap-2 max-md:grid-cols-2', PROGRAM = 'flex min-w-0 items-center gap-3 text-left transition active:scale-[.985] max-md:gap-2.5'
-export const ProgramName = ({id, name}: {id: string, name: string}) => <span className="min-w-0"><b className="block leading-tight">{name}</b><small className="block text-sm leading-[1.3] font-normal text-soft">{kindIn(id)}</small></span>
-/** What few people change, behind a line that opens. */
-export const ADVANCED = 'group [&>summary]:flex [&>summary]:min-h-8 [&>summary]:w-fit [&>summary]:cursor-pointer [&>summary]:list-none [&>summary]:items-center [&>summary]:gap-2 [&>summary]:rounded-lg [&>summary]:font-medium [&>summary]:text-soft [&>summary]:hover:text-ink open:[&>summary]:mb-3.5'
-export const Opens = () => <ChevronRight className="transition-[rotate] duration-200 ease-soft group-open:rotate-90" size={16} aria-hidden/>
+/** What it will be, then how much it takes from the machine, and in the end the address to give to the players. */
+function Steps({catalog, first, close}: {catalog: Catalog, first: string, close: () => void}) {
+  const [kind, setKind] = useState(kindBy(first) || KINDS[0]!), [at, go] = useState<'kind' | 'form'>(first ? 'form' : 'kind'), [made, setMade] = useState<string>()
+  return made ? <Done id={made} close={close}/> : at === 'form' ? <Form key={kind.id} catalog={catalog} kind={kind} back={() => go('kind')} close={close} done={setMade}/>
+    : <Modal size="large" title="Criar servidor" close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" onClick={() => go('form')}>Continuar<ArrowRight size={17} aria-hidden/></Button></>}>
+      <Progress at={0}/>
+      <div className="grid gap-2" role="radiogroup" aria-label="O que vai ser">{KINDS.map(one => <KindChoice key={one.id} kind={one} role="radio" aria-checked={one === kind} className="bg-raised hover:bg-hover aria-checked:outline-ink" onClick={() => setKind(one)}/>)}</div>
+      <p className="mt-5">Tem um jar pronto? <button type="button" className={LINK} onClick={() => { setKind(OWN); go('form') }}>Enviar o meu</button></p></Modal>
+}
 
-function Form({catalog: {software, javas, ports}, first, close}: {catalog: Catalog, first: string, close: () => void}) {
-  const navigate = useNavigate(), {state} = useServers(), {room, memory: whole} = state?.machine || {}, most = room === undefined ? undefined : fits(room)
-  const [name, setName] = useState(''), [program, setProgram] = useState(software.find(one => one.id === first) || software[0]!), [picked, pick] = useState(''), [typed, setMemory] = useState<string>()
+/** One of the kinds, with the marks of its programs. */
+export const KindChoice = ({kind: {name, about, programs}, className, ...props}: {kind: Kind} & ComponentProps<'button'>) =>
+  <button type="button" {...props} className={cx('flex w-full items-center gap-4 rounded-[20px] px-4.5 py-3.5 text-left outline-2 -outline-offset-2 outline-transparent transition focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[.985]', className)}>
+    <span className="min-w-0 flex-1"><b className="block text-lg leading-tight tracking-name text-ink">{name}</b><small className="mt-1 block text-md leading-[1.35] text-soft">{about}</small></span>
+    <span className="flex flex-none gap-1.5 max-md:-space-x-3.5">{programs.map(one => <Mark key={one} software={one} size={34}/>)}</span></button>
+
+const STEPS = ['O que vai ser', 'Versão e RAM', 'Pronto']
+/** In which of the steps one is. When it changes, the window goes back to the top. */
+function Progress({at}: {at: number}) {
+  const box = useRef<HTMLOListElement>(null)
+  useEffect(() => { box.current?.scrollIntoView({block: 'end'}) }, [at]) //without returning what it gives, which new browsers make a promise
+  return <ol ref={box} className="mb-6 flex items-center gap-2.5 text-md" aria-label="Passos">{STEPS.map((name, i) => <li key={name} className={cx('flex items-center gap-2.5', i === at ? 'text-ink' : 'text-faint')} aria-current={i === at ? 'step' : undefined}>
+    <span className={cx('grid size-6 flex-none place-items-center rounded-full text-sm', i < at || at === 2 ? 'bg-green-fill text-white' : i === at ? 'bg-ink text-on-ink' : 'bg-raised')}>{i < at || at === 2 ? <Check size={14} aria-hidden/> : i + 1}</span><span className={cx(i !== at && 'max-md:sr-only')}>{name}</span>{i < STEPS.length - 1 && <i className="mx-1 h-px w-7 bg-lit max-md:w-3" aria-hidden/>}</li>)}</ol>
+}
+
+const OTHER = 'other'
+function Form({catalog: {software, javas, ports}, kind, back, close, done}: {catalog: Catalog, kind: Kind, back: () => void, close: () => void, done: (id: string) => void}) {
+  const {state} = useServers(), {room} = state?.machine || {}, most = room === undefined ? undefined : fits(room), programs = software.filter(one => kind.programs.includes(one.id)).sort((a, b) => kind.programs.indexOf(a.id) - kind.programs.indexOf(b.id))
+  const [name, setName] = useState(''), [program, setProgram] = useState(programs[0]!), [picked, pick] = useState(''), [amount, setAmount] = useState(() => String(suggested(kind, most))), [typed, setTyped] = useState('')
   const [eula, setEula] = useState(false), [start, setStart] = useState(true), [port, setPort] = useState(''), [java, setJava] = useState('0'), [internal, setInternal] = useState(false)
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
   const own = program.id === 'custom', {data: list, error, isPlaceholderData} = useWatch('versions', {software: program.id}, 600_000, !own), versions = isPlaceholderData ? undefined : list
-  const version = versions?.versions.includes(picked) ? picked : versions?.recommended || versions?.versions[0] || '', memory = typed ?? toGigabytes(program.proxy ? 512 : Math.min(2048, Math.max(1024, most ?? 2048))), megabytes = toMegabytes(memory), takes = megabytes && reserved(megabytes), tight = !!takes && room !== undefined && takes > room
+  const version = versions?.versions.includes(picked) ? picked : versions?.recommended || versions?.versions[0] || '', megabytes = amount === OTHER ? toMegabytes(typed) : Number(amount), tight = !!megabytes && room !== undefined && reserved(megabytes) > room
   async function send(event: FormEvent) {
     event.preventDefault()
     if (!megabytes) return setFailed('A memória RAM é um número, como 2 ou 2,5.')
@@ -48,22 +71,21 @@ function Form({catalog: {software, javas, ports}, first, close}: {catalog: Catal
     try {
       const {id} = await api('create', {name: name.trim(), software: program.id, version: own ? '' : version, memory: megabytes, eula: program.proxy || eula, start: !own && start, internal, ...port && {port: Number(port)}, ...java !== '0' && {java: Number(java)}})
       await refresh('state')
-      close()
-      navigate(serverPath(id))
+      return done(id)
     } catch (e) {
       setFailed((e as Error).message)
     }
     setBusy(false)
   }
-  return <Modal size="large" title="Criar servidor" close={close} foot={<>{failed && <p className="min-w-0 flex-1 text-red wrap-anywhere max-md:basis-full" role="alert">{failed}</p>}<Button onClick={close}>Cancelar</Button><Button type="submit" form={FORM} look="main" disabled={busy || !name.trim() || !own && !version || !program.proxy && !eula}>{busy ? 'Criando' : 'Criar servidor'}</Button></>}>
+  return <Modal size="large" title="Criar servidor" close={close} foot={<>{failed && <p className="min-w-0 flex-1 text-red wrap-anywhere max-md:basis-full" role="alert">{failed}</p>}<Button icon={ArrowLeft} disabled={busy} onClick={back}>Voltar</Button><Button type="submit" form={FORM} look="main" disabled={busy || !name.trim() || !own && !version || !program.proxy && !eula}>{busy ? 'Criando' : 'Criar servidor'}</Button></>}>
+    <Progress at={1}/>
     <form id={FORM} className="grid grid-cols-1 gap-5" onSubmit={send}>
       <Field label="Nome"><Input required autoFocus maxLength={40} autoComplete="off" placeholder="Por exemplo, Sobrevivência" value={name} onChange={event => setName(event.target.value)}/></Field>
-      <div className="flex min-w-0 flex-col gap-2 font-medium text-ink"><span id="program">Programa</span><div className={PROGRAMS} role="radiogroup" aria-labelledby="program">{software.map(one => <button key={one.id} type="button" role="radio" className={cx(PROGRAM, 'min-h-15 rounded-field bg-raised px-3 py-2.5 outline-2 -outline-offset-2 outline-transparent hover:bg-hover focus-visible:outline-offset-2 focus-visible:outline-ink aria-checked:outline-ink max-md:px-2.5')} aria-checked={one.id === program.id} onClick={() => { setProgram(one); pick('') }}><Mark software={one.id} size={36}/><ProgramName id={one.id} name={one.name}/></button>)}</div><Hint>{program.about}</Hint></div>
-      <div className={PAIR}>
-        {!own && <Field label={program.proxy ? `Versão do ${program.name}` : 'Versão do Minecraft'}>{versions ? <Select options={versions.versions.map(one => [one, one] as const)} value={version} change={pick}/> : <Input disabled value={error ? 'Não respondeu' : 'Procurando'}/>}{error && !versions && <Hint bad>{error.message}</Hint>}</Field>}
-        <Field label="Memória RAM, em GB"><Input required inputMode="decimal" autoComplete="off" value={memory} onChange={event => setMemory(event.target.value)}/></Field>
-      </div>
-      {takes && <Share takes={takes} room={room} whole={whole}/>}
+      {programs.length > 1 && <Field group label="Programa"><div className={cx('grid gap-2 max-md:grid-cols-1', programs.length > 2 ? 'grid-cols-3' : 'grid-cols-2')} role="radiogroup" aria-label="Programa">{programs.map(one => <button key={one.id} type="button" role="radio" aria-checked={one === program} onClick={() => { setProgram(one); pick('') }}
+        className="flex min-h-15 min-w-0 items-center gap-3 rounded-field bg-raised px-3 py-2.5 text-left outline-2 -outline-offset-2 outline-transparent transition hover:bg-hover focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[.985] aria-checked:outline-ink"><Mark software={one.id} size={36}/><span className="min-w-0"><b className="block leading-tight">{one.name}</b><small className="mt-0.5 block text-sm leading-[1.3] font-normal text-soft">{one === programs[0] ? 'Recomendado' : one.about}</small></span></button>)}</div></Field>}
+      {!own && <Field label={program.proxy ? `Versão do ${program.name}` : 'Versão do Minecraft'} hint={!program.proxy && 'Os jogadores entram com esta mesma versão.'}>{versions ? <Select options={versions.versions.map(one => [one, one] as const)} value={version} change={pick}/> : <Input disabled value={error ? 'Não respondeu' : 'Procurando'}/>}{error && !versions && <Hint bad>{error.message}</Hint>}</Field>}
+      <Field group label="Memória RAM" hint={room !== undefined && `A máquina tem ${size(room)} de RAM livre.`}><div className="flex flex-wrap items-center gap-2.5"><Choices label="Memória RAM" options={[...amounts(kind, most).map(mb => [String(mb), size(mb)] as const), [OTHER, 'Outra'] as const]} value={amount} change={setAmount}/>
+        {amount === OTHER && <span className="flex items-center gap-2.5 font-normal"><Input shape="h-10 w-28 rounded-field px-4" autoFocus inputMode="decimal" autoComplete="off" aria-label="Memória RAM, em GB" placeholder={toGigabytes(kind.memory)} value={typed} onChange={event => setTyped(event.target.value)}/>GB</span>}</div></Field>
       {tight && <p className="flex gap-2.5 rounded-field bg-yellow/8 px-3.5 py-[11px] text-sm text-[#ffe2ab]"><CircleAlert className="mt-px flex-none text-yellow" size={17} aria-hidden/>{most ? `Essa RAM não cabe agora: ele é criado, mas só liga com até ${toGigabytes(most)} GB ou com outro servidor desligado.` : 'Não sobra RAM na máquina: ele é criado, mas só liga com outro servidor desligado.'}</p>}
       <details className={ADVANCED}><summary><Opens/>Avançado</summary><div className="grid grid-cols-1 gap-5">
         <div className={PAIR}><Field label="Porta" hint={internal ? 'De 1024 a 65535.' : `De ${ports}. Vazia, é a primeira livre.`}><Input inputMode="numeric" pattern="\d{1,5}" title="Só números" autoComplete="off" placeholder="Automática" value={port} onChange={event => setPort(event.target.value)}/></Field>
@@ -72,4 +94,21 @@ function Form({catalog: {software, javas, ports}, first, close}: {catalog: Catal
         {!own && <Toggle boxed name="Ligar depois de instalar" on={start} change={() => setStart(!start)}>A instalação aparece no console dele.</Toggle>}</div></details>
       {!program.proxy && <label className="flex cursor-pointer items-start gap-3 text-ink"><input className="mt-px size-5 flex-none accent-ink" type="checkbox" checked={eula} onChange={event => setEula(event.target.checked)}/><span>Li e aceito a <a className={LINK} href={EULA} target="_blank" rel="noreferrer">EULA do Minecraft</a>. O servidor não liga sem ela.</span></label>}
     </form></Modal>
+}
+
+/** It exists: how the installation goes and the address to give to the players. */
+function Done({id, close}: {id: string, close: () => void}) {
+  const navigate = useNavigate(), {state} = useServers(), addressOf = useAddress(), server = state?.servers.find(one => one.id === id)
+  const leave = (inside: string) => () => { close(); navigate(serverPath(id, inside)) }
+  if (!server) return <Modal size="large" title="Criar servidor" close={close}><Loading/></Modal>
+  const {name, software, internal, error, problem} = server, own = software === 'custom', address = addressOf(server), [mood, said] = status(server), step = installing(server), wrong = server.install === 'FAILED' ? error : server.state === 'OFF' ? problem : undefined
+  const about: ReactNode = internal ? 'É o endereço que se põe no proxy: só os servidores desta máquina chegam nele.' : <>Passe este endereço para os seus amigos. No Minecraft, eles abrem <b className="text-ink">Multijogador</b>, <b className="text-ink">Adicionar servidor</b>, e colam ele.</>
+  return <Modal size="large" title="Criar servidor" close={close} foot={<><Button onClick={close}>Fechar</Button>{own ? <Button look="main" icon={FolderOpen} onClick={leave('arquivos')}>Enviar o server.jar</Button> : <Button look="main" icon={SquareTerminal} onClick={leave('')}>Abrir o console</Button>}</>}>
+    <Progress at={2}/>
+    <div className="flex items-center gap-4"><Mark software={software} size={48}/><div className="min-w-0 flex-1"><h3 className="text-lg leading-tight tracking-name wrap-anywhere text-ink">{name}</h3>
+      <p className={cx('mt-1 flex flex-wrap items-center gap-x-2 text-md', own ? 'text-soft' : TONES[mood])} role="status">{own ? 'Criado. Falta o programa: envie o seu jar com o nome server.jar.' : <><Dot mood={mood}/>{said}{step && <span className="text-soft tabular-nums">{step.value} {step.of}</span>}</>}</p></div></div>
+    {step && <Meter className="mt-4 h-1.5" part={step.part} whole={step.whole} label="Quanto já baixou"/>}
+    {wrong && <p className="mt-3 wrap-anywhere text-[#ffb3b5]">{wrong}</p>}
+    <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] bg-raised py-4 pr-4 pl-5"><div className="min-w-0 flex-1 max-md:basis-full"><small className="block text-md text-soft">Endereço</small><b className="block text-xl leading-tight tracking-title wrap-anywhere text-ink">{address}</b></div><Button className="bg-lit! hover:bg-picked!" icon={Copy} onClick={() => copy(address, 'Endereço copiado.')}>Copiar</Button></div>
+    <p className="mt-3 max-w-[70ch]">{about}</p></Modal>
 }

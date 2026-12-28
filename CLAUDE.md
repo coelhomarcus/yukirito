@@ -60,6 +60,8 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - A server has the same header on all of its tabs (`servers/Header.tsx`): its mark, its name, how it is, its address and the buttons that turn it on and off. Only the buttons that work now are there: never a disabled **Ligar**. Nothing in the header is repeated below it.
 - The tabs are what one does with a server: **Console**, **Jogadores**, **Plugins**, **Arquivos**, **Backups**, **Agenda** and **Configurações**. What is configured is never a tab of its own: it is a part of **Configurações** (`src/config`, `servers/tabs.ts`), in the menu
   on the side, with a line that says what is in it and its settings in `has`, which its search finds. A part is a single column of blocks.
+- The list of servers is in groups, those that are on first. A row only has what is needed to choose: the name, the program, the address, the RAM of one that is on and the button of one that is off.
+- Creating a server goes in steps, from what the person wants (`home/kinds.ts`) to the address to give to the players. Nobody has to know the name of a program to choose: a new program goes in one of the kinds.
 - In the top bar each place has its name written, and on the phone only the icon. What is of the account is behind its letter.
 - Addresses are paths, never with a `#`, and in Portuguese: `/servidor/<id>/arquivos`. They are made by `serverPath` and the names in `src/address.ts`, read by React Router's `Routes`, and opened by `Link` or `useNavigate`.
   Every one opens by itself when reloaded: a new first part also goes in `Assets.PLACE`, in the panel. An address that changes keeps leading to the new one.
