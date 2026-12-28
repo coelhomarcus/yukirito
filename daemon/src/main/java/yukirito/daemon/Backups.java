@@ -300,7 +300,7 @@ final class Backups {
         }
     }
 
-    /** Those whose modpack was being changed when the daemon stopped go back to what they were. */
+    /** Those whose version or modpack was being changed when the daemon stopped go back to what they were. */
     void recover() {
         for (Server server : servers.all()) {
             String name = server.read(one -> one.undo);
@@ -308,7 +308,7 @@ final class Backups {
             try {
                 restore(server, name);
             } catch (IOException | IllegalArgumentException e) {
-                server.console.add("[yukirito] A atualização do modpack parou no meio, e não deu para voltar ao backup: " + e.getMessage());
+                server.console.add("[yukirito] A troca de versão parou no meio, e não deu para voltar ao backup: " + e.getMessage());
             }
         }
     }

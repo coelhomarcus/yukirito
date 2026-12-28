@@ -16,6 +16,8 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -43,7 +45,9 @@ final class Addons {
         }
     }
 
-    private static final int MOST_RELEASES = 30, MOST_TESTS = 10, DEEPEST = 30;
+    private static final int MOST_RELEASES = 30, MOST_TESTS = 10, DEEPEST = 30, MOST_NEEDS = 200;
+    /** At the end of the name of one that the programs must not read. */
+    private static final String OFF = ".disabled";
 
     private final Servers servers;
     private final Modrinth modrinth;
@@ -237,6 +241,134 @@ final class Addons {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // ---- in another version
+
+    /** @param next the release that serves in the other version, null if it stays as it is */
+    private record Fate(Installed one, boolean fits, JsonObject next) {
+    }
+
+    private List<Fate> fates(Server server, Modrinth.Place place) throws IOException {
+        List<Installed> all = installed(server, place);
+        Map<String, JsonObject> next = new HashMap<>();
+        for (boolean finished : new boolean[]{true, false}) { //one still being tested only where there is no other
+            List<String> those = all.stream().filter(one -> one.release != null && !place.takes(one.release) && !next.containsKey(one.sha1)).map(Installed::sha1).toList();
+            if (!those.isEmpty()) modrinth.newest(place, those, finished).asMap().forEach((sum, release) -> {
+                if (place.takes(release.getAsJsonObject())) next.put(sum, release.getAsJsonObject());
+            });
+        }
+        return all.stream().map(one -> new Fate(one, one.release != null && place.takes(one.release), next.get(one.sha1))).toList();
+    }
+
+    /** What becomes of each one if the server goes to another version, by what its author says. */
+    JsonObject fates(Server server, String version) throws IOException {
+        Modrinth.Place place = server.read(one -> Modrinth.place(one.software, version));
+        JsonArray list = new JsonArray();
+        if (place != null && !place.version().isEmpty()) {
+            List<Fate> all = fates(server, place);
+            Map<String, JsonObject> projects = modrinth.projects(all.stream().map(each -> each.one.project()).filter(id -> id != null).distinct().toList());
+            for (Fate each : all) {
+                JsonObject json = new JsonObject();
+                json.addProperty("file", each.one.file.name());
+                JsonObject project = each.one.release == null ? null : projects.get(each.one.project());
+                if (project != null) {
+                    describe(json, project);
+                    json.addProperty("version", each.one.release.get("version_number").getAsString());
+                }
+                json.addProperty("fate", each.one.release == null ? "unknown" : each.fits ? "fits" : each.next != null ? "update" : "none");
+                if (each.next != null) json.add("next", tell(each.next));
+                list.add(json);
+            }
+        }
+        JsonObject answer = new JsonObject();
+        answer.add("addons", list);
+        return answer;
+    }
+
+    /**
+     * What changes in the folder for another version, already in a folder of the daemon.
+     *
+     * @param fresh where each new one is, by its name
+     * @param gone those that the new ones take the place of
+     * @param off those that stop being read
+     */
+    record Move(String folder, Map<String, Path> fresh, List<String> gone, List<String> off) {
+
+        void place(Server server) throws IOException {
+            for (String name : gone) server.folder.delete(folder + "/" + name);
+            for (String name : off) {
+                String path = folder + "/" + name, aside = path + OFF;
+                if (server.folder.has(aside)) server.folder.delete(aside);
+                server.folder.move(path, aside);
+            }
+            for (Map.Entry<String, Path> each : fresh.entrySet()) {
+                Path file = server.folder.temporary(); //only what is right in the folder of the daemon goes to the one of the server
+                Files.move(each.getValue(), file);
+                server.folder.take(file, folder + "/" + each.getKey());
+            }
+        }
+    }
+
+    /** Downloads the releases for another version, with what they need. Nothing of the server changes. @param off the files to turn off @param opened a new folder of the daemon */
+    Move bring(Server server, String version, Set<String> off, Path opened, Software.Workshop workshop) throws IOException {
+        Modrinth.Place place = server.read(one -> Modrinth.place(one.software, version));
+        if (place == null) return new Move("", Map.of(), List.of(), List.of());
+        List<Fate> all = fates(server, place), stay = all.stream().filter(each -> !off.contains(each.one.file.name())).toList();
+        Map<String, JsonObject> plan = new LinkedHashMap<>();
+        for (Fate each : stay) if (each.next != null) plan.put(each.one.project(), each.next);
+        Set<String> asked = new HashSet<>();
+        for (List<JsonObject> turn = List.copyOf(plan.values()); !turn.isEmpty(); ) {
+            List<JsonObject> more = new ArrayList<>();
+            for (JsonObject release : turn) {
+                for (Map.Entry<String, String> need : needs(release).entrySet()) {
+                    String project = need.getKey();
+                    if (plan.containsKey(project) || stay.stream().anyMatch(each -> project.equals(each.one.project())) || !asked.add(project)) continue;
+                    if (asked.size() > MOST_NEEDS) throw new IllegalArgumentException("Os " + place.folder() + " precisam de coisas demais: atualize à mão.");
+                    JsonObject found = need.getValue().isEmpty() ? null : modrinth.release(need.getValue());
+                    if (found == null || !place.takes(found)) found = choose(modrinth.releases(place, project));
+                    if (found == null) {
+                        JsonObject named = modrinth.projects(List.of(project)).get(project);
+                        workshop.say(Modrinth.name(release) + " precisa de " + (named == null ? "outro" : named.get("title").getAsString()) + ", que não tem versão para a " + version + ".");
+                        continue;
+                    }
+                    plan.put(project, found);
+                    more.add(found);
+                }
+            }
+            turn = more;
+        }
+        List<String> gone = stay.stream().filter(each -> each.next != null).map(each -> each.one.file.name()).toList();
+        Map<String, Path> fresh = new LinkedHashMap<>();
+        long total = plan.values().stream().mapToLong(release -> Modrinth.file(release).size()).sum();
+        long[] before = {0};
+        if (!plan.isEmpty()) {
+            workshop.say("Baixando " + plan.size() + " " + (plan.size() == 1 ? place.folder().substring(0, place.folder().length() - 1) : place.folder()) + " para a " + version + ", " + Math.max(1, total >> 20) + " MB...");
+            Files.createDirectory(opened);
+        }
+        for (JsonObject release : plan.values()) {
+            String name = Modrinth.name(release);
+            if (stay.stream().anyMatch(each -> each.next == null && each.one.file.name().equalsIgnoreCase(name)) || fresh.keySet().stream().anyMatch(name::equalsIgnoreCase)) {
+                throw new IllegalArgumentException("Já existe outro arquivo com o nome " + name + " na pasta " + place.folder() + ".");
+            }
+            Path file = opened.resolve(fresh.size() + ".jar");
+            servers.downloads().fetch(Modrinth.file(release), file, line -> {
+            }, (done, size) -> workshop.downloading(before[0] + done, total));
+            before[0] += Modrinth.file(release).size();
+            fresh.put(name, file);
+        }
+        List<String> turned = all.stream().map(each -> each.one.file.name()).filter(off::contains).toList();
+        if (!plan.isEmpty()) workshop.say("Baixados, com a soma SHA-512 de cada um conferida.");
+        if (!turned.isEmpty()) workshop.say("Ficam desligados, com " + OFF + " no fim do nome: " + String.join(", ", turned) + ".");
+        List<String> doubtful = stay.stream().filter(each -> !each.fits && each.next == null).map(each -> each.one.file.name()).toList();
+        if (!doubtful.isEmpty()) workshop.say("Ficam ligados, sem ninguém dizer que servem na " + version + ": " + String.join(", ", doubtful) + ".");
+        return new Move(place.folder(), fresh, gone, turned);
+    }
+
+    /** After the version changed: how many mods are missing now. */
+    void recount(Server server) throws IOException {
+        Modrinth.Place place = server.read(one -> Modrinth.place(one.software, one.version));
+        if (place != null) missing(server, place);
     }
 
     // ---- the catalogue

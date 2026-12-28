@@ -20,6 +20,21 @@ They are separate on purpose. The panel asks the daemon for everything, with a p
 
 The version of Minecraft decides the Java, among 8, 17, 21 and 25. Another one can be chosen in **Configurações**, in **Programa**.
 
+### Another version
+
+**Configurações**, **Programa**, **Trocar a versão** takes the server to another version of the same program. The server has to be off. The window says what happens to each plugin or mod, by what its author says on Modrinth:
+
+- **Works there already**: stays as it is.
+- **Has another version for it**: is updated together, with what it needs. One that is still being tested says so.
+- **Has no version for it**: is turned off, unless you choose to leave it on. It stays in the folder with `.disabled` at the end of its name, and its settings stay too. To turn it on again, take that ending off in **Arquivos**.
+- **Isn't from Modrinth**: nobody can tell, so it stays on, unless you choose to turn it off.
+
+Everything is downloaded first, and then a backup is made. If anything fails, or the daemon stops in the middle, the server goes back to that backup by itself.
+
+- **The world** is converted when the server starts in the new version, and only goes back by the backup, in **Backups**. Minecraft doesn't open a world in an older version, so a server that has one only goes to newer ones.
+- **With a modpack**, it is the modpack that chooses the version: see below. **With your own jar**, send another `server.jar` in **Arquivos**.
+- **Velocity** has versions of its own, and Modrinth doesn't say in which of them a plugin works, so the plugins stay as they are.
+
 ## Modpacks
 
 **Com um modpack**, in **Criar servidor**, searches the modpacks of [Modrinth](https://modrinth.com) that work in a server. The modpack decides the program, the version of Minecraft and the exact build, so none of them is asked.

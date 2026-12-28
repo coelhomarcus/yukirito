@@ -185,6 +185,8 @@ export interface Addon extends Partial<Project> {
   settings?: string
 }
 /** @see silent Modrinth didn't answer, and only the files are known */
+/** What becomes of a plugin or mod in another version, by what its author says on Modrinth. Without a `title` nobody knows it, and its fate is `unknown`. */
+export interface Fated extends Partial<Pick<Project, 'title' | 'slug' | 'icon' | 'project'>> { file: string, version?: string, fate: 'fits' | 'update' | 'none' | 'unknown', next?: {version: string, type: Release['type']} }
 /** @property by the names of the files that ask for it */
 export interface Missing { id: string, by: string[] }
 export interface Addons { installed: Addon[], silent?: boolean, missing?: Missing[] }
@@ -341,6 +343,11 @@ export interface Calls {
   /** The versions that the modpack of a server can go to. `error` is why the last time didn't work. */
   upgrades: [Of, {releases: PackRelease[], choice?: string, error?: string}]
   upgrade: [Of<{release: string}>, None]
+  /** The versions of its program that a server can go to, newest first. With a `world`, only newer ones. The first `early` ones are newer than the recommended one. */
+  targets: [Of, Versions & {early?: number, world: boolean, error?: string}]
+  fates: [Of<{version: string}>, {addons: Fated[]}]
+  /** `off` are the files that stop being read. */
+  switch: [Of<{version: string, off: string[]}>, None]
   releases: [Of<{project: string}>, {releases: Release[], choice?: string}]
   install: [Of<{release: string, name: string}>, {names: string[]}]
   uninstall: [Of<{file: string}>, None]

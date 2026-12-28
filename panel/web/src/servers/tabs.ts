@@ -30,7 +30,7 @@ const PARTS = [
     has: ['Dificuldade', 'Modo de jogo', 'Máximo de jogadores', 'Whitelist', 'Só contas originais', 'PvP', 'Voar', 'Nether', 'Monstros', 'Blocos de comando', 'Distância em chunks', 'Proteção de onde se nasce']},
   {path: 'mensagem', name: 'Mensagem e ícone', icon: MessageSquareText, about: 'Como aparece no Minecraft', game: true, has: ['Mensagem (MOTD)', 'Ícone', 'Cores'], also: 'server-icon imagem foto lista'},
   {path: 'memoria', name: 'Memória RAM', icon: MemoryStick, about: 'Quanto ele pode usar', has: ['Memória RAM'], also: 'gb limite lag'},
-  {path: 'programa', name: 'Programa', icon: Package, about: 'Versão, Java e reinstalar', has: ['Versão do Java', 'Reinstalar', 'Opções do Java', 'Variáveis de ambiente', 'Comando que liga o servidor'], also: 'compilação atualizar flags inicialização'},
+  {path: 'programa', name: 'Programa', icon: Package, about: 'Versão, Java e reinstalar', has: ['Trocar a versão', 'Versão do Java', 'Reinstalar', 'Opções do Java', 'Variáveis de ambiente', 'Comando que liga o servidor'], also: 'compilação atualizar flags inicialização'},
   {path: 'endereco', name: 'Endereço', icon: EthernetPort, about: 'Porta e quem conecta', has: ['Endereço', 'Porta', 'Quem conecta nele'], also: 'ip rede dns domínio proxy'},
   {path: 'atividade', name: 'Atividade', icon: History, about: 'O que foi feito no painel', has: ['Atividade'], also: 'registro quem mudou histórico log'}
 ] as const satisfies readonly {path: string, name: string, icon: LucideIcon, about: string, has: readonly string[], also: string, game?: true}[]

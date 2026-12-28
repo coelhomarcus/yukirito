@@ -28,7 +28,7 @@ final class Definition {
     String software, version = "", build = "";
     /** Null in one made without a modpack. */
     Pack pack;
-    /** The backup it goes back to if the daemon stops while its modpack is being changed, empty out of that. */
+    /** The backup it goes back to if the daemon stops while its version or its modpack is being changed, empty out of that. */
     String undo = "";
     Install install = Install.INSTALLING;
     /** Why it was not installed. */

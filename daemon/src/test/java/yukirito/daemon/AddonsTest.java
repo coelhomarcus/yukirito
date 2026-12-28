@@ -16,10 +16,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -37,6 +39,7 @@ class AddonsTest {
     private Servers servers;
     private Server server;
     private Addons addons;
+    private Modrinth modrinth;
     /** What is downloaded, by its address, and the releases, by their id. */
     private final Map<String, byte[]> files = new HashMap<>();
     private final Map<String, JsonObject> releases = new HashMap<>();
@@ -62,21 +65,24 @@ class AddonsTest {
 
             @Override
             public Catalog catalog() {
-                return new Catalog(List.of("1.21"), null);
+                return new Catalog(List.of("1.23", "1.22", "1.21", "1.20"), "1.22");
             }
 
             @Override
-            public Installed install(String version, Workshop workshop) {
-                return new Installed("1", 0, LAUNCH);
+            public Installed install(String version, Workshop workshop) throws IOException {
+                workshop.folder().write(JAR, version.getBytes());
+                if (version.equals("1.23")) throw new IOException("não respondeu");
+                return new Installed("de " + version, 0, LAUNCH);
             }
         };
         servers = new Servers(data, new Ports("41010-41012", 1), Javas.ofMachine(), downloads, Map.of("paper", paper, "custom", new Custom()), 4096);
-        addons = new Addons(servers, new Modrinth(downloads) {
+        modrinth = new Modrinth(downloads) {
             @Override
             JsonElement ask(String path, JsonObject body) {
                 return answer(path, body);
             }
-        });
+        };
+        addons = new Addons(servers, modrinth);
         server = create("Um", "paper");
         release("mainOld1", "mainproj", "Main-1.jar", "1.21", "2026-01-01T00:00:00Z", "");
         release("mainNew1", "mainproj", "Main-2.jar", "1.21", "2026-02-01T00:00:00Z", "libproj1");
@@ -155,7 +161,9 @@ class AddonsTest {
         for (JsonElement sum : body.getAsJsonArray("hashes")) {
             for (JsonObject one : releases.values()) {
                 if (!one.toString().contains(sum.getAsString())) continue;
-                found.add(sum.getAsString(), path.endsWith("update") ? releases.get("mainNew1") : one);
+                if (path.endsWith("update")) releases.values().stream().filter(each -> each.get("project_id").equals(one.get("project_id")) && each.getAsJsonArray("game_versions").contains(body.getAsJsonArray("game_versions").get(0)))
+                        .filter(each -> !body.has("version_types") || body.getAsJsonArray("version_types").contains(each.get("version_type"))).max(Comparator.comparing(each -> each.get("date_published").getAsString())).ifPresent(each -> found.add(sum.getAsString(), each));
+                else found.add(sum.getAsString(), one);
             }
         }
         return found;
@@ -257,5 +265,93 @@ class AddonsTest {
         Files.writeString(server.folder.root.resolve("plugins/Library.jar"), "feito em casa");
         refused("Já existe outro arquivo", "library1");
         for (String file : new String[]{"../server.jar", "..", "config.yml", "a/b.jar"}) assertThrows(IllegalArgumentException.class, () -> addons.remove(server, file), file);
+    }
+
+    // ---- another version
+
+    private void put(String release) throws IOException {
+        JsonObject file = releases.get(release).getAsJsonArray("files").get(0).getAsJsonObject();
+        Files.createDirectories(server.folder.root.resolve("plugins"));
+        Files.write(server.folder.root.resolve("plugins/" + file.get("filename").getAsString()), files.get(file.get("url").getAsString()));
+    }
+
+    private void rest() throws InterruptedException {
+        for (int i = 0; i < 400 && server.busy() != null; i++) Thread.sleep(25);
+        assertEquals(null, server.busy());
+    }
+
+    private String fate(JsonObject fates, String file) {
+        for (JsonElement each : fates.getAsJsonArray("addons")) {
+            JsonObject one = each.getAsJsonObject();
+            if (one.get("file").getAsString().equals(file)) return one.get("fate").getAsString() + (one.has("next") ? " " + one.getAsJsonObject("next").get("version").getAsString() : "");
+        }
+        return "";
+    }
+
+    @Test
+    void toAnotherVersionWithWhatServesThere() throws Exception {
+        release("main22", "mainproj", "Main-22.jar", "1.22", "2026-01-15T00:00:00Z", "libproj1");
+        release("library22", "libproj1", "Library-22.jar", "1.22", "2026-02-01T00:00:00Z", "");
+        release("both", "bothproj", "Both.jar", "1.21", "2026-01-01T00:00:00Z", "");
+        releases.get("both").getAsJsonArray("game_versions").add("1.22");
+        release("test21", "testproj", "Test-21.jar", "1.21", "2026-01-01T00:00:00Z", "");
+        release("test22", "testproj", "Test-22.jar", "1.22", "2026-02-01T00:00:00Z", "nowhere1");
+        releases.get("test22").addProperty("version_type", "beta");
+        release("old", "oldproj1", "Old.jar", "1.21", "2026-01-01T00:00:00Z", "");
+        release("stubborn", "stubborn", "Stubborn.jar", "1.21", "2026-01-01T00:00:00Z", "");
+        for (String one : new String[]{"mainNew1", "both", "test21", "old", "stubborn"}) put(one);
+        Path root = server.folder.root;
+        Files.writeString(root.resolve("plugins/casa.jar"), "feito em casa");
+        Files.createDirectories(root.resolve("plugins/Old"));
+        Files.writeString(root.resolve("plugins/Old/config.yml"), "a: 1");
+        Files.createDirectories(root.resolve("libraries/velha"));
+        Backups backups = new Backups(servers);
+        Upgrades upgrades = new Upgrades(servers, backups, addons, new Modpacks(modrinth), modrinth);
+
+        assertEquals("[\"1.23\",\"1.22\",\"1.20\"]", upgrades.versions(server).get("versions").toString(), "nothing to lose without a world");
+        assertEquals(1, upgrades.versions(server).get("early").getAsInt(), "only the first is newer than the recommended one");
+        Files.createDirectories(root.resolve("mundo"));
+        Files.writeString(root.resolve("mundo/level.dat"), "o mundo");
+        assertEquals("[\"1.23\",\"1.22\"]", upgrades.versions(server).get("versions").toString());
+        for (String version : new String[]{"1.20", "1.21", "9", "../x"}) assertThrows(IllegalArgumentException.class, () -> upgrades.move(server, version, Set.of()), version);
+
+        JsonObject fates = upgrades.fates(server, "1.22");
+        assertEquals("update main22", fate(fates, "Main-2.jar"));
+        assertEquals("update test22", fate(fates, "Test-21.jar"), "one being tested, since there is no other");
+        assertEquals("fits", fate(fates, "Both.jar"));
+        assertEquals("none", fate(fates, "Old.jar"));
+        assertEquals("unknown", fate(fates, "casa.jar"));
+
+        assertEquals("Minecraft 1.22", upgrades.move(server, "1.22", Set.of("Old.jar", "../server.jar", "nada.jar")));
+        rest();
+        assertFalse(upgrades.versions(server).has("error"), () -> String.join("\n", server.console.last(50)));
+        assertEquals(List.of("Both.jar", "Library-22.jar", "Main-22.jar", "Old", "Old.jar.disabled", "Stubborn.jar", "Test-22.jar", "casa.jar"), folder());
+        assertEquals("1.22, de 1.22, ", server.read(one -> one.version + ", " + one.build + ", " + one.undo));
+        assertEquals("1.22", Files.readString(root.resolve("server.jar")));
+        assertFalse(Files.exists(root.resolve("libraries")));
+        assertEquals("o mundo", Files.readString(root.resolve("mundo/level.dat")));
+
+        List<String> before = folder();
+        upgrades.move(server, "1.23", Set.of("casa.jar"));
+        rest();
+        assertTrue(upgrades.versions(server).get("error").getAsString().contains("nada mudou: não respondeu"));
+        assertEquals(before, folder());
+        assertEquals("1.22, de 1.22, 1.22", server.read(one -> one.version + ", " + one.build + ", ") + Files.readString(root.resolve("server.jar")));
+
+        JsonObject first = backups.list(server).getAsJsonArray("backups").asList().getLast().getAsJsonObject();
+        assertEquals("Antes do Minecraft 1.22", first.get("title").getAsString());
+        backups.restore(server, first.get("name").getAsString());
+        rest();
+        assertEquals("1.21", server.read(one -> one.version));
+        assertTrue(folder().containsAll(List.of("Main-2.jar", "Old.jar")) && !folder().contains("Old.jar.disabled"));
+    }
+
+    @Test
+    void theVersionIsNotAlwaysOfTheServer() throws Exception {
+        Upgrades upgrades = new Upgrades(servers, new Backups(servers), addons, new Modpacks(modrinth), modrinth);
+        Server own = create("Dois", "custom");
+        assertThrows(IllegalArgumentException.class, () -> upgrades.versions(own));
+        server.change(one -> one.pack = new Definition.Pack("a", "a", "A", "1", null, false, ""));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> upgrades.move(server, "1.22", Set.of())).getMessage().contains("modpack"));
     }
 }

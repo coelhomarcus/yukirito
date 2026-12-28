@@ -88,10 +88,11 @@ final class Web {
         put("state", this::state);
         put("log", this::log);
         for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
-        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack", "upgrades")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
+        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack", "upgrades", "targets", "fates")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("skin", this::skin);
         put("create", this::create);
-        put("upgrade", this::upgrade);
+        put("upgrade", request -> version(request, "/upgrade", "Mandou atualizar o modpack"));
+        put("switch", request -> version(request, "/switch", "Mandou trocar a versão"));
         put("command", this::command);
         put("power", this::power);
         put("delete", this::delete);
@@ -232,9 +233,9 @@ final class Web {
     }
 
     /** The daemon says which version it is, and not the page. */
-    private JsonObject upgrade(Request request) throws SQLException {
-        JsonObject answer = daemon.ask("/upgrade", request.body, 90);
-        log(request, "servidor", "Mandou atualizar o modpack", "para " + answer.remove("name").getAsString());
+    private JsonObject version(Request request, String path, String action) throws SQLException {
+        JsonObject answer = daemon.ask(path, request.body, 90);
+        log(request, "servidor", action, "para " + answer.remove("name").getAsString());
         return answer;
     }
 

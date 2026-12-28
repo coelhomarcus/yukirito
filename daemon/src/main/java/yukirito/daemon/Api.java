@@ -28,6 +28,8 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
@@ -152,6 +154,13 @@ final class Api {
             checkGame(one);
             Players.act(one, body.get("action").getAsString(), body.get("name").getAsString(), body.has("reason") ? body.get("reason").getAsString() : "");
             return Players.list(one);
+        });
+        own("/targets", (one, body) -> upgrades.versions(one));
+        own("/fates", (one, body) -> catalogue(() -> upgrades.fates(one, body.get("version").getAsString())));
+        own("/switch", (one, body) -> {
+            Set<String> off = new HashSet<>();
+            body.getAsJsonArray("off").forEach(each -> off.add(each.getAsString()));
+            return answer("name", upgrades.move(one, body.get("version").getAsString(), off));
         });
         own("/upgrades", (one, body) -> catalogue(() -> upgrades.list(one)));
         own("/upgrade", (one, body) -> answer("name", upgrades.begin(one, choose(body.get("release").getAsString()))));
