@@ -183,8 +183,8 @@ function Split({side, filled, whole, refuse, children}: {side: ReactNode, filled
     const step = event.key === 'ArrowLeft' ? -16 : event.key === 'ArrowRight' ? 16 : 0
     if (step) resize(width + step)
   }
-  return <div ref={box} onDragOverCapture={refuse} onDropCapture={refuse} style={{'--side': width + 'px'} as CSSProperties} className={cx('flex min-w-0 overflow-hidden bg-back', whole ? 'fixed inset-0 z-20' : 'min-h-0 flex-1 border-t border-line')}>
-    <aside className={cx('flex min-w-0 flex-none flex-col bg-page max-md:w-full md:w-(--side)', filled && 'max-md:hidden')}>{side}</aside>
+  return <div ref={box} onDragOverCapture={refuse} onDropCapture={refuse} style={{'--side': width + 'px'} as CSSProperties} className={cx('flex min-w-0 overflow-hidden bg-back', whole ? 'fixed inset-0 z-20' : 'min-h-0 flex-1 rounded-surface')}>
+    <aside className={cx('flex min-w-0 flex-none flex-col bg-card max-md:w-full md:w-(--side)', filled && 'max-md:hidden')}>{side}</aside>
     <div role="separator" aria-orientation="vertical" aria-label="Largura da lista de arquivos" aria-valuenow={width} aria-valuemin={NARROW} aria-valuemax={LARGE} tabIndex={0} className="relative w-px flex-none cursor-col-resize touch-none bg-line transition-colors before:absolute before:-inset-x-1.5 before:inset-y-0 before:z-2 hover:bg-lit focus-visible:bg-ink focus-visible:outline-none active:bg-ink max-md:hidden"
       onPointerDown={event => event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={drag} onKeyDown={key}/>
     <section className={cx('flex min-w-0 flex-1 flex-col', !filled && 'max-md:hidden')}>{children}</section></div>

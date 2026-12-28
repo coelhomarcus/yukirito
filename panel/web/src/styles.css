@@ -111,9 +111,8 @@
 }
 
 @layer base {
-  :root { --edge: 24px; --gap: 16px; --pad: 24px; --bleed: 12px; color-scheme: dark; background: var(--color-page); scrollbar-gutter: stable }
-  :root:has([data-filled]) { scrollbar-gutter: auto } /* the editor goes to the edge, and rolls by itself */
-  body { min-height: 100dvh; color: var(--color-ink); font-size: var(--text-base); line-height: 1.45; letter-spacing: -.011em; -webkit-font-smoothing: antialiased }
+  :root { --edge: 24px; --gap: 16px; --pad: 24px; --bleed: 12px; color-scheme: dark; background: var(--color-page); overflow-x: hidden }
+  body { width: 100vw; /* counts the scrollbar, which then lies over the margin: it neither moves the page nor keeps a place when there is nothing to roll */ min-height: 100dvh; color: var(--color-ink); font-size: var(--text-base); line-height: 1.45; letter-spacing: -.011em; -webkit-font-smoothing: antialiased }
   h1 { font-size: var(--text-3xl); line-height: 1.15; font-weight: 500; letter-spacing: var(--tracking-title) }
   h2 { font-size: var(--text-lg); line-height: 1.3; font-weight: 500; letter-spacing: var(--tracking-name) }
   h3 { font-size: var(--text-base); line-height: 1.4; font-weight: 500 }
@@ -123,7 +122,7 @@
   ::selection { background: var(--color-pink-fill); color: #fff }
   * { scrollbar-width: thin; scrollbar-color: var(--color-lit) transparent }
   @media (max-width: 760px) {
-    :root { --edge: 12px; --gap: 10px; --pad: 18px; --bleed: 10px; scrollbar-gutter: auto }
+    :root { --edge: 12px; --gap: 10px; --pad: 18px; --bleed: 10px }
     h1 { font-size: var(--text-2xl) }
   }
   @media (prefers-reduced-motion: reduce) {

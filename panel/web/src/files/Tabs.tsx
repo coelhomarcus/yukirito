@@ -30,7 +30,7 @@ export function Tabs({tabs, now, unsaved, show, close, back, saveAll}: {tabs: re
     setMenu({x: event.clientX, y: event.clientY, path})
   }
   const others = menu ? tabs.filter(tab => tab !== menu.path) : [], done = tabs.filter(tab => !unsaved.includes(tab))
-  return <div className="flex flex-none items-center gap-1 border-b border-line bg-page px-2">
+  return <div className="flex flex-none items-center gap-1 border-b border-line bg-card px-2">
     <Button className="md:hidden" look="quiet" icon={ArrowLeft} title="Ver os arquivos" onClick={back}/>
     <div ref={row} role="tablist" aria-label="Arquivos abertos" className="flex min-w-0 flex-1 [scrollbar-width:none] gap-0.5 overflow-x-auto py-1.5">{tabs.map((path, i) => {
       const [name, folder] = names[i]!, left = unsaved.includes(path), here = path === now
