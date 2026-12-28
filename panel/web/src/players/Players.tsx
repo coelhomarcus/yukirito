@@ -1,0 +1,78 @@
+import {Ban, DoorOpen, Plus, ShieldCheck, ShieldOff, UserCheck, UserMinus, Users} from 'lucide-react'
+import {useState, type FormEvent, type ReactNode} from 'react'
+import {link} from '../address'
+import {api} from '../api/client'
+import type {PlayerAction, Players, Server} from '../api/types'
+import {put, useWatch} from '../api/watch'
+import {useBusy} from '../servers/actions'
+import {Block, Button, Empty, Failed, Field, Heading, Input, Loading, Modal, More, Tag} from '../ui'
+import {moment, plural} from '../words'
+import './players.css'
+
+/** Cada coisa que se faz com um jogador: o nome da janela, o botão, o que se diz depois e o que muda para ele. */
+const DEEDS: Record<PlayerAction, {title: string, verb: string, done: string, about?: string, reason?: boolean, risky?: boolean}> = {
+  op: {title: 'Dar OP', verb: 'Dar OP', done: 'virou OP', about: 'Quem é OP usa todos os comandos do jogo, até os de banir e de desligar o servidor.'},
+  deop: {title: 'Tirar o OP', verb: 'Tirar o OP', done: 'não é mais OP'},
+  allow: {title: 'Pôr na whitelist', verb: 'Pôr na whitelist', done: 'entrou na whitelist'},
+  disallow: {title: 'Tirar da whitelist', verb: 'Tirar da whitelist', done: 'saiu da whitelist'},
+  kick: {title: 'Expulsar', verb: 'Expulsar', done: 'foi expulso', about: 'Sai agora, mas pode entrar de novo.', reason: true, risky: true},
+  ban: {title: 'Banir', verb: 'Banir', done: 'foi banido', about: 'Sai agora e não entra mais, até você desbanir.', reason: true, risky: true},
+  pardon: {title: 'Desbanir', verb: 'Desbanir', done: 'pode entrar de novo'}
+}
+interface Asking { action: PlayerAction, name?: string }
+
+/** Por quanto tempo o jogo ainda diz que está online quem acabou de sair. */
+const LATE = 7000
+/** O que o jogo escreve quando não há motivo, e quando não foi um jogador que baniu. */
+const NO_REASON = 'Banned by an operator.', CONSOLE = ['Server', 'Console', '(Unknown)']
+
+/** Quem está no servidor e as listas dele. */
+export function PlayersPage({server}: {server: Server}) {
+  const {id} = server, {data, error} = useWatch('players', {server: id}, 5000), [asking, setAsking] = useState<Asking>(), [busy, work] = useBusy(), [out, setOut] = useState<Record<string, number>>({}), on = server.state === 'ON'
+  const act = (action: PlayerAction, name: string, reason?: string) => work(async () => {
+    put(['players', {server: id}], await api('player', {server: id, action, name, ...reason && {reason}}))
+    if (action === 'kick' || action === 'ban') setOut({...out, [name.toLowerCase()]: Date.now() + LATE})
+  }, `${name} ${DEEDS[action].done}.`)
+  if (!data) return <><Heading title="Jogadores"/>{error ? <Failed>{error.message}</Failed> : <Loading/>}</>
+  const online = data.online?.filter(name => !(out[name.toLowerCase()]! > Date.now())), count = (data.count || 0) - (data.online?.length || 0) + (online?.length || 0)
+  const {most = 0, operators, allowed, banned, whitelist} = data, still = busy || !on, same = (list: string[], name: string) => list.some(one => one.toLowerCase() === name.toLowerCase())
+  const add = (action: PlayerAction, text: string) => <Button small icon={Plus} disabled={still} onClick={() => setAsking({action})}>{text}</Button>
+  return <><Heading title="Jogadores"/>
+    {!on && <p className="note">Com o servidor fora do ar dá para ver as listas, mas não mudar.</p>}
+    {on && <Block title="Online agora" note={online && `${count} de ${most}`} flush={!!online?.length}>
+      {!online ? <Empty icon={Users}>O servidor não respondeu quem está online.</Empty> : !online.length ? <Empty icon={Users}>{count ? `${plural(count, 'jogador', 'jogadores')}, mas o servidor não disse os nomes.` : 'Ninguém está jogando.'}</Empty>
+        : <ul className="rows players">{online.map(name => {
+          const op = same(operators, name), listed = same(allowed, name)
+          return <Player key={name} name={name} tags={<>{op && <Tag>OP</Tag>}{listed && <Tag>Whitelist</Tag>}</>}>
+            <More title={'Mais de ' + name}>
+              <button type="button" disabled={still} onClick={() => op ? act('deop', name) : setAsking({action: 'op', name})}>{op ? <><ShieldOff size={17} aria-hidden/>Tirar o OP</> : <><ShieldCheck size={17} aria-hidden/>Dar OP</>}</button>
+              <button type="button" disabled={still} onClick={() => act(listed ? 'disallow' : 'allow', name)}>{listed ? <><UserMinus size={17} aria-hidden/>Tirar da whitelist</> : <><UserCheck size={17} aria-hidden/>Pôr na whitelist</>}</button>
+              <button type="button" disabled={still} onClick={() => setAsking({action: 'kick', name})}><DoorOpen size={17} aria-hidden/>Expulsar</button>
+              <button type="button" className="bad" disabled={still} onClick={() => setAsking({action: 'ban', name})}><Ban size={17} aria-hidden/>Banir</button></More></Player>
+        })}</ul>}</Block>}
+    <div className="halves lists">
+      <List title="Whitelist" note={whitelist ? 'ligada' : 'desligada'} aside={add('allow', 'Pôr alguém')} names={allowed} empty="Ninguém na lista." about={<>{whitelist ? 'Só entra quem está aqui.' : 'Está desligada: entra qualquer um, na lista ou não.'} <a className="link" href={link('servidor', id + '/minecraft')}>{whitelist ? 'Desligar' : 'Ligar'} em Minecraft</a></>}>{name => <Button small disabled={still} onClick={() => act('disallow', name)}>Tirar</Button>}</List>
+      <List title="OP" aside={add('op', 'Dar OP')} names={operators} empty="Ninguém é OP." about="Usam todos os comandos do jogo.">{name => <Button small disabled={still} onClick={() => act('deop', name)}>Tirar</Button>}</List></div>
+    <Block title="Banidos" note={banned.length > 0 && banned.length} aside={add('ban', 'Banir alguém')} flush={banned.length > 0}>
+      {!banned.length ? <p className="soft">Ninguém está banido.</p> : <ul className="rows players">{banned.map(({name, reason, by, at}) => <Player key={name} name={name} about={[reason === NO_REASON ? '' : reason, by && (CONSOLE.includes(by) ? 'pelo painel ou pelo console' : 'por ' + by), at > 0 && moment(at)].filter(Boolean).join(', ')}><Button small disabled={still} onClick={() => act('pardon', name)}>Desbanir</Button></Player>)}</ul>}</Block>
+    {asking && <Ask asking={asking} players={data} busy={busy} close={() => setAsking(undefined)} send={async (name, reason) => { if (await act(asking.action, name, reason)) setAsking(undefined) }}/>}</>
+}
+
+const Player = ({name, about, tags, children}: {name: string, about?: string, tags?: ReactNode, children: ReactNode}) =>
+  <li className="line"><i className="letter" aria-hidden>{name.replace(/^[.*]/, '').charAt(0).toUpperCase()}</i><div className="grow"><b>{name}</b>{about && <small>{about}</small>}</div>{tags}{children}</li>
+
+const List = ({title, note, aside, about, names, empty, children}: {title: string, note?: string, aside: ReactNode, about: ReactNode, names: string[], empty: string, children: (name: string) => ReactNode}) =>
+  <Block title={title} note={note} aside={aside}><p className="soft">{about}</p>{names.length ? <ul className="rows players">{names.map(name => <Player key={name} name={name}>{children(name)}</Player>)}</ul> : <p className="nothing">{empty}</p>}</Block>
+
+/** A janela de quando falta o nome, ou o motivo. */
+function Ask({asking: {action, name: given}, players: {seen}, busy, send, close}: {asking: Asking, players: Players, busy: boolean, send: (name: string, reason: string) => void, close: () => void}) {
+  const {title, verb, about, reason, risky} = DEEDS[action], [name, setName] = useState(given || ''), [why, setWhy] = useState('')
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    send(name.trim(), why.trim())
+  }
+  return <Modal className="slim" title={given ? `${title.replace(/ OP$/, '')} ${action === 'op' ? 'OP a ' : ''}${given}` : title} about={about} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="player" look={risky ? 'danger' : 'main'} disabled={busy || !name.trim()}>{verb}</Button></>}>
+    <form id="player" className="stack" onSubmit={submit}>
+      {!given && <Field label="Nome no Minecraft"><Input autoFocus required list="seen" maxLength={17} pattern="\s*[.*]?[A-Za-z0-9_]{1,16}\s*" title="Até 16 letras, números ou _" autoComplete="off" autoCapitalize="none" spellCheck={false} value={name} onChange={event => setName(event.target.value)}/><datalist id="seen">{seen.map(one => <option key={one} value={one}/>)}</datalist></Field>}
+      {reason && <Field label="Motivo" hint="O jogador lê. Pode ficar vazio."><Input autoFocus={!!given} maxLength={200} autoComplete="off" value={why} onChange={event => setWhy(event.target.value)}/></Field>}</form></Modal>
+}

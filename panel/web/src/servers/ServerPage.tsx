@@ -7,6 +7,7 @@ import {BackupsPage} from '../backups/Backups'
 import {FilePage} from '../files/FilePage'
 import {Files} from '../files/Files'
 import {Log} from '../log/Log'
+import {PlayersPage} from '../players/Players'
 import {Safe} from '../shell/Safe'
 import {SubNav} from '../shell/SubNav'
 import {useServers} from '../state'
@@ -20,6 +21,7 @@ import './servers.css'
 
 const PAGES: Record<TabPath, (server: Server, rest: string) => ReactNode> = {
   '': server => <ConsolePage server={server}/>,
+  jogadores: server => <PlayersPage server={server}/>,
   arquivos: (server, rest) => <Files server={server} path={rest}/>,
   agenda: (server, rest) => <AgendaPage server={server} path={rest}/>,
   backups: server => <BackupsPage server={server}/>,

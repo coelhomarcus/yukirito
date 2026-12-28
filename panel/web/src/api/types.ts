@@ -10,6 +10,8 @@ export interface Server {
   software: string
   /** O nome do programa. */
   program: string
+  /** Junta servidores, e não é um: não tem mundo, jogadores nem whitelist. */
+  proxy?: boolean
   /** Vazia num jar próprio. */
   version: string
   install: 'INSTALLING' | 'FAILED' | 'READY'
@@ -136,6 +138,21 @@ export interface OpenedFile {
   why?: 'link' | 'large' | 'binary'
 }
 
+export type PlayerAction = 'op' | 'deop' | 'allow' | 'disallow' | 'kick' | 'ban' | 'pardon'
+export interface Ban { name: string, reason: string, by: string, at: number }
+export interface Players {
+  /** Faltam com ele desligado, ou se ele não respondeu. */
+  online?: string[]
+  count?: number
+  most?: number
+  operators: string[]
+  allowed: string[]
+  banned: Ban[]
+  /** Quem já entrou, do mais recente ao mais antigo. */
+  seen: string[]
+  whitelist: boolean
+}
+
 export interface Backup {
   name: string
   at: number
@@ -229,6 +246,8 @@ export interface Calls {
   erase: [Of<{paths: string[]}>, None]
   zip: [Of<{paths: string[]}>, {path: string}]
   unzip: [Of<{path: string}>, None]
+  players: [Of, Players]
+  player: [Of<{action: PlayerAction, name: string, reason?: string}>, Players]
   backups: [Of, Backups]
   makebackup: [Of<{title: string, locked: boolean}>, None]
   labelbackup: [Of<{name: string, title: string, locked: boolean}>, None]

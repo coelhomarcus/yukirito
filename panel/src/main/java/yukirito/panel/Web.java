@@ -56,9 +56,10 @@ final class Web {
     private static final String COOKIE = "yukirito";
     private static final int LARGEST = 16 * 1024, LARGEST_FILE = 5 * 1024 * 1024, LOG_PAGE = 100;
     /** What the log can be filtered by. */
-    private static final List<String> KINDS = List.of("servidor", "comando", "arquivo", "backup", "acesso");
+    private static final List<String> KINDS = List.of("servidor", "comando", "arquivo", "jogador", "backup", "acesso");
     private static final Map<String, String> ACTIONS = Map.of("start", "Ligou", "stop", "Desligou", "restart", "Reiniciou", "kill", "Encerrou à força");
 
+    private static final Map<String, String> PLAYERS = Map.of("op", "Deu OP a", "deop", "Tirou o OP de", "allow", "Pôs na whitelist", "disallow", "Tirou da whitelist", "kick", "Expulsou", "ban", "Baniu", "pardon", "Desbaniu");
 
     private final Accounts accounts;
     private final Store store;
@@ -83,7 +84,7 @@ final class Web {
         put("password", this::password);
         put("state", this::state);
         put("log", this::log);
-        for (String path : List.of("usage", "software", "console", "details", "files", "file", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
+        for (String path : List.of("usage", "software", "console", "details", "files", "file", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
         put("versions", request -> daemon.ask("/versions", request.body, 60));
         put("create", this::create);
         put("command", this::command);
@@ -98,6 +99,7 @@ final class Web {
         act("erase", "arquivo", request -> "Apagou", Web::paths);
         act("zip", "arquivo", request -> "Compactou", Web::paths);
         act("unzip", "arquivo", request -> "Extraiu", request -> request.text("path"));
+        act("player", "jogador", request -> PLAYERS.getOrDefault(request.text("action"), "Mudou"), request -> request.text("name").strip() + (request.body.has("reason") && !request.text("reason").isBlank() ? ", " + request.text("reason").strip() : ""));
         act("makebackup", "backup", request -> "Mandou fazer um backup", request -> request.text("title"));
         act("labelbackup", "backup", request -> "Mudou o backup", request -> request.text("name") + (request.text("title").isBlank() ? "" : ", " + request.text("title").strip()) + (request.body.get("locked").getAsBoolean() ? ", protegido de apagar" : ""));
         act("dropbackup", "backup", request -> "Apagou o backup", request -> request.text("name"));

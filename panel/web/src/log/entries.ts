@@ -1,8 +1,8 @@
 // O que o registro guarda, em palavras e ícones.
-import {Archive, ArchiveRestore, ArchiveX, CalendarClock, Copy, Download, FileArchive, FilePlus, FileText, FolderInput, FolderPlus, History, KeyRound, LogIn, PackageOpen, Pencil, Play, Plus, Power, RefreshCw, RotateCw, ShieldAlert, Skull, SlidersHorizontal, Square, SquareTerminal, Trash2, Upload, UserPlus, type LucideIcon} from 'lucide-react'
+import {Archive, ArchiveRestore, ArchiveX, CalendarClock, Copy, Download, FileArchive, FilePlus, FileText, FolderInput, FolderPlus, History, KeyRound, LogIn, PackageOpen, Pencil, Play, Plus, Power, RefreshCw, RotateCw, ShieldAlert, Skull, SlidersHorizontal, Square, SquareTerminal, Trash2, Upload, UserPlus, Users, type LucideIcon} from 'lucide-react'
 import type {LogEntry, LogPage} from '../api/types'
 
-export const LOG_KINDS: [kind: string, name: string, icon: LucideIcon][] = [['', 'Tudo', History], ['servidor', 'Servidores', Power], ['comando', 'Comandos', SquareTerminal], ['arquivo', 'Arquivos', FileText],
+export const LOG_KINDS: [kind: string, name: string, icon: LucideIcon][] = [['', 'Tudo', History], ['servidor', 'Servidores', Power], ['comando', 'Comandos', SquareTerminal], ['arquivo', 'Arquivos', FileText], ['jogador', 'Jogadores', Users],
   ['backup', 'Backups', Archive], ['acesso', 'Entradas e senha', KeyRound]]
 
 /** Pelo começo do que se fez. O que não está aqui usa o ícone do assunto. */
