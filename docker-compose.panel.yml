@@ -1,6 +1,6 @@
 # The panel. The steps are in the README. Start it after the daemon.
 services:
-  painel:
+  panel:
     build:
       context: .
       dockerfile: panel/Dockerfile
