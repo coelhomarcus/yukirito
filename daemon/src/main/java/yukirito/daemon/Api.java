@@ -301,6 +301,7 @@ final class Api {
             json.addProperty("port", definition.port);
             json.addProperty("internal", definition.internal);
             json.addProperty("flags", definition.flags);
+            json.addProperty("again", definition.again);
             JsonObject environment = new JsonObject();
             definition.environment.forEach(environment::addProperty);
             json.add("environment", environment);

@@ -116,6 +116,8 @@ export interface Details {
   port: number
   internal: boolean
   flags: string
+  /** If it starts again when it turns itself off, as after a match. */
+  again: boolean
   environment: Record<string, string>
   created: number
   eulaAt?: number
@@ -126,7 +128,7 @@ export interface Details {
   ports: string
   javas: number[]
 }
-export type Change = Partial<Pick<Details, 'memory' | 'java' | 'port' | 'internal' | 'flags' | 'environment'>> & {name?: string}
+export type Change = Partial<Pick<Details, 'memory' | 'java' | 'port' | 'internal' | 'flags' | 'again' | 'environment'>> & {name?: string}
 
 export interface Entry {
   name: string

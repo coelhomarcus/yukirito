@@ -273,6 +273,7 @@ final class Web {
         known.put("internal", "quem conecta");
         known.put("flags", "opções do Java");
         known.put("environment", "variáveis");
+        known.put("again", "o que faz quando desliga sozinho");
         return known.entrySet().stream().filter(entry -> request.body.has(entry.getKey())).map(Map.Entry::getValue).collect(Collectors.joining(", "));
     }
 

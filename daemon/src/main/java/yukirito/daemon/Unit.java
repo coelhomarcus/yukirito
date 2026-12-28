@@ -29,6 +29,9 @@ final class Unit {
         /** The port that says it is ready, for a program that may not say it on the console. 0 for none. */
         int probe();
 
+        /** If it starts again when it ends well without anybody having asked here, as a minigame does after each match. */
+        boolean again();
+
         /** It ended and does not come back: by itself, or because it kept crashing. */
         void ended();
     }
@@ -39,6 +42,8 @@ final class Unit {
     static final long[] PAUSES = {5_000, 30_000, 120_000};
     /** Whoever lived longer than this starts to count again. */
     private static final long STEADY = 10 * 60_000, DAY = 86_400_000;
+    /** Whoever ends sooner than this, even if well, has something wrong: starting it again and again at once would never end. */
+    static final long[] SHORT = {60_000};
     private static final Pattern CONTROLS = Pattern.compile("\u001B\\[[?;\\d]*[A-Za-z]|\u001B[=>]|\r|\u0007");
     private static final Pattern READY = Pattern.compile("Done \\(\\d");
 
@@ -185,18 +190,22 @@ final class Unit {
                 int code = failure == null ? follow() : -1;
                 boolean over = false;
                 synchronized (this) {
-                    boolean asked = !wanted || restarting || closed, steady = System.currentTimeMillis() - launched > STEADY;
+                    long lived = System.currentTimeMillis() - launched;
+                    boolean asked = !wanted || restarting || closed, steady = lived > STEADY, well = failure == null && code == 0, again = well && launch.again();
                     process = null;
                     set(State.OFF);
                     if (asked) {
                         restarting = false;
-                    } else if (failure == null && code == 0) { //somebody typed stop
+                    } else if (again && lived >= SHORT[0]) {
+                        tries = 0;
+                        say("Desligou sozinho. Ligando de novo.");
+                    } else if (well && !again) { //somebody typed stop
                         wanted = false;
                         over = true;
                     } else {
                         if (failure == null) crashes.add(System.currentTimeMillis());
                         if (steady) tries = 0;
-                        String cause = failure != null ? failure : Causes.of(console.last(200));
+                        String cause = failure != null ? failure : well ? "Desligou logo depois de ligar." : Causes.of(console.last(200));
                         if (failure != null || tries == PAUSES.length) {
                             wanted = false;
                             over = true;

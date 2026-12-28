@@ -290,6 +290,7 @@ final class Servers {
         Boolean internal = body.has("internal") ? body.get("internal").getAsBoolean() : null;
         boolean inside = internal == null ? server.read(one -> one.internal) : internal;
         Integer port = body.has("port") || internal != null ? checkPort(body.has("port") ? body.get("port").getAsInt() : server.read(one -> one.port), inside, server) : null;
+        Boolean again = body.has("again") ? body.get("again").getAsBoolean() : null;
         String flags = body.has("flags") ? checkFlags(body.get("flags").getAsString()) : null;
         Map<String, String> environment = body.has("environment") ? checkEnvironment(body.getAsJsonObject("environment")) : null;
         server.change(one -> {
@@ -299,6 +300,7 @@ final class Servers {
             if (internal != null) one.internal = internal;
             if (port != null) one.port = port;
             if (flags != null) one.flags = flags;
+            if (again != null) one.again = again;
             if (environment != null) one.environment = environment;
         });
     }

@@ -70,6 +70,11 @@ final class Server {
             }
 
             @Override
+            public boolean again() {
+                return read(one -> one.again);
+            }
+
+            @Override
             public void ended() {
                 try {
                     change(one -> one.wanted = false);

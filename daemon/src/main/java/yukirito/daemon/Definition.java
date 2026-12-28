@@ -42,6 +42,8 @@ final class Definition {
     boolean internal;
     /** Turned on by somebody, so it comes back when the daemon starts. */
     boolean wanted;
+    /** Comes back by itself also when it ends well, as after a match. */
+    boolean again;
     /** What comes after the options of Java, as -jar server.jar. */
     List<String> launch = new ArrayList<>();
     /** More options of Java. */

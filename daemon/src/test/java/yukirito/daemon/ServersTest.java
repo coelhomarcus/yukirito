@@ -187,7 +187,7 @@ class ServersTest {
         java.util.Arrays.fill(Unit.PAUSES, 10);
         try {
             List<String> ended = new ArrayList<>();
-            Unit broken = unit("echo oi; exit 3", ended);
+            Unit broken = unit("echo oi; exit 3", false, ended);
             broken.start();
             until(() -> !ended.isEmpty());
             assertEquals(1 + Unit.PAUSES.length, broken.crashes().size());
@@ -195,7 +195,7 @@ class ServersTest {
             assertTrue(broken.problem().startsWith("Caiu 4 vezes"));
             broken.close();
             ended.clear();
-            Unit fine = unit("read x; exit 0", ended);
+            Unit fine = unit("read x; exit 0", false, ended);
             fine.start();
             until(() -> fine.command("stop"));
             until(() -> !ended.isEmpty());
@@ -207,7 +207,42 @@ class ServersTest {
         }
     }
 
-    private static Unit unit(String script, List<String> ended) {
+    @Test
+    void aProgramThatEndsItsMatchComesBack() throws Exception {
+        long[] before = Unit.PAUSES.clone();
+        long small = Unit.SHORT[0];
+        java.util.Arrays.fill(Unit.PAUSES, 10);
+        try {
+            List<String> ended = new ArrayList<>();
+            Unit.SHORT[0] = 0;
+            Unit match = unit("read x; exit 0", true, ended);
+            match.start();
+            for (int i = 0; i < 6; i++) { //more times than a crash would have
+                until(() -> match.pid() != 0);
+                long pid = match.pid();
+                until(() -> match.command("end"));
+                until(() -> match.pid() != 0 && match.pid() != pid);
+            }
+            assertTrue(match.crashes().isEmpty());
+            assertTrue(ended.isEmpty());
+            match.stop();
+            match.awaitEnd();
+            assertFalse(match.isWanted(), "turned off here, it stays off");
+            match.close();
+            Unit.SHORT[0] = 60_000;
+            Unit hasty = unit("exit 0", true, ended);
+            hasty.start();
+            until(() -> !ended.isEmpty());
+            assertFalse(hasty.isWanted(), "one that ends at once is not started for ever");
+            assertTrue(hasty.problem().startsWith("Desligou logo"));
+            hasty.close();
+        } finally {
+            System.arraycopy(before, 0, Unit.PAUSES, 0, before.length);
+            Unit.SHORT[0] = small;
+        }
+    }
+
+    private static Unit unit(String script, boolean again, List<String> ended) {
         return new Unit("teste", new Console(), new Unit.Launch() {
             @Override
             public ProcessBuilder prepare() {
@@ -222,6 +257,11 @@ class ServersTest {
             @Override
             public int probe() {
                 return 0;
+            }
+
+            @Override
+            public boolean again() {
+                return again;
             }
 
             @Override
