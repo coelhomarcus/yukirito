@@ -59,6 +59,8 @@ export interface State {
   servers: Server[]
   memory: number
   machine: Machine
+  /** Where the players find the machine: its IP, or what was chosen in ADDRESS. Missing while it isn't known. */
+  address?: string
   /** The version of the page that the panel has. */
   panel: string
 }

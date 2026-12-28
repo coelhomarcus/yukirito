@@ -19,12 +19,14 @@ public final class Main {
             System.err.println("O DAEMON_TOKEN precisa ter pelo menos 32 letras.");
             System.exit(1);
         }
+        Address address = address(env("ADDRESS", ""));
         Servers servers = new Servers(Path.of(env("DATA", "data")), ports, javas, downloads, Software.all(downloads), Memory.all());
         Backups backups = new Backups(servers);
         Agenda agenda = new Agenda(servers, backups);
-        Api api = new Api(servers, backups, agenda, new Addons(servers, new Modrinth(downloads)), env("DAEMON_HOST", "127.0.0.1"), port, token);
+        Api api = new Api(servers, backups, agenda, new Addons(servers, new Modrinth(downloads)), address, env("DAEMON_HOST", "127.0.0.1"), port, token);
         servers.start();
         agenda.start();
+        address.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.out.println("Desligando os servidores...");
             api.stop();
@@ -35,6 +37,16 @@ public final class Main {
         }));
         System.out.println("Daemon na porta " + port + ", com " + servers.all().size() + " servidores, as portas " + ports + " e os Javas " + String.join(", ", java.util.stream.StreamSupport.stream(javas.all().spliterator(), false).map(String::valueOf).toList()) + ".");
         if (!Identity.ACTIVE) System.out.println("Aqui os servidores não ficam isolados uns dos outros: isso só existe na imagem do daemon, em Linux.");
+    }
+
+    private static Address address(String chosen) {
+        try {
+            return new Address(chosen);
+        } catch (IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+            System.exit(1);
+            return null;
+        }
     }
 
     private static String env(String name, String normal) {

@@ -14,6 +14,8 @@ services:
       PORTS: ${PORTS:-25565-25600}
       # the address of the panel, which it identifies itself with when downloading the programs
       CONTACT: ${CONTACT:-}
+      # optional: what the players type, when it isn't the IP of the machine, which the daemon finds out by itself
+      ADDRESS: ${ADDRESS:-}
       TZ: ${TZ:-America/Sao_Paulo}
     ports:
       # only those of the servers. Never 8090, of the daemon

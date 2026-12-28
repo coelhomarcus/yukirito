@@ -1,6 +1,6 @@
 import {expect, test} from 'vitest'
 import type {Server} from './api/types'
-import {installing, whyDown, isRunning, kindOf, status} from './state'
+import {addressOf, installing, whyDown, isRunning, kindOf, status} from './state'
 
 const server = (change: Partial<Server> = {}): Server => ({id: 'abc12345', name: 'Sobrevivência', software: 'paper', program: 'Paper', version: '1.21.11', install: 'READY', state: 'ON', wanted: true, seconds: 1, memory: 1, limit: 2, port: 25565, ...change})
 
@@ -34,4 +34,12 @@ test("why it isn't up", () => {
   expect(whyDown(server({install: 'FAILED', error: 'a soma é outra'}))).toBe('a soma é outra')
   expect(whyDown(server({state: 'OFF', problem: 'Faltou memória RAM.'}))).toBe('Faltou memória RAM.')
   expect(whyDown(server({state: 'ON', problem: 'antigo'}))).toBeUndefined()
+})
+
+test('the players get the address of the machine, not the domain of the panel', () => {
+  const one = {port: 25565}
+  expect(addressOf(one, '203.0.113.7', 'painel.example.com')).toBe('203.0.113.7:25565')
+  expect(addressOf(one, undefined, 'painel.example.com')).toBe('painel.example.com:25565')
+  expect([addressOf(one, '203.0.113.7', 'localhost'), addressOf(one, '203.0.113.7', '192.168.0.5'), addressOf(one, '203.0.113.7', '172.32.0.5')]).toEqual(['localhost:25565', '192.168.0.5:25565', '203.0.113.7:25565'])
+  expect(addressOf({port: 25566, internal: true}, '203.0.113.7', 'painel.example.com')).toBe('127.0.0.1:25566')
 })

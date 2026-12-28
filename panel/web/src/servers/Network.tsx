@@ -1,16 +1,16 @@
 import {Copy, EthernetPort} from 'lucide-react'
 import type {Details, Server} from '../api/types'
-import {addressOf, isRunning} from '../state'
+import {isRunning, useAddress} from '../state'
 import {Block, Button, Choices, copy, Failed, Field, Heading, Input, Loading, Pending, tell} from '../ui'
 import {change, said, useDetails, useDraft} from './changes'
 
 /** Where it listens, and who reaches it. */
 export function NetworkPage({server}: {server: Server}) {
-  const {data, error} = useDetails(server.id), address = addressOf(server)
+  const {data, error} = useDetails(server.id), address = useAddress()(server)
   return <><Heading title="Rede"/>
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : <div className="halves">
       <Block title="Endereço" aside={<Button small look="quiet" icon={Copy} title="Copiar o endereço" onClick={() => copy(address, 'Endereço copiado.')}/>}><p className="address-big"><EthernetPort size={22} aria-hidden/>{address}</p>
-        <p className="soft">{server.internal ? 'Só outros servidores desta máquina chegam nele. Num proxy, é este o endereço que se põe.' : 'É o que os jogadores digitam no Minecraft. Se o painel tem um domínio, ele também serve aqui.'}</p></Block>
+        <p className="soft">{server.internal ? 'Só outros servidores desta máquina chegam nele. Num proxy, é este o endereço que se põe.' : 'É o que os jogadores digitam no Minecraft.'}</p>{!server.internal && /^\d+(\.\d+){3}:/.test(address) && <p className="soft">Para usar um nome no lugar do IP, crie no seu DNS um registro A que aponte para ele. Na Cloudflare, deixe a nuvem cinza: com a laranja o jogo não passa.</p>}</Block>
       <Port server={server} details={data}/></div>}</>
 }
 

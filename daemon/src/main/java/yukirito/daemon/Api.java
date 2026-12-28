@@ -54,16 +54,18 @@ final class Api {
     private final Agenda agenda;
     private final Transfers transfers;
     private final Addons addons;
+    private final Address address;
     private final byte[] token;
     private final HttpServer server;
     /** Changes when this program starts again, and the lines of the consoles count from 0. */
     private final String start = Long.toString(System.currentTimeMillis(), 36);
 
-    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, String host, int port, String token) throws IOException {
+    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Address address, String host, int port, String token) throws IOException {
         this.servers = servers;
         this.backups = backups;
         this.agenda = agenda;
         this.addons = addons;
+        this.address = address;
         this.token = token.getBytes(StandardCharsets.UTF_8);
         transfers = new Transfers(servers.temporary());
         server = HttpServer.create(new InetSocketAddress(host, port), 0);
@@ -194,6 +196,7 @@ final class Api {
         answer.add("servers", list);
         answer.addProperty("memory", total);
         answer.add("machine", machine);
+        if (address.get() != null) answer.addProperty("address", address.get());
         return answer;
     }
 

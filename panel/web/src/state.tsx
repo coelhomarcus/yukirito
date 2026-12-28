@@ -55,5 +55,11 @@ export function installing({install, progress}: Pick<Server, 'install' | 'progre
 
 /** The program and the version, like "Paper 1.21.11". */
 export const kindOf = ({program, version}: Server) => (program + ' ' + version).trim()
-/** What the players type. The panel and the servers are on the same machine. */
-export const addressOf = ({port, internal}: Pick<Server, 'port' | 'internal'>) => (internal ? '127.0.0.1' : location.hostname) + ':' + port
+/** The page open on this computer or on its network, where the address from outside may not even work. */
+const NEAR = /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)/
+/** What the players type. Never the domain of the panel when the address of the machine is known: it may go through something that only lets pages in, like Cloudflare. */
+export const addressOf = ({port, internal}: Pick<Server, 'port' | 'internal'>, machine: string | undefined, page: string) => (internal ? '127.0.0.1' : NEAR.test(page) ? page : machine || page) + ':' + port
+export function useAddress() {
+  const {state} = useServers()
+  return (server: Pick<Server, 'port' | 'internal'>) => addressOf(server, state?.address, location.hostname)
+}

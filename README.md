@@ -30,7 +30,8 @@ The version of Minecraft decides the Java, among 8, 17, 21 and 25. Another one c
 
 ### Each server
 
-- **Address.** Each one has a port, the first free one in `PORTS`. With **Só o proxy** it only listens inside the daemon, to stay behind a proxy such as Velocity.
+- **Address.** Each one has a port, the first free one in `PORTS`. Players use the IP of the machine, which the daemon finds out by itself, and not the domain of the panel: one that goes through Cloudflare
+  only lets pages in. To use a name, point another one at the IP, with the cloud off, and put it in `ADDRESS`. With **Só o proxy** it only listens inside the daemon, to stay behind a proxy such as Velocity.
 - **Memory.** Java uses more than its `-Xmx`, so each server reserves 25% more (at least 512 MB, or 256 MB on Java 8). One that doesn't fit in what is left isn't started.
 - **Minecraft** has how the server appears in the game's list, drawn as the game does it: the message with its colors and the icon, which can be any picture and is converted to the PNG of 64 by 64
   that the game asks for. Below it, the options of the game (most players, difficulty, whitelist and so on), which are lines of its `server.properties`. Difficulty, game mode and whitelist
@@ -67,6 +68,7 @@ Two **Docker Compose** services from this repository. To Dokploy they are like a
    | `PORTS` | optional, `25565-25600`. None of them can be in use by something else |
    | `CONTACT` | optional, the address of the panel. It is how the daemon says who it is when downloading, which PaperMC asks for |
    | `DATA_FOLDER` | optional, `/opt/yukirito`. The folder of the VPS with the servers, their worlds and backups |
+   | `ADDRESS` | optional, what the players type instead of the IP, like `play.example.com`. Without it, the daemon asks Cloudflare or Amazon for the IP that the machine shows to the internet |
 
 3. Turn **Auto Deploy off**: a deploy of the daemon restarts the servers, so choose when. They have 90 seconds to save the worlds.
 4. Open the ports of `PORTS` (TCP) in the VPS firewall, and deploy.

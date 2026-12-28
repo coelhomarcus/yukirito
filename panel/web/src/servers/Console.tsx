@@ -5,7 +5,7 @@ import {api} from '../api/client'
 import type {Server} from '../api/types'
 import {useWatch} from '../api/watch'
 import {Mark} from '../marks/Mark'
-import {addressOf, installing, isAlive, isReady, isRunning, kindOf, status} from '../state'
+import {installing, isAlive, isReady, isRunning, kindOf, status, useAddress} from '../state'
 import {Block, Button, copy, Dot} from '../ui'
 import {Meter, Trend} from '../ui/Gauge'
 import {decimal, duration, size} from '../words'
@@ -42,7 +42,7 @@ function Installing({server}: {server: Server}) {
 
 /** The numbers of now, one below the other. */
 function Stats({server}: {server: Server}) {
-  const {state, seconds, processor, memory, limit, disk, crashes} = server, on = state === 'ON', alive = isAlive(server), lost = state === 'LOST', address = addressOf(server)
+  const {state, seconds, processor, memory, limit, disk, crashes} = server, on = state === 'ON', alive = isAlive(server), lost = state === 'LOST', address = useAddress()(server)
   return <div className="stats">
     <Stat icon={EthernetPort} name="Endereço" act={() => copy(address, 'Endereço copiado.')}>{address}</Stat>
     <Stat icon={Clock} name={!on ? 'Estado' : crashes ? `Ligado há, caiu ${crashes}×` : 'Ligado há'} tone={on && crashes ? 'warn' : undefined}>{on ? duration(seconds) : status(server)[1]}</Stat>

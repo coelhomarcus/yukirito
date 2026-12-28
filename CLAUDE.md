@@ -69,4 +69,5 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
   Its font is `macsMinecraft`, under the OFL, never the game's own: keep `letters/OFL.txt` next to it and the credit in the README. It is only for what shows the game, and is where bold is allowed.
 - A tab that doesn't serve for a program isn't shown (`tabsOf`, in `servers/tabs.ts`). All the tabs of a Paper fit in one row at 1366 px: one more has to fit too.
 - The page takes nothing from outside, except the pictures of Modrinth.
+- The address of a server is always `useAddress`, never the domain of the panel: behind Cloudflare the game doesn't get through it.
 - A button with only an icon always has a `title`. Class names are shared by the whole page: before creating one, search the other `.css` files.

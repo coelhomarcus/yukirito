@@ -3,7 +3,7 @@ import {link} from '../address'
 import type {Machine, Server} from '../api/types'
 import {useWatch} from '../api/watch'
 import {Mark} from '../marks/Mark'
-import {addressOf, isRunning, kindOf, status, useServers} from '../state'
+import {isRunning, kindOf, status, useAddress, useServers} from '../state'
 import {Block, Dot, Empty, Failed, Heading, Loading, Tag} from '../ui'
 import {Gauge, Meter, Trend} from '../ui/Gauge'
 import {percent, plural, size} from '../words'
@@ -15,7 +15,7 @@ const TIGHT = .1
 
 /** The machine at a glance, and who is on each port. */
 export function Overview() {
-  const {state, lost} = useServers(), {data: catalog} = useWatch('software', {}, 300_000)
+  const {state, lost} = useServers(), {data: catalog} = useWatch('software', {}, 300_000), addressOf = useAddress()
   if (!state) return lost ? <Failed>Sem contato com o daemon.</Failed> : <Loading/>
   const servers = state.servers.toSorted((a, b) => a.port - b.port), down = state.servers.filter(one => status(one)[0] === 'fail')
   return <>
