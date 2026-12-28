@@ -20,6 +20,10 @@ import java.util.function.Function;
 /** One server: what is kept of it, its files and its program. */
 final class Server {
 
+    /** Where an installation is. @param total in bytes, 0 if it is not known @param setup if everything came, and its installer is running */
+    record Progress(long done, long total, boolean setup) {
+    }
+
     private static final Duration LONGEST_INSTALL = Duration.ofMinutes(20);
 
     final String id;
@@ -31,6 +35,8 @@ final class Server {
     private final Definition definition;
     private Thread installing;
     private volatile Process installer;
+    /** Null while it is not known, and out of an installation. */
+    private volatile Progress progress;
     /** What is being done to its files, null for nothing. Nobody turns it on meanwhile. */
     private String busy;
     private boolean gone;
@@ -254,7 +260,13 @@ final class Server {
                 }
 
                 @Override
+                public void downloading(long done, long total) {
+                    progress = new Progress(done, total, false);
+                }
+
+                @Override
                 public void run(int java, String jar, String... arguments) throws IOException {
+                    progress = new Progress(0, 0, true);
                     runInstaller(java, jar, arguments);
                 }
             });
@@ -270,7 +282,14 @@ final class Server {
             if (!(e instanceof IOException) && !(e instanceof IllegalArgumentException)) e.printStackTrace();
             String message = String.valueOf(e.getMessage());
             return message.endsWith(".") ? message : message + ".";
+        } finally {
+            progress = null;
         }
+    }
+
+    /** Null if nothing is being installed, or it is still looking for what to download. */
+    Progress progress() {
+        return progress;
     }
 
     private void runInstaller(int needs, String jar, String... arguments) throws IOException {

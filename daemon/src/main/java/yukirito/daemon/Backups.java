@@ -184,7 +184,7 @@ final class Backups {
 
     void delete(Server server, String name) throws IOException {
         file(server, name);
-        if (all(server).stream().anyMatch(backup -> backup.name.equals(name) && backup.locked)) throw new IllegalArgumentException("Este backup está travado. Destrave antes de apagar.");
+        if (all(server).stream().anyMatch(backup -> backup.name.equals(name) && backup.locked)) throw new IllegalArgumentException("Este backup está protegido. Permita apagar antes de apagar.");
         remove(server, name);
     }
 

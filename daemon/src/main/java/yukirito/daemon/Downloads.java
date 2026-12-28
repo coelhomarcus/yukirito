@@ -41,6 +41,12 @@ class Downloads {
     record Answer(InputStream body, long length) {
     }
 
+    /** How much already came. */
+    interface Watcher {
+        /** @param total 0 if it is not known */
+        void at(long done, long total);
+    }
+
     private record Kept(JsonElement json, long at) {
     }
 
@@ -84,12 +90,13 @@ class Downloads {
     }
 
     /** Writes a program to a file, which is only left there if it is right. */
-    void fetch(File file, Path target, Consumer<String> say) throws IOException {
+    void fetch(File file, Path target, Consumer<String> say, Watcher watcher) throws IOException {
         boolean whole = false;
         try {
             Answer answer = open(file.url, Duration.ofMinutes(2));
             long size = file.size > 0 ? file.size : answer.length, total = 0;
             say.accept("Baixando de " + URI.create(file.url).getHost() + (size > 0 ? ", " + Math.max(1, size >> 20) + " MB" : "") + "...");
+            watcher.at(0, size);
             MessageDigest digest = MessageDigest.getInstance(file.algorithm == null ? "SHA-256" : file.algorithm);
             byte[] buffer = new byte[1 << 16];
             try (InputStream body = answer.body; OutputStream output = Files.newOutputStream(target)) {
@@ -99,6 +106,7 @@ class Downloads {
                     if (total > LARGEST) throw new IOException("o arquivo é grande demais");
                     digest.update(buffer, 0, count);
                     output.write(buffer, 0, count);
+                    watcher.at(total, size);
                 }
             }
             if (size > 0 && total != size) throw new IOException("o arquivo veio pela metade");

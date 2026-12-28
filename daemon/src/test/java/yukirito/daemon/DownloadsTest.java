@@ -11,7 +11,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -48,7 +50,13 @@ class DownloadsTest {
                 return new Answer(new ByteArrayInputStream(sent), told);
             }
         }.fetch(new Downloads.File(URL, algorithm, sum, size), target, line -> {
-        });
+        }, this::told);
+    }
+
+    private final List<String> seen = new ArrayList<>();
+
+    private void told(long done, long total) {
+        seen.add(done + "/" + total);
     }
 
     private void refused(String why, byte[] sent, long told, String algorithm, String sum, long size) {
@@ -81,9 +89,19 @@ class DownloadsTest {
     }
 
     @Test
+    void itTellsHowMuchCame() throws Exception {
+        byte[] jar = jar("META-INF/MANIFEST.MF");
+        fetch(jar, jar.length, null, null, 0);
+        assertEquals(List.of("0/" + jar.length, jar.length + "/" + jar.length), seen);
+        seen.clear();
+        fetch(jar, 0, null, null, 0);
+        assertEquals(jar.length + "/0", seen.getLast());
+    }
+
+    @Test
     void onlyByHttps() {
         IOException refusal = assertThrows(IOException.class, () -> new Downloads("").fetch(new Downloads.File("http://exemplo.test/a.jar", null, null, 0), target, line -> {
-        }));
+        }, this::told));
         assertTrue(refusal.getMessage().contains("HTTPS"), refusal.getMessage());
         assertFalse(Files.exists(target));
     }

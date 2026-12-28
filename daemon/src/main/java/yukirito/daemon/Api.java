@@ -181,6 +181,14 @@ final class Api {
         Integer disk = servers.usage().disk(one.id);
         if (disk != null) json.addProperty("disk", disk);
         json.addProperty("limit", one.reserve());
+        Server.Progress progress = one.progress();
+        if (progress != null) {
+            JsonObject installing = new JsonObject();
+            installing.addProperty("done", progress.done());
+            installing.addProperty("total", progress.total());
+            installing.addProperty("setup", progress.setup());
+            json.add("progress", installing);
+        }
         one.read(definition -> {
             json.addProperty("name", definition.name);
             json.addProperty("software", definition.software);

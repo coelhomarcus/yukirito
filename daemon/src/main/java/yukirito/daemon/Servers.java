@@ -187,14 +187,14 @@ final class Servers {
     void checkRoom(Server server) {
         int room = room(server);
         if (room >= 0 && server.reserve() > room) {
-            throw new IllegalArgumentException("Não cabe na memória: ele precisa de " + server.reserve() + " MB e sobram " + room + " MB. Desligue outro ou diminua a memória dele.");
+            throw new IllegalArgumentException("Não cabe na memória RAM: ele reserva " + server.reserve() + " MB e sobram " + room + " MB. Desligue outro servidor ou diminua a RAM deste.");
         }
     }
 
     private void checkMemory(int megabytes, boolean proxy, int java) {
         int least = proxy ? LEAST_PROXY_MEMORY : LEAST_MEMORY;
-        if (megabytes < least) throw new IllegalArgumentException("São pelo menos " + least + " MB de memória.");
-        if (memory > 0 && Server.reserve(megabytes, java) > memory - OWN) throw new IllegalArgumentException("A máquina não tem tanta memória: todos juntos podem usar " + (memory - OWN) + " MB, e o Java precisa de uma folga.");
+        if (megabytes < least) throw new IllegalArgumentException("São pelo menos " + least + " MB de memória RAM.");
+        if (memory > 0 && Server.reserve(megabytes, java) > memory - OWN) throw new IllegalArgumentException("A máquina não tem tanta memória RAM: todos juntos podem usar " + (memory - OWN) + " MB, e o Java precisa de uma folga.");
     }
 
     // ---- what the panel asks
@@ -303,7 +303,7 @@ final class Servers {
         if (flags.length() > 2000) throw new IllegalArgumentException("São opções demais.");
         for (String flag : flags.split(" ")) {
             if (!flag.startsWith("-") || flag.equals("-jar") || flag.equals("-cp") || flag.startsWith("-classpath")) throw new IllegalArgumentException("Isto não é uma opção do Java: " + flag);
-            if (flag.startsWith("-Xmx") || flag.startsWith("-Xms")) throw new IllegalArgumentException("A memória se escolhe no campo dela, e não com " + flag.substring(0, 4) + ".");
+            if (flag.startsWith("-Xmx") || flag.startsWith("-Xms")) throw new IllegalArgumentException("A memória RAM se escolhe no campo dela, e não com " + flag.substring(0, 4) + ".");
         }
         return flags;
     }

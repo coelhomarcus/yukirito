@@ -23,6 +23,9 @@ interface Software {
         /** On the console of the server. */
         void say(String text);
 
+        /** How much of the program already came, in bytes. @param total 0 if it is not known */
+        void downloading(long done, long total);
+
         /** Runs a .jar of the folder, as the server would, and waits for it. */
         void run(int java, String jar, String... arguments) throws IOException;
     }
@@ -73,7 +76,7 @@ interface Software {
     static void fetch(Workshop workshop, Downloads.File file, String name) throws IOException {
         Path temporary = workshop.folder().temporary();
         try {
-            workshop.downloads().fetch(file, temporary, workshop::say);
+            workshop.downloads().fetch(file, temporary, workshop::say, workshop::downloading);
             workshop.folder().take(temporary, name);
         } finally {
             Files.deleteIfExists(temporary);
