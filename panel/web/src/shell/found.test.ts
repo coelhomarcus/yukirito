@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import {sift} from './found'
 
 const all = [{name: 'Moderação'}, {name: 'Motivos', also: 'Moderação punição'}, {name: 'Reiniciar hg-1'}, {name: 'hg-1'}]

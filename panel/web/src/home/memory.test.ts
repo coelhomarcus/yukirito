@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import {fits, reserved, toGigabytes, toMegabytes} from './memory'
 
 test('the slack is a quarter, and never less than the minimum', () => expect([reserved(1024), reserved(1024, 8), reserved(4096)]).toEqual([1536, 1280, 5120]))

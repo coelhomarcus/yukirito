@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import type {LogEntry} from '../api/types'
 import {did, join} from './entries'
 

@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import {cronText, day, EVERY, fromCron, said, toCron} from './plan'
 
 const now = new Date(2026, 11, 26, 21, 0) //a Saturday

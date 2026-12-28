@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import type {Server} from './api/types'
 import {addressOf, installing, whyDown, isRunning, kindOf, status} from './state'
 

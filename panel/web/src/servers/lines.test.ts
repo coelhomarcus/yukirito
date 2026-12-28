@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import {clean, marked, painted, parse} from './lines'
 
 test('splits the time, the severity and whose the line is', () => {

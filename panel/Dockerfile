@@ -1,11 +1,11 @@
 # The panel, apart from the daemon: updating one doesn't bring the servers down. See docker-compose.panel.yml.
-FROM node:24-slim AS page
+FROM oven/bun:1.4.5-slim AS page
 WORKDIR /page
-COPY panel/web/package.json panel/web/package-lock.json ./
+COPY panel/web/package.json panel/web/bun.lock panel/web/bunfig.toml ./
 # the packages are kept between one deploy and the next
-RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --ignore-scripts
 COPY panel/web .
-RUN npm test && npm run build
+RUN bun run check
 
 FROM eclipse-temurin:25-jdk AS build
 RUN apt-get update && apt-get install -y --no-install-recommends curl unzip && rm -rf /var/lib/apt/lists/*

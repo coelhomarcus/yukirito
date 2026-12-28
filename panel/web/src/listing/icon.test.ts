@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import {place} from './icon'
 
 test('the picture is in the middle of the icon', () => {

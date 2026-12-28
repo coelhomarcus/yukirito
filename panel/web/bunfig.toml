@@ -1,0 +1,6 @@
+[install]
+exact = true
+
+# Vite and TypeScript run on Bun too, and not on a Node that may not even be installed
+[run]
+bun = true

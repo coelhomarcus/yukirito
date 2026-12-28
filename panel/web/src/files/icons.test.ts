@@ -1,5 +1,5 @@
 import {Coffee, Database, Earth, FileArchive, FileCog, FileText, Folder, Link2, Puzzle, ScrollText} from 'lucide-react'
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import {iconFor} from './icons'
 
 test('each name has the icon of what it is', () => {

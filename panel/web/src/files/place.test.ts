@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest'
+import {expect, test} from 'bun:test'
 import {cleaned, inside, mistakeIn, nameOf, parentOf, sorted} from './place'
 
 const file = (name: string, folder?: boolean) => ({name, folder, size: 1, modified: 0})
