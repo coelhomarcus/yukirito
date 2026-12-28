@@ -1,6 +1,6 @@
 import {ChevronDown} from 'lucide-react'
 import {useRef, useState, type ReactNode} from 'react'
-import {Link, Navigate, Route, Routes, useNavigate, useParams} from 'react-router'
+import {Navigate, Route, Routes, useNavigate, useParams} from 'react-router'
 import {serverPath} from '../address'
 import type {Server} from '../api/types'
 import {Log} from '../log/Log'
@@ -9,6 +9,7 @@ import {Safe} from '../shell/Safe'
 import {SearchBox} from '../ui'
 import {cx} from '../ui/looks'
 import {useOutside} from '../ui/outside'
+import {SideLink} from '../ui/Side'
 import {AddressPage} from './Address'
 import {GamePage} from './Game'
 import {GeneralPage} from './General'
@@ -45,8 +46,7 @@ function Menu({server, parts, part}: {server: Server, parts: readonly Part[], pa
     }}/>
     <button type="button" className="mt-2.5 hidden min-h-12 w-full items-center gap-3 rounded-field bg-card px-4 text-left font-medium max-lg:flex" aria-expanded={open} aria-controls="config-menu" onClick={() => setOpen(!open)}>{Icon && <Icon className="text-pink" size={18} aria-hidden/>}<span className="flex-1">{part?.name}</span><ChevronDown className={cx('text-faint transition-[rotate] duration-200 ease-soft', open && 'rotate-180')} size={16} aria-hidden/></button>
     <div id="config-menu" className={cx('mt-3 grid gap-0.5 max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:mt-1.5 max-lg:origin-top max-lg:animate-pop max-lg:rounded-menu max-lg:bg-float max-lg:p-1.5 max-lg:shadow-menu', !open && 'max-lg:hidden')} onClick={() => setOpen(false)}>
-      {found.map(({part: one, line}) => <Link key={one.path} to={to(one)} aria-current={one === part ? 'page' : undefined} className="group flex items-center gap-3.5 rounded-field px-3.5 py-2.5 transition-colors hover:bg-card focus-visible:-outline-offset-2 aria-[current]:bg-raised max-lg:hover:bg-raised"><one.icon className="flex-none text-faint group-aria-[current]:text-pink" size={19} aria-hidden/>
-        <span className="min-w-0"><b className="block leading-tight text-soft transition-colors group-hover:text-ink group-aria-[current]:text-ink">{one.name}</b><small className="mt-0.5 block text-sm leading-[1.3] text-faint">{line}</small></span></Link>)}
+      {found.map(({part: one, line}) => <SideLink key={one.path} to={to(one)} icon={one.icon} name={one.name} line={line} current={one === part}/>)}
       {!found.length && <p className="px-3.5 py-2.5 text-faint">Nenhuma configuração com “{search}”.</p>}</div>
   </nav>
 }

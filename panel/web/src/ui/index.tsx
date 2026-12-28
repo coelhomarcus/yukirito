@@ -1,7 +1,8 @@
 // The pieces that all the pages use.
-import {Check, CircleAlert, Ellipsis, Eye, EyeOff, LoaderCircle, Save, Search, X, type LucideIcon} from 'lucide-react'
+import {ArrowLeft, Check, CircleAlert, Ellipsis, Eye, EyeOff, LoaderCircle, Save, Search, X, type LucideIcon} from 'lucide-react'
 import {useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
+import {Link} from 'react-router'
 import {store} from '../store'
 import {ago} from '../words'
 import {useServers, type Mood} from '../state'
@@ -61,6 +62,9 @@ export const Heading = ({title, about, part, children}: {title: ReactNode, about
   <header className="mb-5.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:mb-4">{/* the name has the height of a button, and stays in the same place with or without one next to it */}{part ? <h2 className="min-h-10 content-center text-xl tracking-title wrap-anywhere">{title}</h2> : <h1 className="min-h-10 content-center wrap-anywhere">{title}</h1>}
     {children && <div className="ml-auto flex flex-wrap items-center gap-2.5 max-md:has-[button+button]:w-full max-md:has-[button+button]:*:flex-1">{children}</div>}{about && <p className="order-1 shrink-0 grow basis-full pr-[max(0px,100%-75ch)] text-pretty text-soft">{about}</p>}</header>
 
+/** Leads to the page above this one. */
+export const Back = ({to, children}: {to: string, children: ReactNode}) => <Link className={cx(buttonLook({look: 'quiet'}), '-mt-2 mb-2.5 -ml-4.5 w-fit')} to={to}><ArrowLeft size={18} aria-hidden/>{children}</Link>
+
 /** A subject of the page: its name and what there is in it. @param flush starts with a line, like a list or a table */
 export const Block = ({title, note, aside, flush, children, className}: {title: ReactNode, note?: ReactNode, aside?: ReactNode, flush?: boolean, children: ReactNode, className?: string}) =>
   <section className={cx(SURFACE, className)}><header className="mb-2 flex min-h-[38px] flex-wrap items-center gap-x-2.5 gap-y-1"><h2 className="min-w-0">{title}</h2>{note !== undefined && <small className="text-md text-faint">{note}</small>}{aside && <div className="ml-auto flex flex-wrap items-center gap-2">{aside}</div>}</header>
@@ -87,7 +91,7 @@ export function Select<K extends string>({options, value, change, className = 'h
 }
 
 /** Tells when the typing stops. */
-export function SearchBox({label, value, find, className = 'w-full', small, ...props}: {label: string, small?: boolean, value: string, find: (text: string) => void} & Omit<ComponentProps<'input'>, 'value'>) {
+export function SearchBox({label, value, find, className = 'w-full', small, large, ...props}: {label: string, small?: boolean, large?: boolean, value: string, find: (text: string) => void} & Omit<ComponentProps<'input'>, 'value'>) {
   const [text, setText] = useState(value), wait = useRef(0), input = useRef<HTMLInputElement>(null)
   useEffect(() => () => clearTimeout(wait.current), [])
   const type = (next: string, at: number) => {
@@ -100,7 +104,7 @@ export function SearchBox({label, value, find, className = 'w-full', small, ...p
     input.current?.focus()
   }
   return <span className={cx('relative block', className)}><Search className="pointer-events-none absolute top-1/2 left-[15px] z-1 -translate-y-1/2 text-faint" size={17} aria-hidden/>
-    <Input {...props} ref={input} shape={cx('w-full rounded-full px-10 max-md:min-h-11 [&::-webkit-search-cancel-button]:hidden', small ? 'h-9 text-md' : 'h-10')} type="search" placeholder={label} aria-label={label} autoCapitalize="none" autoComplete="off" spellCheck={false} value={text} onChange={event => type(event.target.value, 200)}
+    <Input {...props} ref={input} shape={cx('w-full rounded-full px-10 max-md:min-h-11 [&::-webkit-search-cancel-button]:hidden', small ? 'h-9 text-md' : large ? 'h-12 text-lg' : 'h-10')} type="search" placeholder={label} aria-label={label} autoCapitalize="none" autoComplete="off" spellCheck={false} value={text} onChange={event => type(event.target.value, 200)}
       onKeyDown={event => {
         if (event.key === 'Escape' && text) wipe()
         else props.onKeyDown?.(event)
@@ -126,7 +130,7 @@ export const Pending = ({busy, drop, save, children = 'As mudanças ainda não f
 
 const DOTS: Record<Mood, string> = {on: 'bg-green', busy: 'bg-yellow', fail: 'bg-red', off: 'bg-[#5d5d63]'}
 export const Dot = ({mood, className}: {mood: Mood, className?: string}) => <span className={cx('size-2 flex-none rounded-full', DOTS[mood], className)} aria-hidden/>
-export const Tag = ({tone, children}: {tone?: 'on' | 'busy', children: ReactNode}) => <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap', tone === 'on' ? 'bg-green/14 text-green' : tone === 'busy' ? 'bg-yellow/13 text-[#ffc93d]' : 'bg-white/8 text-soft')}>{children}</span>
+export const Tag = ({tone, children}: {tone?: 'on' | 'busy' | 'bad', children: ReactNode}) => <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap', tone === 'on' ? 'bg-green/14 text-green' : tone === 'busy' ? 'bg-yellow/13 text-[#ffc93d]' : tone === 'bad' ? 'bg-red/14 text-red' : 'bg-white/8 text-soft')}>{children}</span>
 export const Loading = () => <div className="grid place-items-center p-10 text-faint" role="status" aria-label="Carregando"><LoaderCircle className="animate-spin" size={24}/></div>
 /** What takes the place of a list without anything. Alone in the page, it stays lower. */
 export const Empty = ({icon: Icon, children}: {icon?: LucideIcon, children: ReactNode}) => <div className="grid justify-items-center gap-3 px-5 py-9 text-center text-balance text-faint [main>&]:mt-[12vh] [main>div>&]:mt-[12vh]">{Icon && <Icon size={30} strokeWidth={1.5} aria-hidden/>}<p>{children}</p></div>
@@ -199,7 +203,7 @@ export function Sheet<K extends string>({text, verb, send, children}: {text?: st
 /** The open windows, from the first to the one on top. The notices are drawn in the one on top, or they would be behind it. */
 const layers = store<HTMLDialogElement[]>([])
 
-const SIZES = {plain: 'w-[min(600px,100vw-32px)]', slim: 'w-[min(520px,100vw-32px)]', large: 'w-[min(740px,100vw-32px)]'}, QUESTION = 'text-xl leading-tight tracking-title'
+const SIZES = {plain: 'w-[min(600px,100vw-32px)]', slim: 'w-[min(520px,100vw-32px)]', large: 'w-[min(740px,100vw-32px)]', huge: 'w-[min(1100px,100vw-32px)]'}, QUESTION = 'text-xl leading-tight tracking-title'
 /** A window above the page, to change a single thing. It closes on the X, on Esc and by clicking outside. @param foot the buttons, always in sight */
 export function Modal({title, about, size = 'plain', close, foot, children}: {title: ReactNode, about?: ReactNode, size?: keyof typeof SIZES, close: () => void, foot?: ReactNode, children: ReactNode}) {
   const box = useRef<HTMLDialogElement>(null), name = useId(), outside = useRef(false)

@@ -30,7 +30,7 @@ export function ServerPage() {
 /** What each address of a server shows. One that it doesn't have leads to its console. */
 const Parts = ({server, has}: {server: Server, has: (tab: TabPath) => boolean}) => <Routes>
   <Route index element={<ConsolePage server={server}/>}/>
-  {has('jogadores') && <Route path="jogadores" element={<PlayersPage server={server}/>}/>}
+  {has('jogadores') && <Route path="jogadores/:group?" element={<PlayersPage server={server}/>}/>}
   {has('plugins') && <Route path="plugins" element={<Installed server={server}/>}/>}
   {has('plugins') && <Route path="plugins/buscar" element={<Search server={server}/>}/>}
   <Route path="arquivos/*" element={<Files key={server.id} server={server}/>}/>

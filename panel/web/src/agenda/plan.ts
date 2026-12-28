@@ -1,5 +1,6 @@
 // The days and times of the schedules: from cron to words, and from the simple fields to cron.
 import type {CronFields} from '../api/types'
+import {clock} from '../words'
 
 export const DAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
 /** Monday is 1, Tuesday 2, Wednesday 4... added up. */
@@ -40,14 +41,34 @@ export function fromCron({minute, hour, day, month, week}: CronFields, once: boo
 }
 
 export const cronText = ({minute, hour, day, month, week}: CronFields) => [minute, hour, day, month, week].join(' ')
+/** The days of a week in cron, where Sunday is 0 and 7, added up as in EVERY. */
+function daysOf(week: string) {
+  let days = 0
+  for (const part of week === '*' ? ['0-6'] : week.split(',')) {
+    const [, from = '', to = from] = /^([0-7])(?:-([0-7]))?$/.exec(part) || []
+    if (!from || +to < +from) return
+    for (let one = +from; one <= +to; one++) days |= 1 << (one + 6) % 7
+  }
+  return days
+}
+const LISTED = new Intl.ListFormat('pt-BR')
+
 /** When it happens, in words, or the cron itself if there are no short words for it. */
 export function said(cron: CronFields, once: boolean) {
-  const simple = fromCron(cron, once), every = /^\*\/(\d+)$/.exec(cron.minute)
-  if (simple) return simple.often === 'week' ? `${repeats(simple.days)} às ${simple.hour}` : `Em ${two(+cron.day)}/${two(+cron.month)} às ${simple.hour}, uma vez`
-  if (every && cronText(cron) === `*/${every[1]} * * * *`) return `A cada ${every[1]} minutos`
-  return cronText(cron)
+  const simple = fromCron(cron, once), {minute, hour, day, month} = cron, days = daysOf(cron.week), raw = cronText(cron)
+  if (simple) return simple.often === 'week' ? `${repeats(simple.days)} às ${simple.hour}` : `Em ${two(+day)}/${two(+month)} às ${simple.hour}, uma vez`
+  if (once || month !== '*' || !days) return raw
+  const at = /^\d+$/.test(minute) ? +minute : undefined, step = /^\*\/(\d+)$/.exec(minute)?.[1], hours = /^\*\/(\d+)$/.exec(hour)?.[1], span = /^(\d+)-(\d+)$/.exec(hour), list = /^\d+(,\d+)*$/.test(hour) ? hour.split(',') : undefined
+  if (day !== '*') return /^\d+$/.test(day) && at !== undefined && list && days === EVERY ? `No dia ${day} de cada mês às ${LISTED.format(list.map(one => `${two(+one)}:${two(at)}`))}` : raw
+  if (at !== undefined && list) return `${repeats(days)} às ${LISTED.format(list.map(one => `${two(+one)}:${two(at)}`))}`
+  const often = at !== undefined ? (hours ? `A cada ${hours} horas` : 'De hora em hora') + (at ? `, aos ${at} minutos` : '') : step ? `A cada ${step} minutos` : minute === '*' ? 'Todo minuto' : ''
+  if (!often || at === undefined && hour !== '*' && !span || at !== undefined && hour !== '*' && !hours && !span) return raw
+  const on = repeats(days)
+  return often + (span ? `, das ${two(+span[1]!)}:00 às ${at === undefined ? `${two(+span[2]!)}:59` : `${two(+span[2]!)}:${two(at)}`}` : '') + (days === EVERY ? '' : ', ' + on[0]!.toLowerCase() + on.slice(1))
 }
 export function day(at: number, now = new Date()) {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), away = Math.round((new Date(new Date(at).toDateString()).getTime() - from) / 86_400_000)
   return away === 0 ? 'Hoje' : away === 1 ? 'Amanhã' : new Intl.DateTimeFormat('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}).format(at).replace('-feira', '').replace(/^./, one => one.toUpperCase())
 }
+/** The next time something happens, as in "Hoje, às 05:00". */
+export const near = (at: number) => `${day(at)}, às ${clock(at)}`
