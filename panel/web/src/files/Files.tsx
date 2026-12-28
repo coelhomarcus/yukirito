@@ -1,122 +1,198 @@
-import {Copy, CornerUpLeft, Download, FileArchive, FilePlus, FolderInput, FolderOpen, FolderPlus, PackageOpen, Pencil, Trash2, Upload, X} from 'lucide-react'
-import {Fragment, useRef, useState, type DragEvent, type FormEvent} from 'react'
-import {Link, useNavigate, useParams} from 'react-router'
-import {serverPath} from '../address'
-import {api, fileLink} from '../api/client'
+import {ChevronsDownUp, FileArchive, FileCode, FilePlus, FolderInput, FolderPlus, Maximize2, Minimize2, Trash2, Upload, X} from 'lucide-react'
+import {useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode} from 'react'
+import {Navigate, useNavigate, useParams} from 'react-router'
+import {fileAt} from '../address'
+import {api} from '../api/client'
+import {queries, refresh} from '../api/watch'
 import type {Entry, Server} from '../api/types'
-import {refresh, useWatch} from '../api/watch'
-import {ask, attempt, Block, Button, Choice, Empty, Failed, Field, Heading, Hint, Input, Loading, Modal, More, Note, Since, tell, tellWaiting} from '../ui'
+import {ask, attempt, Button, Empty, isWide, Modal, tell, tellWaiting} from '../ui'
 import {Meter} from '../ui/Gauge'
-import {cx, DIVIDED, PENDING} from '../ui/looks'
-import {bytes, moment, percent, plural} from '../words'
-import {iconFor} from './icons'
-import {cleaned, inside, isZip, mistakeIn, parentOf, sorted} from './place'
+import {cx} from '../ui/looks'
+import {bytes, percent, plural} from '../words'
+import {follow, forget, save, useUnsaved} from './drafts'
+import {Naming, whereIs, type Asking} from './Naming'
+import {Opened} from './Opened'
+import {inside, isIn, nameOf, parentOf} from './place'
+import {Tabs} from './Tabs'
+import {Tree, type Acts} from './Tree'
 import {cancel, send, sending} from './uploads'
+import {closed, erased, folded, opened, outermost, renamed, setWork, unfolded, useWork, workOf} from './work'
 
-export const folderLink = (server: string, path: string) => serverPath(server, 'arquivos' + (path && '/' + path))
-const editor = (server: string, path: string) => serverPath(server, 'editar/' + path)
+/** The files of a server: all of them on the side, and the open ones in tabs. On the phone, one of the two at a time. */
+export function Files({server: {id}}: {server: Server}) {
+  const {'*': path = ''} = useParams(), navigate = useNavigate(), work = useWork(id), unsaved = useUnsaved(id), {tabs} = path ? opened(work, path) : work
+  const [asking, setAsking] = useState<Asking>(), [closing, setClosing] = useState<string[]>(), [busy, setBusy] = useState(false), [whole, setWhole] = useState(false), [marked, mark] = useState<string[]>([])
+  const aim = useRef(''), input = useRef<HTMLInputElement>(null), into = useRef(''), go = (to: string, replace = false) => navigate(fileAt(id, to), {replace})
+  useEffect(() => {
+    if (!path) return
+    setWork(id, work => opened(work, path))
+    aim.current = parentOf(path)
+  }, [id, path])
 
-/** What the open window does. */
-type Asking = {what: 'file'} | {what: 'folder'} | {what: 'rename', name: string} | {what: 'move', names: string[]}
+  // ---- saving and closing
 
-/** The files of a server, one folder at a time. */
-export function Files({server: {id, name: called}}: {server: Server}) {
-  const {'*': path = ''} = useParams(), navigate = useNavigate(), {data, error, isPlaceholderData} = useWatch('files', {server: id, path}, 10_000), files = data && !isPlaceholderData ? sorted(data.files) : undefined
-  const [marked, mark] = useState<{at: string, names: string[]}>({at: path, names: []}), [asking, setAsking] = useState<Asking>(), [busy, setBusy] = useState(false), [over, setOver] = useState(false), input = useRef<HTMLInputElement>(null)
-  const chosen = marked.at === path && files ? marked.names.filter(name => files.some(one => one.name === name)) : [], choose = (names: string[]) => mark({at: path, names}), full = (names: string[]) => names.map(name => inside(path, name))
+  async function keep(paths: readonly string[]) {
+    if (busy || !paths.length) return !paths.length
+    setBusy(true)
+    const good = await attempt(async () => {
+      for (const one of paths) {
+        try {
+          await save(id, one)
+        } catch (e) {
+          void refresh('file') //what is there now may be why
+          throw new Error(`${nameOf(one)}: ${(e as Error).message}`)
+        }
+      }
+    }, paths.length === 1 ? '' : `${paths.length} arquivos salvos.`)
+    setBusy(false)
+    return good
+  }
+  function shut(paths: readonly string[]) {
+    setWork(id, work => closed(work, paths))
+    forget(id, paths)
+    if (paths.includes(path)) go(workOf(id).last, true)
+  }
+  const close = (paths: string[]) => paths.some(one => unsaved.includes(one)) ? setClosing(paths) : shut(paths)
+  const latest = useRef(() => {})
+  latest.current = () => { if (path && unsaved.includes(path)) void keep([path]) }
+  useEffect(() => { //outside the text too, where the browser would save the page
+    const press = (event: globalThis.KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 's' || event.defaultPrevented) return
+      event.preventDefault()
+      latest.current()
+    }
+    addEventListener('keydown', press)
+    return () => removeEventListener('keydown', press)
+  }, [])
 
-  async function work(action: () => Promise<unknown>, done: string, waiting = '') {
+  // ---- what is done with the files
+
+  async function run(action: () => Promise<unknown>, done: string, waiting = '') {
     setBusy(true)
     if (waiting) tellWaiting(waiting)
     const good = await attempt(action, done)
-    if (good) choose([])
+    if (good) mark([])
     await refresh('files')
     setBusy(false)
     return good
   }
-  const zip = (names: string[]) => work(() => api('zip', {server: id, paths: full(names)}), 'O .zip está pronto.', 'Compactando...')
-  async function erase(names: string[]) {
-    const what = names.length === 1 ? names[0]! : plural(names.length, 'item', 'itens'), folders = files?.some(one => one.folder && names.includes(one.name))
-    if (await ask(`Apagar ${what}?`, folders ? 'Tudo o que está dentro das pastas também some, e não volta mais.' : 'Não volta mais.', 'Apagar')) await work(() => api('erase', {server: id, paths: full(names)}), 'Apagado.')
+  /** The tabs, the open folders and what was typed go to the new place. */
+  function carry(from: string, to: string) {
+    setWork(id, work => renamed(work, from, to))
+    follow(id, from, to)
+    if (isIn(path, from)) go(to + path.slice(from.length), true)
   }
-  async function add(added: File[]) {
-    const same = added.filter(file => files?.some(one => one.name === file.name))
-    if (added.length && (!same.length || await ask(same.length === 1 ? `Trocar ${same[0]!.name}?` : `Trocar ${same.length} arquivos?`, 'Já existe um com esse nome nesta pasta. O de agora some.', 'Trocar'))) send(id, path, added)
+  const place = async (paths: readonly string[], folder: string) => {
+    const good = await run(() => api('move', {server: id, paths: [...paths], to: folder}), 'Movido.')
+    if (good) paths.forEach(one => carry(one, inside(folder, nameOf(one))))
+    return good
   }
-  function drop(event: DragEvent) {
-    event.preventDefault()
-    setOver(false)
-    const items = [...event.dataTransfer.items], folders = items.some(item => item.webkitGetAsEntry()?.isDirectory)
-    if (folders) return tell('Uma pasta não se envia assim: compacte num .zip, envie e extraia aqui.')
-    void add([...event.dataTransfer.files])
+  async function add(folder: string, files: File[]) {
+    if (!files.length) return
+    const there = await api('files', {server: id, path: folder}).then(({files}) => files, () => []), same = files.filter(file => there.some(one => one.name === file.name))
+    if (same.length && !await ask(same.length === 1 ? `Trocar ${same[0]!.name}?` : `Trocar ${same.length} arquivos?`, `Já existe um com esse nome ${whereIs(folder)}. O de agora some.`, 'Trocar')) return
+    if (folder) setWork(id, work => unfolded(work, folder))
+    send(id, folder, files)
+  }
+  const acts: Acts = {
+    busy, ask: setAsking,
+    zip: paths => run(() => api('zip', {server: id, paths}), 'O .zip está pronto.', 'Compactando...'),
+    unzip: one => run(() => api('unzip', {server: id, path: one}), `Extraído ${whereIs(parentOf(one))}.`, 'Extraindo...'),
+    twin: one => run(() => api('copy', {server: id, path: one}), 'Duplicado.', 'Duplicando...'),
+    pick: folder => {
+      into.current = folder
+      input.current?.click()
+    },
+    drop: (event, folder) => {
+      if ([...event.dataTransfer.items].some(item => item.webkitGetAsEntry()?.isDirectory)) return tell('Uma pasta não se envia assim: compacte num .zip, envie e extraia aqui.')
+      void add(folder, [...event.dataTransfer.files])
+    },
+    move: async (paths, folder) => {
+      const what = paths.length === 1 ? nameOf(paths[0]!) : `${paths.length} itens`
+      if (await ask(`Mover ${what}?`, folder ? `Vai para a pasta ${folder}.` : 'Vai para a pasta do servidor.', 'Mover', false)) await place(paths, folder)
+    },
+    erase: async paths => {
+      const what = paths.length === 1 ? nameOf(paths[0]!) : plural(paths.length, 'item', 'itens')
+      const folders = paths.some(one => queries.getQueryData<{files: Entry[]}>(['files', {server: id, path: parentOf(one)}])?.files.some(({name, folder}) => folder && name === nameOf(one)))
+      if (!await ask(`Apagar ${what}?`, folders ? `Tudo o que está dentro ${paths.length === 1 ? 'da pasta' : 'das pastas'} também some, e não volta mais.` : 'Não volta mais.', 'Apagar') || !await run(() => api('erase', {server: id, paths}), 'Apagado.')) return
+      setWork(id, work => erased(work, paths))
+      forget(id, paths)
+      if (paths.some(one => isIn(path, one))) go(workOf(id).last, true)
+    }
   }
   async function answer(asking: Asking, text: string) {
-    const to = inside(path, text)
-    const good = asking.what === 'file' ? await work(() => api('save', {server: id, path: to, text: ''}), '') : asking.what === 'folder' ? await work(() => api('folder', {server: id, path: to}), 'Pasta criada.')
-      : asking.what === 'rename' ? await work(() => api('move', {server: id, paths: full([asking.name]), to, rename: true}), 'Nome mudado.') : await work(() => api('move', {server: id, paths: full(asking.names), to: cleaned(text)}), 'Movido.')
-    if (good) setAsking(undefined)
-    if (good && asking.what === 'file') navigate(editor(id, to))
+    if (asking.what === 'move') return await place(asking.paths, text) && setAsking(undefined)
+    const from = asking.what === 'rename' ? asking.path : '', to = inside(asking.what === 'rename' ? parentOf(from) : asking.folder, text)
+    if (!await run(() => asking.what === 'file' ? api('save', {server: id, path: to, text: ''}) : asking.what === 'folder' ? api('folder', {server: id, path: to}) : api('move', {server: id, paths: [from], to, rename: true}), asking.what === 'file' ? '' : asking.what === 'folder' ? 'Pasta criada.' : 'Nome mudado.')) return
+    setAsking(undefined)
+    if (asking.what === 'rename') carry(from, to)
+    else if (asking.what === 'file') go(to)
+    else setWork(id, work => unfolded(work, to))
   }
-  return <div className={cx('rounded-surface outline-2 outline-offset-12 transition-[outline-color]', over ? 'outline-ink' : 'outline-transparent')} onDragOver={event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setOver(true) } }} onDragLeave={event => event.currentTarget.contains(event.relatedTarget as Node) || setOver(false)} onDrop={drop}>
-    <Heading part title="Arquivos"><Button icon={FolderPlus} disabled={busy || !files} onClick={() => setAsking({what: 'folder'})}>Nova pasta</Button><Button icon={Upload} disabled={!files} onClick={() => input.current?.click()}>Enviar</Button><Button look="main" icon={FilePlus} disabled={busy || !files} onClick={() => setAsking({what: 'file'})}>Novo arquivo</Button></Heading>
-    <input ref={input} type="file" multiple hidden onChange={event => { void add([...event.target.files || []]); event.target.value = '' }}/>
+
+  //with room for the two, there is always a file in front if one is open
+  if (!path && work.last && isWide()) return <Navigate to={fileAt(id, work.last)} replace/>
+  const chosen = outermost(marked), clash = new Set(chosen.map(nameOf)).size < chosen.length, Whole = whole ? Minimize2 : Maximize2
+  const expand = <Button small look="quiet" icon={Whole} title={whole ? 'Voltar ao tamanho normal' : 'Usar a tela toda'} onClick={() => setWhole(!whole)}/>
+  /** Outside the list, a file let go would open in the place of the panel, or be written inside the open one. */
+  const refuse = (event: DragEvent) => {
+    if (!event.dataTransfer.types.includes('Files') || (event.target as Element).closest('[role=tree]')) return
+    event.preventDefault()
+    event.stopPropagation()
+    event.dataTransfer.dropEffect = 'none'
+  }
+  return <Split whole={whole} refuse={refuse} filled={!!path} side={<>
+    <header className="flex h-12 flex-none items-center gap-0.5 pr-2 pl-4 max-md:h-14"><h2 className="mr-auto text-base">Arquivos</h2>
+      <Button small look="quiet" icon={FilePlus} title="Novo arquivo" disabled={busy} onClick={() => setAsking({what: 'file', folder: aim.current})}/><Button small look="quiet" icon={FolderPlus} title="Nova pasta" disabled={busy} onClick={() => setAsking({what: 'folder', folder: aim.current})}/>
+      <Button small look="quiet" icon={Upload} title="Enviar arquivos" onClick={() => acts.pick(aim.current)}/><Button small look="quiet" icon={ChevronsDownUp} title="Fechar todas as pastas" disabled={!work.folders.length} onClick={() => { aim.current = ''; setWork(id, work => ({...work, folders: []})) }}/></header>
+    <Tree server={id} work={work} now={path} unsaved={unsaved} acts={acts} marked={marked} mark={mark} open={go} fold={(folder, away) => setWork(id, work => (away ? folded : unfolded)(work, folder))} aim={folder => { aim.current = folder }}/>
+    {marked.length > 1 && <div className="m-2 mt-0 flex flex-none items-center rounded-field bg-raised py-1 pr-1 pl-3.5 text-md"><p className="mr-auto">{plural(marked.length, 'escolhido', 'escolhidos')}</p><Button small look="quiet" icon={FolderInput} title="Mover" disabled={busy} onClick={() => setAsking({what: 'move', paths: chosen})}/>
+      <Button small look="quiet" icon={FileArchive} title={clash ? 'Dois com o mesmo nome não cabem num .zip' : 'Compactar num .zip'} disabled={busy || clash} onClick={() => acts.zip(chosen)}/><Button small look="quiet" className="text-red" icon={Trash2} title="Apagar" disabled={busy} onClick={() => acts.erase(chosen)}/><Button small look="quiet" icon={X} title="Não escolher nenhum" onClick={() => mark([])}/></div>}
     <Progress/>
-    {!files ? error ? <><p><Button className="-mt-2 mb-2.5 -ml-4.5" look="quiet" icon={CornerUpLeft} onClick={() => navigate(folderLink(id, ''))}>Ir para o começo</Button></p><Failed>{error.message}</Failed></> : <Loading/>
-      : <Block title={<Trail server={id} name={called} path={path}/>} note={files.length > 0 && plural(files.length, 'item', 'itens')} flush>
-        {!files.length ? <Empty icon={FolderOpen}>Não há nada nesta pasta. Arraste arquivos para cá, ou use Enviar.</Empty>
-          : <ul>{files.map(file => <Row key={file.name} server={id} path={inside(path, file.name)} file={file} busy={busy} chosen={chosen.includes(file.name)} toggle={() => choose(chosen.includes(file.name) ? chosen.filter(one => one !== file.name) : [...chosen, file.name])}
-            rename={() => setAsking({what: 'rename', name: file.name})} move={() => setAsking({what: 'move', names: [file.name]})} zip={() => zip([file.name])} erase={() => erase([file.name])}
-            copy={() => work(() => api('copy', {server: id, path: inside(path, file.name)}), 'Copiado.', 'Copiando...')} unzip={() => work(() => api('unzip', {server: id, path: inside(path, file.name)}), 'Extraído nesta pasta.', 'Extraindo...')}/>)}</ul>}</Block>}
-    {chosen.length > 0 && <div className={cx(PENDING, 'max-md:gap-1 max-md:pl-4')} data-pending><p className="mr-3.5 max-md:mr-auto max-md:text-md">{chosen.length}<span className="max-md:hidden"> {chosen.length === 1 ? 'escolhido' : 'escolhidos'}</span></p><Button small className={ACT} icon={FolderInput} disabled={busy} onClick={() => setAsking({what: 'move', names: chosen})}>Mover</Button><Button small className={ACT} icon={FileArchive} disabled={busy} onClick={() => zip(chosen)}>Compactar</Button>
-      <Button small className={ACT} look="risky" icon={Trash2} disabled={busy} onClick={() => erase(chosen)}>Apagar</Button><Button small look="quiet" icon={X} title="Não escolher nenhum" onClick={() => choose([])}/></div>}
-    {asking && <Ask asking={asking} path={path} files={files || []} busy={busy} close={() => setAsking(undefined)} send={text => answer(asking, text)}/>}
-  </div>
+    <input ref={input} type="file" multiple hidden onChange={event => { void add(into.current, [...event.target.files || []]); event.target.value = '' }}/></>}>
+    {tabs.length > 0 && <Tabs tabs={tabs} now={path} unsaved={unsaved} show={go} close={close} back={() => go('')} saveAll={() => void keep(unsaved)}/>}
+    {path ? <Opened key={path} server={id} path={path} aside={expand} busy={busy} save={() => void keep([path])} stays={() => workOf(id).tabs.includes(path)} folder={() => {
+      setWork(id, work => unfolded(closed(work, [path]), path))
+      go(isWide() ? workOf(id).last : '', true)
+    }}/> : <div className="grid flex-1 content-center"><Empty icon={FileCode}>Escolha um arquivo ao lado para abrir.</Empty></div>}
+    {asking && <Naming asking={asking} busy={busy} close={() => setAsking(undefined)} send={text => void answer(asking, text)}/>}
+    {closing && <Leaving paths={closing.filter(one => unsaved.includes(one))} busy={busy} cancel={() => setClosing(undefined)} leave={() => { shut(closing); setClosing(undefined) }} keep={async () => {
+      if (!await keep(closing.filter(one => unsaved.includes(one)))) return
+      shut(closing)
+      setClosing(undefined)
+    }}/>}
+  </Split>
 }
 
-const BACK = 'text-soft transition-colors hover:text-ink'
-/** With three buttons next to it, on the phone the text only fits without the icons. */
-const ACT = 'bg-white/8 max-md:px-[11px] max-md:[&>svg]:hidden'
-/** Where one is, with each folder to go back to it. */
-export function Trail({server, name, path}: {server: string, name: string, path: string}) {
-  const parts = path ? path.split('/') : []
-  return <nav className="flex flex-wrap gap-1.5 text-base font-normal tracking-normal wrap-anywhere text-faint" aria-label="Pasta">{parts.length ? <Link className={BACK} to={folderLink(server, '')}>{name}</Link> : <b className="text-ink">{name}</b>}{parts.map((part, i) => <Fragment key={i}>/{i === parts.length - 1 ? <b className="text-ink">{part}</b> : <Link className={BACK} to={folderLink(server, parts.slice(0, i + 1).join('/'))}>{part}</Link>}</Fragment>)}</nav>
-}
+/** Before closing what isn't saved. */
+const Leaving = ({paths, busy, cancel, leave, keep}: {paths: string[], busy: boolean, cancel: () => void, leave: () => void, keep: () => void}) =>
+  <Modal size="slim" title={paths.length === 1 ? `Salvar ${nameOf(paths[0]!)} antes de fechar?` : `Salvar ${paths.length} arquivos antes de fechar?`} close={cancel} foot={<><Button look="risky" disabled={busy} onClick={leave}>Fechar sem salvar</Button><Button look="main" disabled={busy} onClick={keep}>Salvar e fechar</Button></>}>
+    <p>O que você mudou {paths.length === 1 ? 'nele' : 'neles'} ainda não foi salvo, e some se você fechar sem salvar.</p>{paths.length > 1 && <ul className="mt-3 text-ink">{paths.map(path => <li key={path} className="wrap-anywhere">{path}</li>)}</ul>}</Modal>
 
-/** The box to pick and the menu stay out of the link. */
-const LINE = '-mr-bleed flex min-h-13 min-w-0 flex-1 items-center gap-3.5 rounded-[14px] py-1.5 pr-[calc(var(--bleed)+36px)] pl-bleed transition-colors hover:bg-white/4 focus-visible:-outline-offset-2', FACT = 'flex-none text-right text-md text-faint tabular-nums'
-function Row({server, path, file, busy, chosen, toggle, rename, move, copy, zip, unzip, erase}: {server: string, path: string, file: Entry, busy: boolean, chosen: boolean} & Record<'toggle' | 'rename' | 'move' | 'copy' | 'zip' | 'unzip' | 'erase', () => void>) {
-  const {name, folder, link: isLink, size, modified} = file, Icon = iconFor(file)
-  const words = <><Icon className={cx('flex-none', folder ? 'fill-white/14 text-ink' : 'text-faint')} size={19} aria-hidden/><b className="min-w-0 flex-1 wrap-anywhere">{name}{isLink && <small className="font-normal text-faint"> atalho</small>}</b><span className={cx(FACT, 'md:w-[110px]')}>{!folder && bytes(size)}</span><span className={cx(FACT, 'w-[180px] whitespace-nowrap max-md:hidden')} title={moment(modified)}><Since at={modified}/></span></>
-  return <li className={cx(DIVIDED, 'relative flex items-center gap-1 has-data-open:z-3')}><input type="checkbox" className="m-0 size-4.5 flex-none cursor-pointer accent-ink max-md:size-5.5" checked={chosen} aria-label={'Escolher ' + name} onChange={toggle}/>
-    {isLink ? <span className={LINE}>{words}</span> : <Link className={LINE} to={folder ? folderLink(server, path) : editor(server, path)}>{words}</Link>}
-    <More className="absolute top-1/2 -right-[11px] -translate-y-1/2" title={'Mais de ' + name}><Choice icon={Pencil} disabled={busy} onClick={rename}>Mudar o nome</Choice><Choice icon={FolderInput} disabled={busy} onClick={move}>Mover</Choice>
-      {!isLink && <Choice icon={Copy} disabled={busy} onClick={copy}>Copiar</Choice>}
-      {!isLink && isZip(name) && <Choice icon={PackageOpen} disabled={busy} onClick={unzip}>Extrair aqui</Choice>}
-      {!isLink && !isZip(name) && <Choice icon={FileArchive} disabled={busy} onClick={zip}>Compactar</Choice>}
-      {!isLink && !folder && <Choice icon={Download} href={fileLink(server, path)}>Baixar</Choice>}
-      <Choice icon={Trash2} bad disabled={busy} onClick={erase}>Apagar</Choice></More></li>
+const WIDTH = 'files-width', NARROW = 200, LARGE = 520, kept = Number(localStorage.getItem(WIDTH)) || 270
+/** The list and the open file side by side, with a line between them that is dragged. */
+function Split({side, filled, whole, refuse, children}: {side: ReactNode, filled: boolean, whole: boolean, refuse: (event: DragEvent) => void, children: ReactNode}) {
+  const [width, setWidth] = useState(kept), box = useRef<HTMLDivElement>(null)
+  function resize(to: number) {
+    const next = Math.round(Math.max(NARROW, Math.min(LARGE, to)))
+    setWidth(next)
+    localStorage.setItem(WIDTH, String(next))
+  }
+  const drag = (event: PointerEvent<HTMLElement>) => event.currentTarget.hasPointerCapture(event.pointerId) && resize(event.clientX - box.current!.getBoundingClientRect().left)
+  const key = (event: KeyboardEvent) => {
+    const step = event.key === 'ArrowLeft' ? -16 : event.key === 'ArrowRight' ? 16 : 0
+    if (step) resize(width + step)
+  }
+  return <div ref={box} onDragOverCapture={refuse} onDropCapture={refuse} style={{'--side': width + 'px'} as CSSProperties} className={cx('flex min-w-0 overflow-hidden bg-back', whole ? 'fixed inset-0 z-20' : 'min-h-0 flex-1 border-t border-line')}>
+    <aside className={cx('flex min-w-0 flex-none flex-col bg-card max-md:w-full md:w-(--side)', filled && 'max-md:hidden')}>{side}</aside>
+    <div role="separator" aria-orientation="vertical" aria-label="Largura da lista de arquivos" aria-valuenow={width} aria-valuemin={NARROW} aria-valuemax={LARGE} tabIndex={0} className="relative w-px flex-none cursor-col-resize touch-none bg-line transition-colors before:absolute before:-inset-x-1.5 before:inset-y-0 before:z-2 hover:bg-lit focus-visible:bg-ink focus-visible:outline-none active:bg-ink max-md:hidden"
+      onPointerDown={event => event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={drag} onKeyDown={key}/>
+    <section className={cx('flex min-w-0 flex-1 flex-col', !filled && 'max-md:hidden')}>{children}</section></div>
 }
 
 /** The upload of now, in any server. */
 function Progress() {
   const now = sending.use()
-  return now && <Note icon={Upload} role="status" act={<Button onClick={cancel}>Cancelar</Button>}><p>Enviando {now.name}{now.left > 0 && `, faltam mais ${now.left}`} <span className="text-faint">{percent(now.sent, now.size)} de {bytes(now.size)}</span></p><Meter className="mt-1.5 h-1.5" part={now.sent} whole={now.size} label="Quanto já foi"/></Note>
+  return now && <div className="m-2 mt-0 flex flex-none items-center gap-2 rounded-field bg-raised py-2 pr-1.5 pl-3.5 text-md" role="status"><div className="min-w-0 flex-1"><p className="truncate">Enviando {now.name}</p><Meter className="my-1.5 h-1.5" part={now.sent} whole={now.size} label="Quanto já foi"/>
+    <p className="text-sm text-faint">{percent(now.sent, now.size)} de {bytes(now.size)}{now.left > 0 && `, faltam mais ${now.left}`}</p></div><Button small look="quiet" icon={X} title="Cancelar o envio" onClick={cancel}/></div>
 }
-
-/** The window for the name of something, or for where it goes. */
-function Ask({asking, path, files, busy, send, close}: {asking: Asking, path: string, files: Entry[], busy: boolean, send: (text: string) => void, close: () => void}) {
-  const {what} = asking, own = asking.what === 'rename' ? asking.name : '', [text, type] = useState(what === 'move' ? '/' + path : own), [tried, setTried] = useState(false)
-  const mistake = what === 'move' ? cleaned(text) === path ? 'Já está nesta pasta.' : '' : text.trim() === own && own ? 'É o nome de agora.' : mistakeIn(text.trim(), files, own)
-  const [title, verb, label, hint] = asking.what === 'file' ? ['Novo arquivo', 'Criar e abrir', 'Nome', 'Com o final dele, como .yml ou .txt.'] : asking.what === 'folder' ? ['Nova pasta', 'Criar pasta', 'Nome'] : asking.what === 'rename' ? ['Mudar o nome', 'Mudar o nome', 'Nome']
-    : [asking.names.length === 1 ? 'Mover ' + asking.names[0] : `Mover ${asking.names.length} itens`, 'Mover', 'Para a pasta', 'A partir do começo do servidor. Uma pasta que não existe é criada.']
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    setTried(true)
-    if (!mistake) send(what === 'move' ? text : text.trim())
-  }
-  return <Modal size="slim" title={title} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="naming" look="main" disabled={busy}>{verb}</Button></>}>
-    <form id="naming" onSubmit={submit}><Field label={label!} hint={hint}><Input autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={tried && !!mistake} value={text} onChange={event => type(event.target.value)}/>{tried && mistake && <Hint bad>{mistake}</Hint>}</Field></form></Modal>
-}
-
-/** Goes back to the folder of a file. */
-export const backTo = (server: string, path: string) => folderLink(server, parentOf(path))

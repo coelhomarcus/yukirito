@@ -24,6 +24,7 @@ export function drafts<T>() {
   guard(() => Object.keys(all.get()).length > 0)
   return {
     get: (key: string) => all.get()[key],
+    all: all.get,
     use: all.use,
     /** With nothing, forgets what there was. */
     set(key: string, draft?: T) {

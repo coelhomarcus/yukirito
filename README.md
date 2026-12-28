@@ -24,7 +24,7 @@ The name is a tribute to yukirito, a Minecraft YouTuber I followed as a child.
 - **Players** online with the head of their skin, which opens in 3D, and the whitelist, operators and bans.
 - **Server list** drawn as the game does it: edit the message with its colors and send any picture as the icon.
 - **Plugins and mods** from Modrinth, installed with what they need, and updated in one click.
-- **Files** with an editor, large uploads, and zip and unzip.
+- **Files** in a code editor: the folders on the side, each file in a tab, what is left to save in sight, drag and drop, large uploads, and zip and unzip.
 - **Backups** to download, lock and restore, and **schedules** that run commands, restarts and backups by themselves.
 - **Safe by default**, with two-factor sign-in and, on Linux, a separate system user for each server.
 
@@ -56,6 +56,6 @@ yukirito uses Bun, TypeScript, React, React Router, Vite and Tailwind CSS on the
 
 Found a bug or have an idea? [Open an issue](https://github.com/coelhomarcus/yukirito/issues). See the [repository conventions](CLAUDE.md) before contributing.
 
-The preview of the server list uses [macsMinecraft](https://github.com/macimas-fonts/macsMinecraft), by macimas, and the page uses [DM Sans](https://github.com/googlefonts/dm-fonts), both under the [SIL Open Font License 1.1](panel/web/src/listing/letters/OFL.txt). The icons are from [Lucide](https://lucide.dev).
+The preview of the server list uses [macsMinecraft](https://github.com/macimas-fonts/macsMinecraft), by macimas, and the page uses [DM Sans](https://github.com/googlefonts/dm-fonts), both under the [SIL Open Font License 1.1](panel/web/src/listing/letters/OFL.txt). The icons are from [Lucide](https://lucide.dev), and those of the files from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme), by Material Extensions, under the [MIT License](panel/web/src/files/material-icons-LICENSE.txt). The editor is [CodeMirror](https://codemirror.net).
 
 This project isn't affiliated with Mojang or Microsoft. Starting a server requires accepting the [Minecraft EULA](https://aka.ms/MinecraftEULA).

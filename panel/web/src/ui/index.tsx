@@ -27,6 +27,30 @@ export function More({title = 'Mais', className = 'relative', children}: {title?
   return <div className={cx('inline-block text-left', className)} ref={box} data-open={open || undefined}><Button look="quiet" icon={Ellipsis} title={title} aria-expanded={open} onClick={() => setOpen(!open)}/>{open && <div className={cx(MENU, 'absolute top-[calc(100%+8px)] right-0 z-8 w-max max-w-[calc(100vw-24px)] min-w-50 origin-[calc(100%-20px)_0]')} onClick={() => setOpen(false)}>{children}</div>}</div>
 }
 
+/** The same menu, where the mouse is or next to what opened it. It stays above everything, even inside something that scrolls. */
+export function MenuAt({x, y, close, children}: {x: number, y: number, close: () => void, children: ReactNode}) {
+  const box = useRef<HTMLDivElement>(null), latest = useRef(close)
+  latest.current = close
+  useOutside(box, true, close)
+  useLayoutEffect(() => {
+    const own = box.current!, before = document.activeElement
+    own.showPopover()
+    //close to an edge, it moves inwards
+    own.style.left = Math.max(8, Math.min(x, document.documentElement.clientWidth - own.offsetWidth - 8)) + 'px'
+    own.style.top = Math.max(8, Math.min(y, innerHeight - own.offsetHeight - 8)) + 'px'
+    own.focus({preventScroll: true})
+    const leave = () => latest.current()
+    addEventListener('scroll', leave, true)
+    addEventListener('resize', leave)
+    return () => {
+      removeEventListener('scroll', leave, true)
+      removeEventListener('resize', leave)
+      if (own.contains(document.activeElement) && before instanceof HTMLElement) before.focus({preventScroll: true})
+    }
+  }, [x, y])
+  return <div ref={box} popover="manual" tabIndex={-1} className={cx(MENU, 'fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-max max-w-[calc(100vw-16px)] min-w-50 overflow-y-auto text-ink outline-none')} onClick={close}>{children}</div>
+}
+
 const CHOICE = 'flex min-h-10.5 w-full items-center gap-3 rounded-field px-3.5 py-2 text-left font-medium transition-colors hover:bg-raised focus-visible:bg-raised disabled:cursor-default disabled:opacity-45 [&>svg]:text-faint hover:[&>svg]:text-ink'
 /** One of the things in <More>. @param bad if it erases something @param href for a download */
 export const Choice = ({icon: Icon, bad, href, children, ...props}: {icon: LucideIcon, bad?: boolean, href?: string} & ButtonHTMLAttributes<HTMLButtonElement>) => href

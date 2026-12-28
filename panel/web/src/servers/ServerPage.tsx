@@ -1,12 +1,11 @@
 import {ServerOff} from 'lucide-react'
 import {Navigate, Route, Routes, useLocation, useParams} from 'react-router'
 import {Installed, Search} from '../addons/Addons'
-import {GONE, serverPath} from '../address'
+import {fileAt, GONE, serverPath} from '../address'
 import {AgendaPage, OpenedPage} from '../agenda/Agenda'
 import type {Server} from '../api/types'
 import {BackupsPage} from '../backups/Backups'
 import {Config} from '../config/Config'
-import {FilePage} from '../files/FilePage'
 import {Files} from '../files/Files'
 import {PlayersPage} from '../players/Players'
 import {Page} from '../shell/Page'
@@ -23,8 +22,8 @@ export function ServerPage() {
   if (!server) return <Page>{state ? <Empty icon={ServerOff}>Este servidor não existe mais.</Empty> : lost ? <Failed>Sem contato com o daemon.</Failed> : <Loading/>}</Page>
   const tabs = tabsOf(server)
   return <>
-    <Header server={server} now={head === 'editar' ? 'arquivos' : head}/>{/* an open file belongs to the Arquivos tab */}
-    <Page><Safe key={head} at={rest}><Parts server={server} has={path => tabs.some(tab => tab.path === path)}/></Safe></Page>
+    <Header server={server} now={head}/>
+    <Page filled={head === 'arquivos'}><Safe key={head} at={rest}><Parts server={server} has={path => tabs.some(tab => tab.path === path)}/></Safe></Page>
   </>
 }
 
@@ -34,8 +33,8 @@ const Parts = ({server, has}: {server: Server, has: (tab: TabPath) => boolean}) 
   {has('jogadores') && <Route path="jogadores" element={<PlayersPage server={server}/>}/>}
   {has('plugins') && <Route path="plugins" element={<Installed server={server}/>}/>}
   {has('plugins') && <Route path="plugins/buscar" element={<Search server={server}/>}/>}
-  <Route path="arquivos/*" element={<Files server={server}/>}/>
-  <Route path="editar/*" element={<FilePage server={server}/>}/>
+  <Route path="arquivos/*" element={<Files key={server.id} server={server}/>}/>
+  <Route path="editar/*" element={<Edited server={server.id}/>}/>
   <Route path="backups" element={<BackupsPage server={server}/>}/>
   <Route path="agenda" element={<AgendaPage server={server}/>}/>
   <Route path="agenda/:schedule" element={<OpenedPage server={server}/>}/>
@@ -43,3 +42,6 @@ const Parts = ({server, has}: {server: Server, has: (tab: TabPath) => boolean}) 
   {Object.entries(GONE).map(([path, now]) => <Route key={path} path={path} element={<Navigate to={serverPath(server.id, now)} replace/>}/>)}
   <Route path="*" element={<Navigate to={serverPath(server.id)} replace/>}/>
 </Routes>
+
+/** Where a file was edited before, for who kept the address. */
+const Edited = ({server}: {server: string}) => <Navigate to={fileAt(server, useParams()['*'] || '')} replace/>

@@ -1,5 +1,5 @@
 import {Link} from 'react-router'
-import {serverPath} from '../address'
+import {fileAt} from '../address'
 import type {GameOptions, Server} from '../api/types'
 import {Block, Choices, Failed, Field, Input, Loading, Pending, tell, Toggle} from '../ui'
 import {LINK} from '../ui/looks'
@@ -49,6 +49,6 @@ function Form({server, values}: {server: Server, values: GameOptions}) {
       {['force-gamemode', 'pvp', 'allow-flight'].map(toggle)}</Block>
     <Block title="Quem entra"><div className={FIELDS}>{number('max-players')}</div>{toggle('white-list')}{toggle('online-mode')}</Block>
     <Block title="Mundo"><div className={FIELDS}>{['view-distance', 'simulation-distance', 'spawn-protection'].map(number)}</div>{['allow-nether', 'spawn-monsters', 'enable-command-block'].map(toggle)}</Block>
-    <p className="text-md text-faint">O resto das opções fica no arquivo <Link className={LINK} to={serverPath(server.id, 'editar/server.properties')}>server.properties</Link>, que aparece depois da primeira vez que ele liga.</p>
+    <p className="text-md text-faint">O resto das opções fica no arquivo <Link className={LINK} to={fileAt(server.id, 'server.properties')}>server.properties</Link>, que aparece depois da primeira vez que ele liga.</p>
     {touched.length > 0 && <Pending busy={busy} drop={drop} save={send}/>}</>
 }

@@ -1,10 +1,14 @@
-import {Coffee, Database, Earth, FileArchive, FileCog, FileText, Folder, Link2, Puzzle, ScrollText} from 'lucide-react'
 import {expect, test} from 'bun:test'
-import {iconFor} from './icons'
+import {existsSync, readFileSync} from 'node:fs'
+import {iconOf, ICONS} from './icons'
 
-test('each name has the icon of what it is', () => {
-  const file = (name: string) => iconFor({name, folder: false}), folder = (name: string) => iconFor({name, folder: true})
-  expect([file('server.jar'), file('config.yml'), file('server.properties'), file('2026-01-01.log.gz'), file('latest.log'), file('level.dat_old'), file('leia')]).toEqual([Coffee, FileCog, FileCog, FileArchive, ScrollText, Database, FileText])
-  expect([folder('world'), folder('world_nether'), folder('plugins'), folder('server.jar'), folder('cache')]).toEqual([Earth, Earth, Puzzle, Folder, Folder])
-  expect(iconFor({name: 'plugins', folder: true, link: true})).toBe(Link2)
+test('each name has the picture of what it is', () => {
+  const file = (name: string) => iconOf({name}), folder = (name: string, open?: boolean) => iconOf({name, folder: true}, open)
+  expect(['server.jar', 'config.yml', 'server.properties', '2026-01-01.log.gz', 'latest.log', 'level.dat_old', 'leia'].map(file)).toEqual(['jar', 'yaml', 'settings', 'zip', 'log', 'minecraft', 'file'])
+  expect([folder('world'), folder('world_nether', true), folder('plugins'), folder('server.jar'), folder('coisas', true)]).toEqual(['folder-global', 'folder-global-open', 'folder-plugin', 'folder', 'folder-open'])
+})
+test('every picture exists, and goes to the page', () => {
+  const [, listed = ''] = /\{([\w,-]+)\}\.svg/.exec(readFileSync(import.meta.dir + '/FileIcon.tsx', 'utf8')) || []
+  expect(listed.split(',').toSorted()).toEqual([...new Set(ICONS)].toSorted())
+  expect(ICONS.filter(icon => !existsSync(`${import.meta.dir}/../../node_modules/material-icon-theme/icons/${icon}.svg`))).toEqual([])
 })
