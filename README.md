@@ -1,7 +1,7 @@
 # yukirito
 
-A manager of Minecraft servers. In the panel you create a server, choose the program and the version, and it installs, starts and watches it, with the console, the files,
-the backups and the schedules of each one. The layout follows [Pterodactyl](https://github.com/pterodactyl/panel); the code is its own.
+A manager of Minecraft servers. In the panel you create a server, choose the program and the version, and it installs, starts and watches it, with the console, the players,
+the options of the game, the plugins and mods, the files, the backups and the schedules of each one. The layout follows [Pterodactyl](https://github.com/pterodactyl/panel); the code is its own.
 
 It is made for one person: a single kind of account, no sub-users, and the servers are ordinary processes, without a container for each one.
 
@@ -30,8 +30,15 @@ The version of Minecraft decides the Java, among 8, 17, 21 and 25. Another one c
 
 ### Each server
 
-- **Address.** Each one has a port, the first free one in `PORTS`. With **Só interna** it only listens inside the daemon, to stay behind a proxy such as Velocity.
+- **Address.** Each one has a port, the first free one in `PORTS`. With **Só o proxy** it only listens inside the daemon, to stay behind a proxy such as Velocity.
 - **Memory.** Java uses more than its `-Xmx`, so each server reserves 25% more (at least 512 MB, or 256 MB on Java 8). One that doesn't fit in what is left isn't started.
+- **Minecraft** has how the server appears in the game's list, drawn as the game does it: the message with its colors and the icon, which can be any picture and is converted to the PNG of 64 by 64
+  that the game asks for. Below it, the options of the game (most players, difficulty, whitelist and so on), which are lines of its `server.properties`. Difficulty, game mode and whitelist
+  count right away, the others at the next start. The rest of the file is edited in **Arquivos**.
+- **Jogadores** shows who is on, by the query protocol of the game, and changes the operators, the whitelist and the banned by its commands, so the server has to be on.
+  The daemon turns `enable-query` on for this. It answers in UDP, which the compose doesn't publish: running the daemon by hand, close the UDP of `PORTS` in the firewall.
+- **Plugins** (Paper, Purpur, Velocity) or **Mods** (Fabric, Forge, NeoForge) searches [Modrinth](https://modrinth.com) for what works on that version, installs it with what it needs, updates and removes it.
+  Each file is checked with the SHA-512 it publishes. What isn't there is sent in **Arquivos**, to the `plugins` or `mods` folder. The pictures come straight from Modrinth to your browser.
 - **If it crashes**, it starts again up to three times, waiting longer each time, and then stops and says why. One stopped on purpose, even by `stop` in the console, stays off.
 - **Backups** are a zip of the whole folder, made with the server on. The oldest one leaves when there are more than 10, except the locked ones. They are on the same
   machine: download one from time to time.
@@ -115,3 +122,9 @@ The tables of the panel are in `panel/migrations`, and are applied when it start
 again and the servers are all there.
 
 Minecraft is of Mojang. Turning a server on takes accepting [its EULA](https://aka.ms/MinecraftEULA), and this project has nothing to do with Mojang or Microsoft.
+
+## Credits
+
+- The letters of the preview of the server list are [macsMinecraft](https://github.com/macimas-fonts/macsMinecraft), by macimas, a recreation of the game's font under the
+  [SIL Open Font License 1.1](panel/web/src/listing/letters/OFL.txt). The font of the game itself isn't here, since Mojang doesn't allow it to be distributed.
+- The rest of the page uses [DM Sans](https://github.com/googlefonts/dm-fonts), under the same license, and the icons of [Lucide](https://lucide.dev).

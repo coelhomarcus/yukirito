@@ -37,6 +37,10 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 - A server never receives the `DAEMON_TOKEN` or anything else of the daemon's environment.
 - Every path of a file goes through `Folder`, which refuses `..` and symbolic links. Something new that touches files comes with a test that tries to get out of the folder.
 - The console only shows. Nothing is decided by what a server prints, except if it is ready.
+- Who is on comes from `Query`, and the lists of players from the files of the game, which only the game writes: the daemon types the command and waits for the file to change.
+  A name or a reason that goes in a command is always checked first: it can't become another command.
+- An option of the game (`Options`) is written in `server.properties` and kept in `Definition.options` until the next start, because the server writes its old values over the file. A new option goes in `Options.RULES` and in `servers/Game.tsx`.
+- Plugins and mods come only from Modrinth, checked against the SHA-512, and nothing goes to the folder before everything needed has arrived. One the catalogue doesn't know is never replaced.
 - No containers per server and no access to the Docker socket: it runs beside Dokploy.
 
 ## The page
@@ -50,4 +54,12 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 - What opens to change one thing is a `Modal`: name on top, buttons at the bottom, closes on the X, on Esc and by clicking outside, and on the phone it comes up from the bottom. Its button says exactly what will happen.
 - What is clicked is a pill, and the main one (`look="main"`), one per page, is white. What stops or erases something is `look="risky"`. Turning on is green. Erasing a server asks to type its name.
 - A number that matters is big, with its name and what explains it. What stands out does so by size and by the three grays of the text, never by bold: no `font-weight` above 500.
+- Each program has its mark, in `src/marks/Mark.tsx`, and a server always shows it next to its name. The marks are our own drawings that recall each brand: never copy the official files, which have other licenses. A new program needs a mark of its own.
+  They are the only icons with color. What is a file, an action or a part of a server has a line icon that tells it apart (`files/icons.ts`, `log/entries.ts`, `servers/tabs.ts`).
+- Nothing ambiguous: whoever never saw the panel has to know what each thing is without guessing. It is always **RAM** or **Memória RAM**, never only "memória", and **Disco** or **Espaço em disco**. A number has its name written next to it, never only an icon, and a field says its unit.
+- No bar, stripe or underline glued to the edge of something round: it never fits the corner. What is open or chosen has a light round background, and the state of a server is its dot and its words, in the color of the state. The mark of a server that is off is dimmed.
+- How the server appears in the game's list (`src/listing`) is a copy of the game, in its measures: `--dot` is one dot of the game and is always a whole number of pixels, or the letters blur.
+  Its font is `macsMinecraft`, under the OFL, never the game's own: keep `letters/OFL.txt` next to it and the credit in the README. It is only for what shows the game, and is where bold is allowed.
+- A tab that doesn't serve for a program isn't shown (`tabsOf`, in `servers/tabs.ts`). All the tabs of a Paper fit in one row at 1366 px: one more has to fit too.
+- The page takes nothing from outside, except the pictures of Modrinth.
 - A button with only an icon always has a `title`. Class names are shared by the whole page: before creating one, search the other `.css` files.
