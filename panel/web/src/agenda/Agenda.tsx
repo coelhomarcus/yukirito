@@ -12,7 +12,7 @@ import './agenda.css'
 /** O que pode acontecer sozinho. */
 const ACTIONS: Record<TaskAction, {name: string, icon: LucideIcon, about: string}> = {
   COMMAND: {name: 'Mandar um comando', icon: TerminalSquare, about: 'O mesmo que digitar no console.'},
-  BACKUP: {name: 'Fazer backup', icon: Archive, about: 'Com o nome que você der. Os mais velhos saem sozinhos, menos os travados.'},
+  BACKUP: {name: 'Fazer backup', icon: Archive, about: 'Com o nome que você der. Os mais velhos saem sozinhos, menos os protegidos.'},
   RESTART: {name: 'Reiniciar', icon: RotateCw, about: 'Quem estiver jogando sai. Para avisar antes, ponha um comando say numa tarefa de cima.'},
   STOP: {name: 'Desligar', icon: Square, about: 'Continua desligado até alguém ligar, ou até outra tarefa.'},
   START: {name: 'Ligar', icon: Power, about: 'Não faz nada se ele já estiver ligado.'}
@@ -33,7 +33,7 @@ const save = async (server: string, schedule: ScheduleDraft & {id?: number}) => 
 export function AgendaPage({server, path}: {server: Server, path: string}) {
   const {data, error} = useWatch('agenda', {server: server.id}, 5000), [adding, add] = useState(false), own = data?.schedules || [], opened = own.find(one => String(one.id) === path)
   if (path && data) return opened ? <Opened server={server} schedule={opened}/> : <><Back server={server.id}/><Empty icon={CalendarClock}>Isso já saiu da agenda.</Empty></>
-  return <><Heading title="Agenda" about="O que o servidor faz sozinho, no dia e na hora marcados."><Button look="main" icon={Plus} onClick={() => add(true)}>Nova agenda</Button></Heading>
+  return <><Heading title="Agenda" about="O que o servidor faz sozinho, no dia e na hora marcados."><Button look="main" icon={Plus} onClick={() => add(true)}>Novo agendamento</Button></Heading>
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : !own.length ? <Empty icon={CalendarClock}>Nada marcado. Um bom começo é um backup todo dia de madrugada.</Empty>
       : <section className="block"><table className="tight schedules"><thead><tr><th>Nome</th><th>Quando</th><th>Próxima</th><th>Última</th><th>Estado</th><th/></tr></thead><tbody>{own.map(one => <tr key={one.id} className="opens" onClick={event => (event.target as Element).closest('a') || go('servidor', `${server.id}/agenda/${one.id}`)}>
         <td><a href={to(server.id, one.id)}>{one.name}</a></td><td>{said(one, one.once)}</td><td data-name="Próxima">{one.next ? near(one.next) : <span className="faint">Nenhuma</span>}</td><td data-name="Última" className={one.error ? 'bad' : ''}>{one.last ? moment(one.last) : <span className="faint">Nunca</span>}</td><td><Standing schedule={one}/></td>
@@ -44,11 +44,11 @@ export function AgendaPage({server, path}: {server: Server, path: string}) {
 
 const near = (at: number) => `${day(at)}, às ${clock(at)}`
 const Back = ({server}: {server: string}) => <a className="button quiet back-to" href={to(server)}><ArrowLeft size={18} aria-hidden/>Agenda</a>
-const Standing = ({schedule: {active, running}}: {schedule: Schedule}) => <Tag className={running ? 'busy' : active ? 'on' : ''}>{running ? 'Acontecendo' : active ? 'Ligada' : 'Desligada'}</Tag>
+const Standing = ({schedule: {active, running}}: {schedule: Schedule}) => <Tag className={running ? 'busy' : active ? 'on' : ''}>{running ? 'Acontecendo' : active ? 'Ativo' : 'Pausado'}</Tag>
 
-/** Uma agenda: quando acontece, o que faz em cada passo, e os botões. */
+/** Um agendamento: quando acontece, o que faz em cada passo, e os botões. */
 function Opened({server, schedule}: {server: Server, schedule: Schedule}) {
-  const {id, name, next, last, error, running, tasks} = schedule, [open, setOpen] = useState<'edit' | number>(), [busy, setBusy] = useState(false)
+  const {id, name, next, last, active, error, running, tasks} = schedule, when = said(schedule, schedule.once), raw = when === cronText(schedule), [open, setOpen] = useState<'edit' | number>(), [busy, setBusy] = useState(false)
   async function act(action: () => Promise<unknown>, done: string) {
     setBusy(true)
     const good = await attempt(action, done)
@@ -57,23 +57,23 @@ function Opened({server, schedule}: {server: Server, schedule: Schedule}) {
   }
   const change = (next: Task[], done: string) => act(() => save(server.id, {...schedule, tasks: next}), done)
   async function wipe() {
-    if (await ask('Apagar esta agenda?', `“${name}” não acontece mais.`, 'Apagar') && await act(async () => put(['agenda', {server: server.id}], await api('dropagenda', {id, name, server: server.id})), 'Agenda apagada.')) go('servidor', server.id + '/agenda')
+    if (await ask('Apagar este agendamento?', `“${name}” não acontece mais.`, 'Apagar') && await act(async () => put(['agenda', {server: server.id}], await api('dropagenda', {id, name, server: server.id})), 'Agendamento apagado.')) go('servidor', server.id + '/agenda')
   }
   async function run() {
     const stops = tasks.find(task => task.action === 'RESTART' || task.action === 'STOP')
     if (await ask('Rodar agora?', stops ? 'Quem estiver jogando sai.' : 'As tarefas acontecem agora, na ordem. A próxima vez não muda.', 'Rodar agora', !!stops)) await act(async () => put(['agenda', {server: server.id}], await api('runagenda', {id, name, server: server.id})), 'Começou.')
   }
   return <><Back server={server.id}/>
-    <header className="schedule-head"><div><h1>{name}<Standing schedule={schedule}/></h1><p>Última vez: {last ? moment(last) : 'nunca'}<span>Próxima: {next ? near(next) : 'nenhuma'}</span></p></div>
+    <header className="schedule-head"><div><h1>{name}<Standing schedule={schedule}/></h1><p>{!raw && <b>{when}</b>}<span>Próxima vez: {next ? near(next) : active ? 'nenhuma' : 'nenhuma, está pausado'}</span><span>Última vez: {last ? moment(last) : 'nunca'}</span></p></div>
       <div className="aside"><Button icon={Pencil} disabled={busy} onClick={() => setOpen('edit')}>Editar</Button><Button look="main" icon={Plus} disabled={busy || tasks.length >= MOST_TASKS} onClick={() => setOpen(tasks.length)}>Nova tarefa</Button></div></header>
     {error && <p className="note bad">Da última vez: {error}</p>}
-    <dl className="cron" title={cronText(schedule)}>{([['Minuto', schedule.minute], ['Hora', schedule.hour], ['Dia do mês', schedule.day], ['Mês', schedule.month], ['Dia da semana', schedule.week]] as const).map(([what, value]) => <div key={what}><dt>{what}</dt><dd>{value}</dd></div>)}</dl>
+    {raw && <dl className="cron" title={cronText(schedule)}>{([['Minuto', schedule.minute], ['Hora', schedule.hour], ['Dia do mês', schedule.day], ['Mês', schedule.month], ['Dia da semana', schedule.week]] as const).map(([what, value]) => <div key={what}><dt>{what}</dt><dd>{value === '*' ? what === 'Hora' ? 'Todas' : 'Todos' : value}</dd></div>)}</dl>}
     <Block title="Tarefas" note={tasks.length > 1 && 'uma depois da outra, até a primeira que falhar'} flush><ol className="rows">{tasks.map((task, i) => {
       const {name, icon: Icon} = ACTIONS[task.action]
       return <li key={i} className="line"><Icon size={18} className="faint" aria-hidden/><span className="grow"><b>{name}</b>{task.text && <code>{task.text}</code>}</span>{task.pause > 0 && <Tag>espera {task.pause} s</Tag>}
-        <Button look="quiet" icon={Pencil} title="Mudar a tarefa" disabled={busy} onClick={() => setOpen(i)}/><Button look="quiet" icon={Trash2} title={tasks.length === 1 ? 'A única tarefa não sai: apague a agenda' : 'Tirar a tarefa'} disabled={busy || tasks.length === 1} onClick={async () => { if (await ask('Tirar esta tarefa?', `“${name}” sai desta agenda.`, 'Tirar')) await change(tasks.filter((_, at) => at !== i), 'Tarefa tirada.') }}/></li>
+        <Button look="quiet" icon={Pencil} title="Mudar a tarefa" disabled={busy} onClick={() => setOpen(i)}/><Button look="quiet" icon={Trash2} title={tasks.length === 1 ? 'A única tarefa não sai: apague o agendamento' : 'Tirar a tarefa'} disabled={busy || tasks.length === 1} onClick={async () => { if (await ask('Tirar esta tarefa?', `“${name}” sai deste agendamento.`, 'Tirar')) await change(tasks.filter((_, at) => at !== i), 'Tarefa tirada.') }}/></li>
     })}</ol></Block>
-    <footer className="schedule-foot"><Button look="risky" icon={Trash2} disabled={busy} onClick={wipe}>Apagar</Button><Button icon={Play} disabled={busy || running} onClick={run}>Rodar agora</Button></footer>
+    <footer className="schedule-foot"><Button look="risky" icon={Trash2} disabled={busy} onClick={wipe}>Apagar o agendamento</Button><Button icon={Play} disabled={busy || running} onClick={run}>Rodar agora</Button></footer>
     {open === 'edit' && <Form server={server} schedule={schedule} close={() => setOpen(undefined)}/>}
     {typeof open === 'number' && <TaskForm first={open === 0} task={tasks[open]} busy={busy} close={() => setOpen(undefined)} send={task => change(open < tasks.length ? tasks.map((one, i) => i === open ? task : one) : [...tasks, task], open < tasks.length ? 'Tarefa mudada.' : 'Tarefa nova.')}/>}
   </>
@@ -95,7 +95,7 @@ function Form({server, schedule, close}: {server: Server, schedule?: Schedule, c
     if (!when) return tell('Escolha o dia e a hora.')
     setBusy(true)
     let saved = 0
-    if (await attempt(async () => { saved = await save(server.id, {...schedule && {id: schedule.id}, name: name.trim(), ...when, active, once: raw ? once : often === 'once', online, tasks: schedule?.tasks || [task]}) }, schedule ? 'Agenda mudada.' : 'Entrou na agenda.')) {
+    if (await attempt(async () => { saved = await save(server.id, {...schedule && {id: schedule.id}, name: name.trim(), ...when, active, once: raw ? once : often === 'once', online, tasks: schedule?.tasks || [task]}) }, schedule ? 'Agendamento mudado.' : 'Entrou na agenda.')) {
       close()
       go('servidor', `${server.id}/agenda/${saved}`)
     }
@@ -108,7 +108,7 @@ function Form({server, schedule, close}: {server: Server, schedule?: Schedule, c
     if (!next) setPlan(fromCron(cron, once) || plan)
     setRaw(next)
   }
-  return <Modal title={schedule ? 'Editar a agenda' : 'Nova agenda'} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="marking" look="main" disabled={busy || !schedule && !isReady(task)}>{schedule ? 'Salvar' : 'Criar'}</Button></>}><form id="marking" className="stack" onSubmit={send}>
+  return <Modal title={schedule ? 'Editar o agendamento' : 'Novo agendamento'} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="marking" look="main" disabled={busy || !schedule && !isReady(task)}>{schedule ? 'Salvar' : 'Criar'}</Button></>}><form id="marking" className="stack" onSubmit={send}>
     <Field label="Nome"><Input required maxLength={60} autoFocus={!schedule} placeholder="Backup da madrugada" value={name} onChange={event => setName(event.target.value)}/></Field>
     <Choices label="Como marcar" options={[[false, 'Dia e hora'], [true, 'Cron']]} value={raw} change={switchTo}/>
     {raw ? <><div className="cron-fields">{([['minute', 'Minuto'], ['hour', 'Hora'], ['day', 'Dia do mês'], ['month', 'Mês'], ['week', 'Dia da semana']] as const).map(([key, label]) => <Field key={key} label={label}><Input required autoComplete="off" spellCheck={false} pattern="[0-9*,\/\-]{1,40}" title="*, um número, 1-5, 1,3 ou */10" value={cron[key]} onChange={event => setCron({...cron, [key]: event.target.value.replace(/\s/g, '')})}/></Field>)}</div>
@@ -119,7 +119,7 @@ function Form({server, schedule, close}: {server: Server, schedule?: Schedule, c
           <Field label="Hora"><Input type="time" required value={hour} onChange={event => set({hour: event.target.value})}/></Field></div></>}
     {!schedule && <TaskFields first task={task} change={setTask}/>}
     <Toggle name="Só com o servidor no ar" on={online} change={() => setOnline(!online)}>Com ele desligado, espera a próxima vez.</Toggle>
-    {schedule && <Toggle name="Ligada" on={active} change={() => setActive(!active)}>Desligada, ela fica guardada e não acontece.</Toggle>}
+    {schedule && <Toggle name="Ativo" on={active} change={() => setActive(!active)}>Pausado, ele fica guardado e não acontece.</Toggle>}
   </form></Modal>
 }
 
@@ -135,6 +135,6 @@ function TaskFields({first, task: {action, text, pause}, change}: {first: boolea
     <Field label="O que acontece" hint={ACTIONS[action].about}><Select options={OPTIONS} value={action} change={next => change({action: next, text: '', pause})}/></Field>
     {action === 'COMMAND' ? <Field label="Comando"><Input required maxLength={1000} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="say Oi" value={text} onChange={event => change({action, text: event.target.value, pause})}/></Field>
       : hasText(action) && <Field label="Nome do backup" hint="Pode ficar vazio."><Input maxLength={60} autoComplete="off" placeholder="Da madrugada" value={text} onChange={event => change({action, text: event.target.value, pause})}/></Field>}
-    {!first && <Field label="Esperar antes" hint="Em segundos, depois da tarefa de cima."><Input type="number" required min={0} max={LONGEST_PAUSE} value={pause} onChange={event => change({action, text, pause: event.target.valueAsNumber || 0})}/></Field>}
+    {!first && <Field label="Esperar antes, em segundos" hint="Conta do fim da tarefa de cima."><Input type="number" required min={0} max={LONGEST_PAUSE} value={pause} onChange={event => change({action, text, pause: event.target.valueAsNumber || 0})}/></Field>}
   </>
 }

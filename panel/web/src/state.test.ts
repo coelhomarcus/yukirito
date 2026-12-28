@@ -1,6 +1,6 @@
 import {expect, test} from 'vitest'
 import type {Server} from './api/types'
-import {isRunning, kindOf, status} from './state'
+import {installing, whyDown, isRunning, kindOf, status} from './state'
 
 const server = (change: Partial<Server> = {}): Server => ({id: 'abc12345', name: 'Sobrevivência', software: 'paper', program: 'Paper', version: '1.21.11', install: 'READY', state: 'ON', wanted: true, seconds: 1, memory: 1, limit: 2, port: 25565, ...change})
 
@@ -21,3 +21,17 @@ test('quem ainda vai ligar conta como ligado', () => {
 })
 
 test('um jar próprio não tem versão', () => expect([kindOf(server()), kindOf(server({program: 'Jar próprio', version: ''}))]).toEqual(['Paper 1.21.11', 'Jar próprio']))
+
+test('onde está a instalação', () => {
+  const at = (progress?: {done: number, total: number, setup: boolean}) => installing({install: 'INSTALLING', progress})
+  expect(at()?.value).toBe('Procurando o arquivo')
+  expect(at({done: 3 << 20, total: 12 << 20, setup: false})).toEqual({name: 'Baixando', value: '3 MB', of: 'de 12 MB', part: 3 << 20, whole: 12 << 20})
+  expect(at({done: 3 << 20, total: 0, setup: false})).toEqual({name: 'Baixando', value: '3 MB'})
+  expect(at({done: 0, total: 0, setup: true})?.value).toBe('Rodando o instalador')
+  expect(installing({install: 'READY'})).toBeUndefined()
+})
+test('por que não está no ar', () => {
+  expect(whyDown(server({install: 'FAILED', error: 'a soma é outra'}))).toBe('a soma é outra')
+  expect(whyDown(server({state: 'OFF', problem: 'Faltou memória RAM.'}))).toBe('Faltou memória RAM.')
+  expect(whyDown(server({state: 'ON', problem: 'antigo'}))).toBeUndefined()
+})

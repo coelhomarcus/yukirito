@@ -16,7 +16,7 @@ export function NetworkPage({server}: {server: Server}) {
 
 function Port({server, details}: {server: Server, details: Details}) {
   const {value: {port, internal}, touched, busy, set, drop, save} = useDraft({port: String(details.port), internal: details.internal})
-  return <Block title="Porta"><div className="stack"><Field label="Número" hint={internal ? 'De 1024 a 65535.' : `De ${details.ports}, que são as abertas para fora.`}><Input inputMode="numeric" autoComplete="off" value={port} onChange={event => set({port: event.target.value})}/></Field>
-    <div className="field"><span>Quem alcança</span><Choices label="Quem alcança" options={[[false, 'Todo mundo'], [true, 'Só interna']]} value={internal} change={internal => set({internal})}/></div></div>
+  return <Block title="Porta"><div className="stack"><Field label="Número da porta" hint={internal ? 'De 1024 a 65535.' : `De ${details.ports}, que são as abertas para fora.`}><Input inputMode="numeric" autoComplete="off" value={port} onChange={event => set({port: event.target.value})}/></Field>
+    <div className="field"><span>Quem conecta nele</span><Choices label="Quem conecta nele" options={[[false, 'Jogadores'], [true, 'Só o proxy']]} value={internal} change={internal => set({internal})}/></div></div>
     {touched.length > 0 && <Pending busy={busy} drop={drop} save={() => /^\d{1,5}$/.test(port.trim()) ? save(() => change(server.id, {port: Number(port), internal}, said(isRunning(server)))) : tell('A porta é um número.')}/>}</Block>
 }

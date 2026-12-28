@@ -32,8 +32,11 @@ export function Log({server = ''}: {server?: string}) {
   </section>
 }
 
+/** O que apaga, derruba à força ou não deu certo. */
+const ILL = /^(Apagou|Encerrou|Não conseguiu)/
+
 /** Quem, o quê e, embaixo, no que, de onde e há quanto tempo. @param named se diz em qual servidor foi */
 function Entry({entry, named}: {entry: LogEntry, named: boolean}) {
   const Icon = iconOf(entry), {user, detail, name, ip, at} = entry
-  return <li><i className="letter" aria-hidden>{user.slice(0, 1).toUpperCase()}</i><div><p><b>{user}</b> {did(entry)}</p>{detail && <p className="detail">{detail}</p>}<small>{named && name && <span>{name}</span>}<span>{ip}</span><span title={moment(at)}><Since at={at}/></span></small></div><Icon size={18} aria-hidden/></li>
+  return <li className={ILL.test(entry.action) ? 'ill' : undefined}><span className="glyph"><Icon size={19} aria-hidden/></span><div><p><b>{user}</b> {did(entry)}</p>{detail && <p className="detail">{detail}</p>}<small>{named && name && <span>{name}</span>}<span>{ip}</span><span title={moment(at)}><Since at={at}/></span></small></div></li>
 }

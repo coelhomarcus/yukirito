@@ -13,6 +13,8 @@ export interface Server {
   /** Vazia num jar próprio. */
   version: string
   install: 'INSTALLING' | 'FAILED' | 'READY'
+  /** Onde está a instalação, em bytes. Falta enquanto procura o que baixar. `total` é 0 se quem oferece não diz, e com `setup` já é o instalador que roda. */
+  progress?: {done: number, total: number, setup: boolean}
   /** Por que não instalou. */
   error?: string
   state: ServerState
@@ -143,7 +145,7 @@ export interface Backup {
 }
 export interface Backups {
   backups: Backup[]
-  /** Quantos ficam, sem contar os travados. */
+  /** Quantos ficam, sem contar os protegidos. */
   kept: number
   /** Enquanto se faz um: quanto já foi lido, em MB. */
   making?: number

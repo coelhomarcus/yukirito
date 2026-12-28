@@ -15,23 +15,19 @@ import {ConsolePage} from './Console'
 import {NetworkPage} from './Network'
 import {OptionsPage} from './Options'
 import {StartupPage} from './Startup'
+import {tabsOf, type TabPath} from './tabs'
 import './servers.css'
 
-interface Tab {
-  path: string
-  name: string
-  show: (server: Server, rest: string) => ReactNode
+const PAGES: Record<TabPath, (server: Server, rest: string) => ReactNode> = {
+  '': server => <ConsolePage server={server}/>,
+  arquivos: (server, rest) => <Files server={server} path={rest}/>,
+  agenda: (server, rest) => <AgendaPage server={server} path={rest}/>,
+  backups: server => <BackupsPage server={server}/>,
+  rede: server => <NetworkPage server={server}/>,
+  inicio: server => <StartupPage server={server}/>,
+  ajustes: server => <OptionsPage server={server}/>,
+  atividade: server => <><Heading title="Atividade"/><Log server={server.id}/></>
 }
-const TABS: Tab[] = [
-  {path: '', name: 'Console', show: server => <ConsolePage server={server}/>},
-  {path: 'arquivos', name: 'Arquivos', show: (server, rest) => <Files server={server} path={rest}/>},
-  {path: 'agenda', name: 'Agenda', show: (server, rest) => <AgendaPage server={server} path={rest}/>},
-  {path: 'backups', name: 'Backups', show: server => <BackupsPage server={server}/>},
-  {path: 'rede', name: 'Rede', show: server => <NetworkPage server={server}/>},
-  {path: 'inicio', name: 'Inicialização', show: server => <StartupPage server={server}/>},
-  {path: 'ajustes', name: 'Ajustes', show: server => <OptionsPage server={server}/>},
-  {path: 'atividade', name: 'Atividade', show: server => <><Heading title="Atividade"/><Log server={server.id}/></>}
-]
 /** Um arquivo aberto, que é da aba Arquivos. */
 const EDITOR = 'editar'
 
@@ -39,10 +35,10 @@ const EDITOR = 'editar'
 export function ServerPage({path}: {path: string}) {
   const {state, lost} = useServers(), [id, inside] = split(path), [head, rest] = split(inside), server = state?.servers.find(one => one.id === id)
   if (!server) return <main>{state ? <Empty icon={ServerOff}>Este servidor não existe mais.</Empty> : lost ? <Failed>Sem contato com o daemon.</Failed> : <Loading/>}</main>
-  const editing = head === EDITOR && !!rest, now = TABS.find(tab => tab.path === (editing ? 'arquivos' : head)) || TABS[0]!
-  const to = (tab: Tab) => link('servidor', id + (tab.path && '/' + tab.path))
+  const editing = head === EDITOR && !!rest, tabs = tabsOf(server), now = tabs.find(tab => tab.path === (editing ? 'arquivos' : head)) || tabs[0]!
+  const to = ({path}: {path: TabPath}) => link('servidor', id + (path && '/' + path))
   return <>
-    <SubNav label={'Partes do servidor ' + server.name} tabs={TABS.map(tab => [to(tab), tab.name] as const)} now={to(now)}/>
-    <main className="on-server"><Safe key={head} at={rest}>{editing ? <FilePage key={rest} server={server} path={rest}/> : now.show(server, rest)}</Safe></main>
+    <SubNav label={'Partes do servidor ' + server.name} tabs={tabs.map(tab => [to(tab), tab.name, tab.icon] as const)} now={to(now)}/>
+    <main className="on-server"><Safe key={head} at={rest}>{editing ? <FilePage key={rest} server={server} path={rest}/> : PAGES[now.path](server, rest)}</Safe></main>
   </>
 }

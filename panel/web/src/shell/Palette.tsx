@@ -1,9 +1,11 @@
-import {CornerDownLeft, Layers, Plus, Power, RotateCw, ScrollText, Search, ServerIcon, UserCog, UserRound, type LucideIcon} from 'lucide-react'
+import {CornerDownLeft, History, Layers, Plus, Power, RotateCw, Search, UserCog, UserRound, type LucideIcon} from 'lucide-react'
 import {useEffect, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {link} from '../address'
 import type {Server} from '../api/types'
 import {openCreate} from '../home/Create'
+import {Mark} from '../marks/Mark'
 import {act} from '../servers/actions'
+import {tabsOf} from '../servers/tabs'
 import {isReady, isRunning, kindOf, status, useServers} from '../state'
 import {store} from '../store'
 import {Dot} from '../ui'
@@ -27,12 +29,11 @@ interface Group { title: string, items: Item[] }
 const icon = (Icon: LucideIcon) => <Icon size={19} aria-hidden/>
 const page = (name: string, to: string, Icon: LucideIcon, also = ''): Item => ({key: to, name, also, to, picture: icon(Icon)})
 /** `also` são outras palavras com que se procura. */
-const PAGES: Item[] = [page('Servidores', link('servidor'), Layers, 'início lista'), page('Administração', link('admin'), UserCog, 'visão geral máquina memória processador disco portas'),
-  page('Atividade', link('admin', 'atividade'), ScrollText, 'registro quem mudou log'), page('Conta', link('conta'), UserRound, 'senha')]
-const TABS = [['arquivos', 'Arquivos', 'pasta configuração plugins mods'], ['agenda', 'Agenda', 'reinício horário'], ['backups', 'Backups', 'cópia restaurar'], ['rede', 'Rede', 'endereço porta'], ['inicio', 'Inicialização', 'memória java variáveis'], ['ajustes', 'Ajustes', 'nome reinstalar apagar']] as const
+const PAGES: Item[] = [page('Servidores', link('servidor'), Layers, 'início lista'), page('Administração', link('admin'), UserCog, 'visão geral máquina memória ram processador disco portas'),
+  page('Atividade', link('admin', 'atividade'), History, 'registro quem mudou log'), page('Conta', link('conta'), UserRound, 'senha')]
 
 /** O que se pode fazer agora com cada servidor. */
-const actions = (servers: Server[]): Item[] => [{key: 'create', name: 'Criar servidor', also: 'novo', picture: icon(Plus), run: openCreate},
+const actions = (servers: Server[]): Item[] => [{key: 'create', name: 'Criar servidor', also: 'novo', picture: icon(Plus), run: () => openCreate()},
   ...servers.filter(one => isReady(one) && (one.state === 'ON' || !isRunning(one))).map((server): Item => {
     const start = !isRunning(server)
     return {key: 'do' + server.id, name: (start ? 'Ligar ' : 'Reiniciar ') + server.name, picture: icon(start ? Power : RotateCw), run: () => act(server, start ? 'start' : 'restart')}
@@ -58,9 +59,9 @@ function Finder() {
   useEffect(() => { dialog.current?.showModal() }, [])
   const all = state?.servers || [], servers = all.map((server): Item => {
     const [mood, said] = status(server)
-    return {key: 's' + server.id, name: server.name, also: 'servidor console ' + kindOf(server), to: link('servidor', server.id), picture: icon(ServerIcon), detail: <><Dot mood={mood}/>{said}</>}
+    return {key: 's' + server.id, name: server.name, also: 'servidor console ' + kindOf(server), to: link('servidor', server.id), picture: <Mark software={server.software} size={30}/>, detail: <><Dot mood={mood}/>{said}</>}
   })
-  const parts = all.flatMap(server => TABS.map(([path, name, also]): Item => ({key: server.id + path, name: `${name} de ${server.name}`, also, to: link('servidor', server.id + '/' + path), picture: icon(ServerIcon)})))
+  const parts = all.flatMap(server => tabsOf(server).slice(1).map(({path, name, also, icon: Icon}): Item => ({key: server.id + path, name: `${name} de ${server.name}`, also, to: link('servidor', server.id + '/' + path), picture: icon(Icon)})))
   const some = (title: string, items: Item[], most: number): Group => ({title, items: items.slice(0, most)}), doing = lost ? [] : actions(all)
   const groups = (search ? [some('Servidores', sift(servers, search), 6), some('Páginas', sift([...PAGES, ...parts], search), 8), some('Fazer', sift(doing, search), 6)]
     : [some('Servidores', servers, 8), some('Fazer', doing, 4), some('Páginas', PAGES, 10)]).filter(group => group.items.length)

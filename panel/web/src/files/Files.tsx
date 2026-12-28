@@ -1,4 +1,4 @@
-import {Copy, CornerUpLeft, Download, FileArchive, FilePlus, FileText, Folder, FolderInput, FolderOpen, FolderPlus, Link2, PackageOpen, Pencil, Trash2, Upload, X} from 'lucide-react'
+import {Copy, CornerUpLeft, Download, FileArchive, FilePlus, FolderInput, FolderOpen, FolderPlus, PackageOpen, Pencil, Trash2, Upload, X} from 'lucide-react'
 import {Fragment, useRef, useState, type DragEvent, type FormEvent} from 'react'
 import {go, link} from '../address'
 import {api, fileLink} from '../api/client'
@@ -7,6 +7,7 @@ import {refresh, useWatch} from '../api/watch'
 import {ask, attempt, Block, Button, Empty, Failed, Field, Heading, Input, Loading, Modal, More, Since, tell, tellWaiting} from '../ui'
 import {Meter} from '../ui/Gauge'
 import {bytes, moment, percent, plural} from '../words'
+import {iconFor} from './icons'
 import {cleaned, inside, isZip, mistakeIn, parentOf, sorted} from './place'
 import {cancel, send, sending} from './uploads'
 import './files.css'
@@ -78,8 +79,8 @@ export function Trail({server, name, path}: {server: string, name: string, path:
 }
 
 function Row({server, path, file, busy, chosen, toggle, rename, move, copy, zip, unzip, erase}: {server: string, path: string, file: Entry, busy: boolean, chosen: boolean} & Record<'toggle' | 'rename' | 'move' | 'copy' | 'zip' | 'unzip' | 'erase', () => void>) {
-  const {name, folder, link: isLink, size, modified} = file, Icon = isLink ? Link2 : folder ? Folder : isZip(name) ? FileArchive : FileText
-  const words = <><Icon size={18} aria-hidden/><b>{name}{isLink && <small> atalho</small>}</b><span className="size">{!folder && bytes(size)}</span><span className="when" title={moment(modified)}><Since at={modified}/></span></>
+  const {name, folder, link: isLink, size, modified} = file, Icon = iconFor(file)
+  const words = <><Icon className={folder ? 'folder' : undefined} size={19} aria-hidden/><b>{name}{isLink && <small> atalho</small>}</b><span className="size">{!folder && bytes(size)}</span><span className="when" title={moment(modified)}><Since at={modified}/></span></>
   return <li className="with-menu"><input type="checkbox" className="check" checked={chosen} aria-label={'Escolher ' + name} onChange={toggle}/>
     {isLink ? <span className="file-row">{words}</span> : <a className="file-row" href={folder ? folderLink(server, path) : link('servidor', editor(server, path))}>{words}</a>}
     <More title={'Mais de ' + name}><button type="button" disabled={busy} onClick={rename}><Pencil size={17} aria-hidden/>Mudar o nome</button><button type="button" disabled={busy} onClick={move}><FolderInput size={17} aria-hidden/>Mover</button>

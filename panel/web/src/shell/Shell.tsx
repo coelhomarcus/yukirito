@@ -5,9 +5,10 @@ import {link, split, useAddress, type Address, type Page} from '../address'
 import {Admin} from '../admin/Admin'
 import {Create} from '../home/Create'
 import {Dashboard} from '../home/Dashboard'
+import {Mark} from '../marks/Mark'
 import {ServerPage} from '../servers/ServerPage'
-import {useServers} from '../state'
-import {Button} from '../ui'
+import {status, useServers} from '../state'
+import {Button, Dot} from '../ui'
 import {Brand} from './Brand'
 import {KEYS, openPalette, Palette} from './Palette'
 import {Safe} from './Safe'
@@ -18,7 +19,7 @@ const NAMES: Record<Page, string> = {servidor: 'Servidores', admin: 'Administra�
 /** O painel por dentro: a barra do topo, com um botão para cada lugar, e o que está aberto. */
 export function Shell({user, leave}: {user: string, leave: () => void}) {
   const address = useAddress(), {state, lost, error} = useServers(), {page, path} = address, [head, rest] = split(path)
-  const name = page === 'servidor' && head && state?.servers.find(one => one.id === head)?.name || NAMES[page]
+  const server = page === 'servidor' && head ? state?.servers.find(one => one.id === head) : undefined, name = server?.name || NAMES[page]
   //cada servidor, cada aba dele e cada parte da Administração começa do alto
   const spot = [page, head, page === 'servidor' && split(rest)[0]].join('/')
   useEffect(() => { document.title = name + ' · yukirito' }, [name])
@@ -26,7 +27,8 @@ export function Shell({user, leave}: {user: string, leave: () => void}) {
   const version = document.body.dataset.version, old = !!state && !!version && !version.startsWith('{') && state.panel !== version
   return <div className="shell">
     <header className="top"><div>
-      <a className="logo" href="#"><Brand/></a>
+      <div className="where"><a className="logo" href="#" aria-label="yukirito, os servidores"><Brand/></a>
+        {server && <><span className="slash" aria-hidden>/</span><a className="open" href={link('servidor', server.id)} title={status(server)[1]}><Mark software={server.software} size={26}/><b>{server.name}</b><Dot mood={status(server)[0]}/></a></>}</div>
       <nav aria-label="Painel">
         <button type="button" data-tip={'Procurar, ' + KEYS} aria-label="Procurar servidor, página ou ação" onClick={openPalette}><Search size={20} aria-hidden/></button>
         <Place href="#" name="Servidores" icon={Layers} on={page === 'servidor'}/>

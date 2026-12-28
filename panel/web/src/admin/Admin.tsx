@@ -1,4 +1,4 @@
-import {ChevronDown, LayoutDashboard, Menu, ScrollText, type LucideIcon} from 'lucide-react'
+import {ChevronDown, LayoutDashboard, Menu, History, type LucideIcon} from 'lucide-react'
 import {useRef, useState, type ReactNode} from 'react'
 import {link} from '../address'
 import {Log} from '../log/Log'
@@ -12,7 +12,7 @@ interface Part { path: string, name: string, icon: LucideIcon, show: () => React
 /** O que não é de um servidor só, na ordem do menu. */
 const PARTS: Part[] = [
   {path: '', name: 'Visão geral', icon: LayoutDashboard, show: () => <Overview/>},
-  {path: 'atividade', name: 'Atividade', icon: ScrollText, show: () => <><Heading title="Atividade" about="Quem fez o quê no painel."/><Log/></>}
+  {path: 'atividade', name: 'Atividade', icon: History, show: () => <><Heading title="Atividade" about="Quem fez o quê no painel."/><Log/></>}
 ]
 
 /** O menu de um lado e a parte aberta do outro. */

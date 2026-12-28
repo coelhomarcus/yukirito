@@ -2,7 +2,7 @@
 /* onde se está: cada pasta volta a ela */
 .trail { display: flex; flex-wrap: wrap; gap: 6px; color: var(--faint); font-size: 15px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere; a { color: var(--soft); transition: color .15s ease-out; &:hover { color: var(--text) } } span { color: var(--text); font-weight: 500 } }
 .file-row {
-  display: flex; align-items: center; gap: 14px; min-height: 52px; margin-inline: calc(-1 * var(--bleed)); padding: 6px var(--bleed); border-radius: 14px; transition: background-color .15s ease-out; &:hover { background: #ffffff0a } &:focus-visible { outline-offset: -2px } > svg { flex: none; color: var(--faint) }
+  display: flex; align-items: center; gap: 14px; min-height: 52px; margin-inline: calc(-1 * var(--bleed)); padding: 6px var(--bleed); border-radius: 14px; transition: background-color .15s ease-out; &:hover { background: #ffffff0a } &:focus-visible { outline-offset: -2px } > svg { flex: none; color: var(--faint); &.folder { color: var(--text); fill: #ffffff24 } }
   b { flex: 1; min-width: 0; overflow-wrap: anywhere } .tag { margin-left: 10px } :is(.size, .when) { flex: none; width: 110px; color: var(--faint); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums } .when { width: 180px; white-space: nowrap }
 }
 /* a caixa de escolher e o menu ficam fora do link */
@@ -13,13 +13,12 @@
 
 .file {
   display: flex; flex-direction: column; gap: 14px; min-width: 0; height: calc(100dvh - 204px); min-height: 460px;
-  h1 { flex: none; .trail { font-size: 17px } } > .note { flex: none; margin: 0; .button { flex: none } }
-  > footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; p { flex: 1 1 200px; color: var(--faint); font-size: 14px } }
+  > header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 40px; h1 { flex: 1; min-width: 0; .trail { font-size: 17px } } } > .note { flex: none; margin: 0; .button { flex: none } }
 }
 
 .editor {
-  flex: 1; display: flex; flex-direction: column; min-height: 0; border-radius: 20px; background: var(--back); overflow: hidden;
-  > .tools { flex: none; display: flex; align-items: center; gap: 4px; padding: 7px 8px; border-bottom: 1px solid var(--line); [aria-pressed=true] { background: var(--lit); color: var(--text) } .right { display: flex; gap: 2px; margin-left: auto } }
+  flex: 1; display: flex; flex-direction: column; min-height: 0; border-radius: var(--round); background: var(--back); overflow: hidden;
+  > .tools { flex: none; background: var(--card); display: flex; align-items: center; gap: 4px; padding: 9px 10px; border-bottom: 1px solid var(--line); [aria-pressed=true] { background: var(--lit); color: var(--text) } .right { display: flex; align-items: center; gap: 2px; margin-left: auto; small { margin-right: 10px; color: var(--faint); font-size: 13.5px } } }
   .code { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
   .cm-editor { min-height: 0; font-size: 13px; background: none; color: #e6e6ee; &.cm-focused { outline: 0 } }
   .cm-scroller { font-family: var(--mono); line-height: 1.65; overscroll-behavior: contain }
@@ -47,7 +46,9 @@
 
 @media (max-width: 760px) {
   .check { width: 22px; height: 22px } .file-row .when { display: none } .file-row .size { width: auto }
-  .file { gap: 10px; height: calc(100dvh - 150px); > footer { .button { flex: 1 } p { flex-basis: 100% } } > .note { flex-wrap: wrap } }
+  .file { gap: 10px; height: calc(100dvh - 150px); > .note { flex-wrap: wrap } }
+  /* com dois botões, o nome do arquivo fica em cima deles */
+  .file > header:has(.button + .button) { h1 { flex-basis: 100% } .button { flex: 1 } } .editor > .tools .right small { display: none }
   .cm-textfield { font-size: 16px }
   /* três botões ao lado do texto só cabem sem os ícones */
   .files .pending { gap: 4px; padding-left: 16px; p span { display: none } .button { flex: none } .button:not(.icon) { padding-inline: 11px; svg { display: none } } }

@@ -129,6 +129,7 @@ kbd { padding: 3px 8px; border-radius: var(--pill); background: var(--raised); c
 }
 
 .toasts { position: fixed; z-index: 30; right: 24px; bottom: 24px; width: max-content; max-width: calc(100vw - 32px) }
+body:has(.pending) .toasts { bottom: 88px } /* embaixo, o aviso cobriria o Salvar */
 .toast {
   display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 7px 7px 7px 18px; border-radius: 23px; background: var(--raised); box-shadow: 0 0 0 1px var(--ring), 0 18px 40px #000a; font-weight: 500; letter-spacing: -.015em; animation: toast .25s var(--out);
   > svg { flex: none; color: var(--red) }
@@ -221,6 +222,8 @@ li.line { border-radius: 0 }
   .tell { color: var(--faint); font-size: 14px } > :is(.trend, .meter) { margin-top: auto } .value + .trend, .tell + .trend { translate: 0 12px; margin-bottom: 12px }
 }
 .meter { display: block; width: 100%; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; > i { display: block; height: 100%; border-radius: 3px; background: #dc58a0 } }
+.meter > i { transition: width .6s linear } .meter.moving > i { width: 28%; animation: roam 1.5s ease-in-out infinite alternate }
+@keyframes roam { to { translate: 257% } }
 .trend {
   position: relative; height: 44px; border-bottom: 1px solid var(--lit); touch-action: pan-y; > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible } polygon { fill: #dc58a029 } polyline { fill: none; stroke: #dc58a0; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke }
   .unknown { position: absolute; inset: 0 auto 0 0; background: var(--hatch); opacity: .55 }

@@ -5,7 +5,7 @@ import {Field, Input, Password, Sheet} from '../ui'
 import './door.css'
 
 const User = ({first}: {first?: boolean}) => <Field label="Usuário"><Input name="user" required autoFocus={first} autoComplete="username" autoCapitalize="none" spellCheck={false}/></Field>
-const Code = ({hint, first}: {hint?: string, first?: boolean}) => <Field label="Código do aplicativo" hint={hint}>
+const Code = ({hint, first}: {hint?: string, first?: boolean}) => <Field label="Código de 6 números" hint={hint || 'Aparece no seu aplicativo autenticador, como o Google Authenticator.'}>
   <Input className="code" name="totp" required autoFocus={first} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7}/></Field>
 
 /** A tela de entrar, ou a de criar a primeira conta. */

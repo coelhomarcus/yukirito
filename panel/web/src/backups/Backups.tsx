@@ -27,19 +27,18 @@ export function BackupsPage({server}: {server: Server}) {
     if (await ask('Apagar este backup?', `O backup de ${moment(at)} não volta mais.`, 'Apagar')) await run(() => api('dropbackup', {server: id, name}), 'Backup apagado.')
   }
   const label = (backup: Backup, part: {title?: string, locked?: boolean}, done: string) => run(() => api('labelbackup', {server: id, name: backup.name, title: backup.title, locked: backup.locked, ...part}), done)
-  const free = data?.backups.filter(one => !one.locked).length
   return <div className="backups">
     <Heading title="Backups" about="Cópias de todos os arquivos do servidor, com o mundo. Fazer um não derruba ninguém."><Button look="main" icon={Plus} disabled={!data || busy || install === 'INSTALLING'} onClick={() => open('new')}>Novo backup</Button></Heading>
     {making !== undefined ? <div className="note" role="status"><LoaderCircle size={20} className="turning" aria-hidden/><p>Fazendo o backup, {size(making)} até agora.</p></div> : data?.error && <div className="note bad" role="status"><CircleAlert size={20} aria-hidden/><p>O último não deu certo: {data.error}</p></div>}
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : !data.backups.length ? <Empty icon={Archive}>Nenhum backup ainda. Na Agenda dá para fazer um todo dia.</Empty> : <section className="block"><table className="tight"><thead><tr><th>Nome</th><th>Tamanho</th><th>Criado</th><th/></tr></thead><tbody>{data.backups.map(backup => <tr key={backup.name}>
-      <td><span className="which">{backup.locked ? <Lock size={18} aria-label="Travado"/> : <Archive size={18} aria-hidden/>}<span>{backup.title || 'Sem nome'}<small>{moment(backup.at)}{backup.locked && ', travado'}</small></span></span></td>
+      <td><span className="which">{backup.locked ? <Lock size={18} aria-label="Protegido de apagar"/> : <Archive size={18} aria-hidden/>}<span>{backup.title || 'Sem nome'}<small>{moment(backup.at)}{backup.locked && ', protegido de apagar'}</small></span></span></td>
       <td data-name="Tamanho">{bytes(backup.size)}</td><td><Since at={backup.at}/></td>
       <td className="act"><More title="O que fazer com este backup"><a href={backupLink(id, backup.name)} download><Download size={17} aria-hidden/>Baixar</a>
         <button type="button" disabled={busy} onClick={() => open(backup)}><Pencil size={17} aria-hidden/>Mudar o nome</button>
-        <button type="button" disabled={busy} onClick={() => label(backup, {locked: !backup.locked}, backup.locked ? 'Backup destravado.' : 'Backup travado: ninguém apaga.')}>{backup.locked ? <LockOpen size={17} aria-hidden/> : <Lock size={17} aria-hidden/>}{backup.locked ? 'Destravar' : 'Travar'}</button>
+        <button type="button" disabled={busy} onClick={() => label(backup, {locked: !backup.locked}, backup.locked ? 'Já pode ser apagado.' : 'Backup protegido: ninguém apaga.')}>{backup.locked ? <LockOpen size={17} aria-hidden/> : <Lock size={17} aria-hidden/>}{backup.locked ? 'Permitir apagar' : 'Proteger de apagar'}</button>
         <button type="button" className="bad" disabled={busy || on} title={on ? 'Desligue o servidor primeiro' : undefined} onClick={() => restore(backup)}><RotateCcw size={17} aria-hidden/>{on ? 'Restaurar, com ele desligado' : 'Restaurar'}</button>
         {!backup.locked && <button type="button" className="bad" disabled={busy} onClick={() => wipe(backup)}><Trash2 size={17} aria-hidden/>Apagar</button>}</More></td></tr>)}</tbody></table></section>}
-    {data && data.backups.length > 0 && <p className="faint count">{free} de {data.kept} guardados: o mais velho sai quando entra outro, menos os travados. Eles estão na mesma máquina, então baixe um de vez em quando.</p>}
+    {data && data.backups.length > 0 && <p className="faint count">Ficam os {data.kept} mais novos, sem contar os protegidos. Todos estão na mesma máquina que o servidor, então baixe um de vez em quando.</p>}
     {opened && <Label backup={opened === 'new' ? undefined : opened} busy={busy} close={() => open(undefined)} send={async (title, locked) => {
       if (opened === 'new' ? await run(() => api('makebackup', {server: id, title, locked})) : await label(opened, {title, locked}, 'Salvo.')) open(undefined)
     }}/>}
@@ -51,5 +50,5 @@ function Label({backup, busy, send, close}: {backup?: Backup, busy: boolean, sen
   const [title, setTitle] = useState(backup?.title || ''), [locked, lock] = useState(!!backup?.locked)
   return <Modal className="slim" title={backup ? 'Mudar o backup' : 'Novo backup'} about={backup && moment(backup.at)} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="labeling" look="main" disabled={busy}>{backup ? 'Salvar' : 'Fazer backup'}</Button></>}>
     <form id="labeling" onSubmit={event => { event.preventDefault(); void send(title.trim(), locked) }}><Field label="Nome" hint="Pode ficar vazio."><Input autoFocus maxLength={60} placeholder="Antes do evento" value={title} onChange={event => setTitle(event.target.value)}/></Field>
-      <Toggle name="Travar" on={locked} change={() => lock(!locked)}>Não sai sozinho, e ninguém apaga enquanto estiver travado.</Toggle></form></Modal>
+      <Toggle name="Proteger de apagar" on={locked} change={() => lock(!locked)}>Não sai sozinho, e ninguém apaga enquanto estiver protegido.</Toggle></form></Modal>
 }

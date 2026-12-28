@@ -60,7 +60,7 @@ export function Terminal({server}: {server: Server}) {
       </div>
       {!following && <Button small className="end" icon={ArrowDown} onClick={() => setFollowing(true)}>{fresh ? plural(fresh, 'linha nova', 'linhas novas') : 'Ir para o fim'}</Button>}
     </div>
-    <Prompt server={server.id} name={server.name} silent={server.install === 'INSTALLING' ? 'Instalando: ainda não recebe comandos' : server.state === 'OFF' ? 'Desligado: não recebe comandos' : server.state === 'LOST' ? 'Sem resposta: não recebe comandos' : undefined} run={run}/>
+    <Prompt server={server.id} name={server.name} silent={server.install === 'INSTALLING' ? 'Instalando: ainda não recebe comandos' : server.install === 'FAILED' ? 'Não instalou: não recebe comandos' : server.state === 'OFF' ? 'Desligado: não recebe comandos' : server.state === 'LOST' ? 'Sem resposta: não recebe comandos' : undefined} run={run}/>
   </div>
 }
 

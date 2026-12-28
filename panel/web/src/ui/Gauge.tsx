@@ -5,8 +5,9 @@ import {clock} from '../words'
 export const Gauge = ({name, value, rest, note, tone, children}: {name: string, value: ReactNode, rest?: ReactNode, note?: ReactNode, tone?: 'good' | 'bad', children?: ReactNode}) =>
   <div className="gauge"><h3>{name}</h3><p className="value"><strong className={tone}>{value}</strong>{rest && <> {rest}</>}</p>{note && <p className="tell">{note}</p>}{children}</div>
 
-/** Quanto de um todo já foi. */
-export const Meter = ({part, whole, label}: {part: number, whole: number, label?: string}) => <i className="meter" role={label && 'img'} aria-label={label}><i style={{width: Math.min(100, whole ? part / whole * 100 : 0) + '%'}}/></i>
+/** Quanto de um todo já foi. Sem o todo, uma parte vai e volta: anda, mas não se sabe quanto falta. */
+export const Meter = ({part = 0, whole, label}: {part?: number, whole?: number, label?: string}) =>
+  <i className={'meter' + (whole === undefined ? ' moving' : '')} role={label && 'img'} aria-label={label}><i style={whole === undefined ? undefined : {width: Math.min(100, whole ? part / whole * 100 : 0) + '%'}}/></i>
 
 export interface Reading { at: number, value: number }
 

@@ -59,6 +59,7 @@ final class Web {
     private static final List<String> KINDS = List.of("servidor", "comando", "arquivo", "backup", "acesso");
     private static final Map<String, String> ACTIONS = Map.of("start", "Ligou", "stop", "Desligou", "restart", "Reiniciou", "kill", "Encerrou à força");
 
+
     private final Accounts accounts;
     private final Store store;
     private final Daemon daemon;
@@ -98,7 +99,7 @@ final class Web {
         act("zip", "arquivo", request -> "Compactou", Web::paths);
         act("unzip", "arquivo", request -> "Extraiu", request -> request.text("path"));
         act("makebackup", "backup", request -> "Mandou fazer um backup", request -> request.text("title"));
-        act("labelbackup", "backup", request -> "Mudou o backup", request -> request.text("name") + (request.text("title").isBlank() ? "" : ", " + request.text("title").strip()) + (request.body.get("locked").getAsBoolean() ? ", travado" : ""));
+        act("labelbackup", "backup", request -> "Mudou o backup", request -> request.text("name") + (request.text("title").isBlank() ? "" : ", " + request.text("title").strip()) + (request.body.get("locked").getAsBoolean() ? ", protegido de apagar" : ""));
         act("dropbackup", "backup", request -> "Apagou o backup", request -> request.text("name"));
         act("restore", "backup", request -> "Mandou restaurar o backup", request -> request.text("name"));
         act("setagenda", "servidor", request -> request.body.has("id") ? "Mudou a agenda" : "Agendou", request -> request.text("name"));
@@ -238,10 +239,10 @@ final class Web {
     private String changed(Request request) {
         if (request.body.has("name")) return request.text("name").strip();
         Map<String, String> known = new LinkedHashMap<>();
-        known.put("memory", "memória");
+        known.put("memory", "memória RAM");
         known.put("java", "Java");
         known.put("port", "porta");
-        known.put("internal", "quem alcança");
+        known.put("internal", "quem conecta");
         known.put("flags", "opções do Java");
         known.put("environment", "variáveis");
         return known.entrySet().stream().filter(entry -> request.body.has(entry.getKey())).map(Map.Entry::getValue).collect(Collectors.joining(", "));
