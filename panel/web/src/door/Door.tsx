@@ -1,0 +1,26 @@
+import {useEffect, useState} from 'react'
+import {api} from '../api/client'
+import {Brand} from '../shell/Brand'
+import {Field, Input, Password, Sheet} from '../ui'
+import './door.css'
+
+const User = ({first}: {first?: boolean}) => <Field label="Usuário"><Input name="user" required autoFocus={first} autoComplete="username" autoCapitalize="none" spellCheck={false}/></Field>
+const Code = ({hint, first}: {hint?: string, first?: boolean}) => <Field label="Código do aplicativo" hint={hint}>
+  <Input className="code" name="totp" required autoFocus={first} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7}/></Field>
+
+/** A tela de entrar, ou a de criar a primeira conta. */
+export function Door({stage, entered}: {stage: 'login' | 'setup' | 'in', entered: () => void}) {
+  const [pending, setPending] = useState<{secret: string, qr: string}>()
+  useEffect(() => { document.title = 'yukirito' }, [])
+  return <div className="door"><p className="logo"><Brand size={44}/></p>
+    <div className="gateway"><h1>{stage === 'login' ? 'Entrar no painel' : pending ? 'Conectar o aplicativo' : 'Criar a sua conta'}</h1>
+    {stage === 'login' ? <Sheet<'user' | 'password' | 'totp'> verb="Entrar" send={values => api('login', values).then(entered)}>
+      <User first/><Field label="Senha"><Password name="password" required autoComplete="current-password"/></Field><Code/></Sheet>
+    : !pending ? <Sheet<'code' | 'user' | 'password'> key="setup" text="Este painel ainda não tem dono. O código de instalação está no log do painel." verb="Continuar" send={async values => setPending(await api('setup', values))}>
+      <Field label="Código de instalação"><Input name="code" required autoFocus autoComplete="off" spellCheck={false} placeholder="ABCD-EFGH-IJKL"/></Field><User/>
+      <Field label="Senha" hint="Pelo menos 8 caracteres. Quem tem esta senha controla todos os servidores."><Password name="password" required autoComplete="new-password" minLength={8}/></Field></Sheet>
+    : <Sheet<'totp'> key="confirm" text="Leia o código abaixo com um aplicativo autenticador, como o Google Authenticator. Ele vai pedir um número a cada entrada." verb="Criar conta" send={values => api('confirm', values).then(entered)}>
+      <img className="qr" alt="Código QR para o aplicativo autenticador" src={'data:image/svg+xml,' + encodeURIComponent(pending.qr)}/><p className="soft">Não consegue ler? Digite esta chave no aplicativo:</p><code>{pending.secret.replace(/(.{4})(?=.)/g, '$1 ')}</code>
+      <Code first hint="Os 6 números que o aplicativo mostra agora."/></Sheet>}</div>
+  </div>
+}

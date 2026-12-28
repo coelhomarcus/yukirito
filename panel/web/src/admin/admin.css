@@ -1,0 +1,3 @@
+.usage { padding-top: 22px }
+.standing { display: flex; align-items: center; gap: 12px; margin-top: var(--gap); padding: 14px var(--pad); border-radius: var(--round); background: #3ddc8414; > svg { flex: none; color: var(--green) } &.late { background: #ff6b701f; > svg { color: var(--red) } } }
+.ports { margin-top: var(--gap); .named { display: flex; align-items: center; gap: 10px } }

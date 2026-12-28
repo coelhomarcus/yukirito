@@ -1,0 +1,7 @@
+.door {
+  min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 32px 16px; .logo { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 500; letter-spacing: -.0263em }
+  .gateway { width: min(440px, 100%); padding: 28px 32px 32px; border-radius: var(--far); background: var(--card) } h1 { margin-bottom: 20px; font-size: 24px }
+}
+.sheet { display: flex; flex-direction: column; gap: 16px; .button { min-height: 44px } .qr { width: 190px; margin: 0 auto; padding: 10px; border-radius: 18px; background: #fff } code { font: 15px var(--mono); text-align: center; overflow-wrap: anywhere } .code { letter-spacing: .25em } .password .button { min-height: 36px } }
+body:has(.door) .toasts { top: 20px; bottom: auto } /* embaixo, o aviso cobriria o botão */
+@media (max-width: 760px) { .door .gateway { padding: 24px 22px } }

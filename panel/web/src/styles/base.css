@@ -1,0 +1,100 @@
+/* As cores, a letra e os tamanhos do painel inteiro. Para mudar a cara dele, comece aqui. */
+@font-face {
+  font-family: "DM Sans";
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+  --back: #050506; /* o terminal e o que fica por trás */
+  --page: #0b0b0c; /* onde as páginas ficam */
+  --card: #161617;
+  --float: #1b1b1d; /* o que fica por cima da página: janelas, menus e avisos */
+  --raised: #262628; /* o que se clica ou preenche */
+  --hover: #333336;
+  --lit: #434347;
+  --picked: #56565b; /* a escolhida entre poucas */
+  --line: #ffffff12;
+  --ring: #ffffff1a; /* em volta do que flutua */
+  /* o forte e o apagado se separam pela cor, e não pelo peso da letra */
+  --text: #f5f5f7;
+  --soft: #b0b0b5;
+  --faint: #929298;
+  /* o botão principal, e o contorno do que está escolhido ou em foco */
+  --ink: #f5f5f7;
+  --on-ink: #111112;
+  --pink: #ff6fb5;
+  --pink-fill: #cb2f85;
+  --green: #3ddc84;
+  --green-fill: #17803f;
+  --green-lit: #1c964b;
+  --yellow: #ffb800;
+  --red: #ff6b70;
+  --red-fill: #c0333b;
+  --red-lit: #d43f48;
+  /* os cantos: um dentro do outro, cada vez menores. O que se clica é uma pílula */
+  --pill: 99px;
+  --far: 30px; /* janelas */
+  --round: 24px; /* as superfícies */
+  --near: 16px; /* campos, opções e linhas */
+  --out: cubic-bezier(.2, .8, .2, 1); /* chega depressa e para devagar */
+  /* a textura do que está vazio, acabou ou é de antes: é a mesma em toda página */
+  --hatch: repeating-linear-gradient(135deg, #ffffff1f 0 1px, transparent 1px 5px);
+  /* toda página usa a mesma largura, no meio da tela, e a mesma coluna do lado */
+  --wide: 1200px;
+  --edge: 24px;
+  --gap: 16px;
+  /* tudo dentro de uma superfície começa e acaba na mesma coluna, a --pad da borda. Só o fundo do mouse, numa linha, passa --bleed dela */
+  --pad: 24px;
+  --bleed: 12px;
+  --side: 340px;
+  --top: 16px; /* onde para o que acompanha a rolagem */
+  --tall: calc(100dvh - 250px); /* a altura do que rola por dentro, embaixo do título da página */
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font: 400 15px/1.45 "DM Sans", system-ui, sans-serif;
+  letter-spacing: -.011em;
+  color: var(--text);
+  background: var(--page);
+  scrollbar-gutter: stable;
+}
+
+*, ::before, ::after { box-sizing: border-box }
+body { margin: 0; min-height: 100dvh; -webkit-font-smoothing: antialiased }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0 }
+ul, ol { list-style: none }
+h1 { font-size: 32px; line-height: 1.15; font-weight: 500; letter-spacing: -.0263em }
+h2 { font-size: 17px; line-height: 1.3; font-weight: 500; letter-spacing: -.016em }
+h3 { font-size: 15px; line-height: 1.4; font-weight: 500 }
+b, strong, th { font-weight: 500 }
+a { color: inherit; text-decoration: none }
+button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit }
+button { cursor: pointer }
+img, canvas, svg { display: block }
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+::selection { background: var(--pink-fill); color: #fff }
+* { scrollbar-width: thin; scrollbar-color: var(--lit) transparent }
+
+.soft { color: var(--soft) }
+.faint { color: var(--faint) }
+/* um link no meio do texto: o traço acende ao passar o mouse */
+.link { color: var(--text); font-weight: 500; text-decoration: underline 1px #ffffff40; text-underline-offset: 3px; transition: text-decoration-color .15s ease-out; &:hover { text-decoration-color: currentColor } }
+.bad { color: var(--red) }
+.good { color: var(--green) }
+
+/* as cores do jogo. O azul e o preto dele somem no escuro e ficam mais claros */
+.c0 { color: #8a8a9d } .c1 { color: #6b7cff } .c2 { color: #2fc45a } .c3 { color: #22b8b8 } .c4 { color: #f0535a } .c5 { color: #d267e0 } .c6 { color: #ffaa00 } .c7 { color: var(--text) }
+.c8 { color: #8a8a9d } .c9 { color: #7d8cff } .ca { color: #55ff55 } .cb { color: #55ffff } .cc { color: #ff6b6b } .cd { color: #ff75ff } .ce { color: #ffff55 } .cf { color: #fff }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important }
+}
+
+@media (max-width: 1180px) { :root { --side: 270px } }
+@media (max-width: 760px) { :root { --edge: 12px; --gap: 10px; --pad: 18px; --bleed: 10px; --tall: calc(100dvh - 200px); scrollbar-gutter: auto } }
+
+@media (max-width: 760px) { h1 { font-size: 24px } }
+
+.opening { display: grid; place-content: center; min-height: 100dvh }

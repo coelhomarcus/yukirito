@@ -1,0 +1,2 @@
+.backups { .which { display: flex; align-items: center; gap: 14px; font-weight: 500; > svg { flex: none; color: var(--faint) } small { display: block; color: var(--faint); font-size: 14px; font-weight: 400 } } .tight { --row: 60px } .count { margin-top: 14px; font-size: 14px } }
+.turning { animation: turn 1s linear infinite }

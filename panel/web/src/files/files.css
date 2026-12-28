@@ -1,0 +1,54 @@
+.files { border-radius: var(--round); outline: 2px solid transparent; outline-offset: 12px; transition: outline-color .15s ease-out; &.over { outline-color: var(--ink) } .block > header h2 { min-width: 0 } .pending .button.quiet { background: none } }
+/* onde se está: cada pasta volta a ela */
+.trail { display: flex; flex-wrap: wrap; gap: 6px; color: var(--faint); font-size: 15px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere; a { color: var(--soft); transition: color .15s ease-out; &:hover { color: var(--text) } } span { color: var(--text); font-weight: 500 } }
+.file-row {
+  display: flex; align-items: center; gap: 14px; min-height: 52px; margin-inline: calc(-1 * var(--bleed)); padding: 6px var(--bleed); border-radius: 14px; transition: background-color .15s ease-out; &:hover { background: #ffffff0a } &:focus-visible { outline-offset: -2px } > svg { flex: none; color: var(--faint) }
+  b { flex: 1; min-width: 0; overflow-wrap: anywhere } .tag { margin-left: 10px } :is(.size, .when) { flex: none; width: 110px; color: var(--faint); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums } .when { width: 180px; white-space: nowrap }
+}
+/* a caixa de escolher e o menu ficam fora do link */
+.with-menu { position: relative; display: flex; align-items: center; gap: 4px; .file-row { flex: 1; min-width: 0; margin-left: 0; padding-right: calc(var(--bleed) + 36px) } .file-row small { color: var(--faint); font-weight: 400 } > .more-menu { position: absolute; right: -11px; top: 50%; translate: 0 -50% } &:has(.drop) { z-index: 3 } }
+.check { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); cursor: pointer }
+.sending { > div { flex: 1; min-width: 0; .meter { margin-top: 6px } } }
+.file .empty .buttons { display: flex; justify-content: center; gap: 8px; margin-top: 18px; .button:not(.main) { color: var(--text) } }
+
+.file {
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; height: calc(100dvh - 204px); min-height: 460px;
+  h1 { flex: none; .trail { font-size: 17px } } > .note { flex: none; margin: 0; .button { flex: none } }
+  > footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; p { flex: 1 1 200px; color: var(--faint); font-size: 14px } }
+}
+
+.editor {
+  flex: 1; display: flex; flex-direction: column; min-height: 0; border-radius: 20px; background: var(--back); overflow: hidden;
+  > .tools { flex: none; display: flex; align-items: center; gap: 4px; padding: 7px 8px; border-bottom: 1px solid var(--line); [aria-pressed=true] { background: var(--lit); color: var(--text) } .right { display: flex; gap: 2px; margin-left: auto } }
+  .code { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
+  .cm-editor { min-height: 0; font-size: 13px; background: none; color: #e6e6ee; &.cm-focused { outline: 0 } }
+  .cm-scroller { font-family: var(--mono); line-height: 1.65; overscroll-behavior: contain }
+  .cm-gutters { background: var(--back); color: #6d6d82; border-right: 1px solid var(--line) }
+  .cm-activeLine { background: #ffffff0a }
+  .cm-activeLineGutter { background: var(--raised); color: var(--text) }
+  .cm-cursor { border-left: 2px solid var(--pink) }
+  .cm-editor .cm-selectionBackground, .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: #6e2a4d }
+  .cm-matchingBracket, .cm-editor.cm-focused .cm-matchingBracket { background: var(--lit); color: #ffe9a8 }
+  .cm-searchMatch { background: #6b4e12 }
+  .cm-searchMatch-selected { background: #a87a14 }
+  .cm-selectionMatch { background: #3a3222 }
+  .cm-foldPlaceholder { padding: 0 6px; border: 0; background: var(--lit); color: var(--soft) }
+  .cm-panels { background: var(--card); color: var(--text); border-color: var(--line) }
+  .cm-panel.cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 44px 10px 10px; font: 14px "DM Sans", system-ui, sans-serif; > * { margin: 0 } br { flex-basis: 100%; height: 0; content: "" } label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--soft) } input[type=checkbox] { accent-color: var(--ink) } }
+  .cm-textfield { min-height: 34px; padding: 4px 14px; border: 0; border-radius: 12px; outline: 2px solid transparent; outline-offset: -2px; background: var(--raised); color: var(--text); font: inherit; &:focus-visible { background: var(--page); outline-color: var(--ink) } }
+  .cm-button { min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--pill); background: var(--raised); color: var(--text); font: inherit; font-weight: 500; &:hover, &:active { background: var(--hover) } }
+  .cm-panel.cm-search [name=close] { top: 9px; right: 10px; width: 30px; height: 30px; padding: 0; border-radius: 50%; color: var(--soft); font-size: 20px; line-height: 1; cursor: pointer; &:hover { background: var(--hover); color: var(--text) } }
+  .cm-tooltip { border: 0; border-radius: 14px; background: var(--float); box-shadow: 0 0 0 1px var(--ring); color: var(--text); overflow: hidden }
+  .cm-changedLine, .cm-insertedLine { background: #3ddc8424 !important }
+  .cm-changedText { background: #3ddc8447 !important }
+  .cm-deletedChunk { padding-left: 6px; background: #ff6b7021; .cm-deletedText { background: #ff6b7059 !important } .cm-chunkButtons { inset-inline-end: 8px } .button { min-height: 24px; padding: 0 9px; font: 500 13px "DM Sans", system-ui, sans-serif } }
+  .cm-collapsedLines { background: var(--card); color: var(--soft); font-family: "DM Sans", system-ui, sans-serif; &::before, &::after { color: var(--faint) } }
+}
+
+@media (max-width: 760px) {
+  .check { width: 22px; height: 22px } .file-row .when { display: none } .file-row .size { width: auto }
+  .file { gap: 10px; height: calc(100dvh - 150px); > footer { .button { flex: 1 } p { flex-basis: 100% } } > .note { flex-wrap: wrap } }
+  .cm-textfield { font-size: 16px }
+  /* três botões ao lado do texto só cabem sem os ícones */
+  .files .pending { gap: 4px; padding-left: 16px; p span { display: none } .button { flex: none } .button:not(.icon) { padding-inline: 11px; svg { display: none } } }
+}

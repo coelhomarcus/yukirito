@@ -1,0 +1,26 @@
+/* um cartão por servidor, com o estado na borda da direita */
+.servers { display: grid; gap: 8px; container-type: inline-size }
+.server {
+  --state: var(--lit); position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) repeat(4, 92px); align-items: center; gap: 0 16px; min-height: 84px; padding: 12px 36px 12px 20px; border-radius: var(--round); background: var(--card); transition: background-color .15s ease-out, scale .15s ease-out;
+  &:hover { background: var(--raised) } &:active { scale: .995 } &::after { content: ""; position: absolute; right: 8px; top: 10px; bottom: 10px; width: 8px; border-radius: var(--pill); background: var(--state); opacity: .6; transition: opacity .15s ease-out } &:hover::after { opacity: 1 }
+  &.on { --state: var(--green) } &.busy { --state: var(--yellow) } &.fail { --state: var(--red) }
+  .named { min-width: 0; b { display: block; font-size: 17px; overflow-wrap: anywhere } small { display: block; margin-top: 1px; color: var(--soft); font-size: 14px } }
+  .address { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; svg { flex: none; color: var(--faint) } }
+  .used { min-width: 0; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; > span { display: flex; align-items: center; gap: 8px } svg { flex: none; color: var(--faint) } small { display: block; margin-top: 1px; padding-left: 25px; color: var(--faint); font-size: 12px } }
+}
+/* o ícone de algo, dentro de um círculo */
+.glyph { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--raised); color: var(--soft); .server:hover & { background: var(--hover) } &.warn { background: #ffb8001f; color: var(--yellow) } &.bad { background: #ff6b7024; color: var(--red) } }
+@container (max-width: 900px) { .server { grid-template-columns: 44px minmax(0, 1fr) repeat(4, 78px); gap: 0 12px } }
+/* no celular, o que ele toma vai para baixo do nome */
+@container (max-width: 640px) { .server { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 16px 32px 16px 16px; .named { flex: 1 0 calc(100% - 62px) } .used { small { display: none } > span { gap: 6px } &:empty { display: none } } } }
+
+.empty.first { padding-top: 14vh; h1 { color: var(--text); font-size: 24px } .button { margin-top: 10px } }
+
+/* criar um servidor */
+.create {
+  .programs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px } .option { min-height: 48px; padding: 0 8px }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; > :only-child { grid-column: 1 / -1 } } .heed { margin: 0 } .setting { margin: 0 }
+}
+.advanced { summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 32px; border-radius: 8px; color: var(--soft); font-weight: 500; cursor: pointer; list-style: none; &::-webkit-details-marker { display: none } &:hover { color: var(--text) } svg { transition: rotate .2s var(--out) } } &[open] summary { margin-bottom: 14px; svg { rotate: 90deg } } }
+.agree { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ink) } }
+@media (max-width: 760px) { .create { .programs { grid-template-columns: repeat(2, minmax(0, 1fr)) } .pair { grid-template-columns: minmax(0, 1fr) } } }
