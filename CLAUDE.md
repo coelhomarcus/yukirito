@@ -1,7 +1,7 @@
 # yukirito
 
-A manager of Minecraft servers, like Pterodactyl: the panel creates servers, installs their program, and takes care of their console, files, backups and schedules.
-Always answer in Brazilian Portuguese. Read README.md before changing anything.
+A manager of Minecraft servers: the panel creates servers, installs their program, and takes care of their console, files, backups and schedules.
+Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before changing anything.
 
 ## Parts
 
@@ -9,14 +9,17 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
   It keeps everything in its `data` folder and has no database: it brings the servers up even with the panel off.
 - `panel` (Java, package `yukirito.panel`): the accounts, the activity and who serves the page. PostgreSQL is only its own. It never touches a server directly:
   it asks the daemon, with the `DAEMON_TOKEN`.
-- `panel/web`: the page, in React and TypeScript.
+- `panel/web`: the page, in React, TypeScript, React Router and Tailwind CSS, with Bun. Node isn't used.
 
 ## Language
 
-- Everything that is only for who works on the project is in English: this file, the README and any other documentation, the commits and pull requests, the comments, and the names of files, folders,
+- Everything that is only for who works on the project is in English: this file, the README, the guides in `docs` and any other documentation, the commits and pull requests, the comments, and the names of files, folders,
   classes, functions, variables, tests and services of Docker.
 - Portuguese is only for who uses the panel: the texts of the page, the errors and the messages of the daemon and of the panel, and the addresses of the page. In the documentation, a button, tab or message is quoted as it appears there.
 - A migration already applied never changes, not even a comment: `0001_accounts.sql` keeps its two lines in Portuguese, because the panel refuses to start if the file differs from the one it applied.
+
+- The README is short: what the project is, what it does and where to go next. The details are in the guides: `docs/SERVERS.md` (how the servers work), `docs/DEPLOY.md` and `docs/DEVELOPMENT.md`. A new variable also goes in `.env.example`.
+- The documentation speaks of this project by itself: never compare it with other panels, nor say what inspired it.
 
 ## Commits
 
@@ -29,8 +32,8 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 ## How to work
 
 - Before any change: `git pull --ff-only`. If it refuses, never discard or force anything: tell the user.
-- Ask before adding a package, of npm or Maven, or downloading a program for the project.
-- Tests: `./mvnw package` for the Java and, in `panel/web`, `npm test` and `npm run build`. Check the page on the computer and at 375 px wide.
+- Ask before adding a package, of the page or of Maven, or downloading a program for the project.
+- Tests: `./mvnw package` for the Java and, in `panel/web`, `bun run check`. Check the page on the computer and at 375 px wide.
 - When a request changes in `Web.java`, change `panel/web/src/api/types.ts` with it. No script or style written in the page: the security policy refuses it.
 - Every change to the database is a new file in `panel/migrations`. Never edit one that was already applied.
 - Stop only the programs you started, by their id. Never `pkill -f`.
@@ -52,12 +55,16 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
 
 ## The page
 
-- The layout is that of Pterodactyl (github.com/pterodactyl/panel), 1 to 1, with our own parts and colors: before placing something new, see where Pterodactyl puts it. What is of one server goes in it, the rest in **Administração**,
+- What is of one server goes in it, the rest in **Administração**,
   and nothing is changed in two places. When in doubt, less on the page.
+- Addresses are paths, never with a `#`, and in Portuguese: `/servidor/<id>/arquivos`. They are made by `serverPath` and the names in `src/address.ts`, read by React Router's `Routes`, and opened by `Link` or `useNavigate`.
+  Every one opens by itself when reloaded: a new first part also goes in `Assets.PLACE`, in the panel. An address that changes keeps leading to the new one.
+- Styles are Tailwind classes, written where they are used. What more than one place uses is a piece of `src/ui` or a name in `src/ui/looks.ts`, never a new class in CSS. `src/styles.css` only has the theme, the base of the page and what classes can't reach: the
+  list of a `select` and the elements that CodeMirror writes. Colors, corners and sizes of text come from the theme, and `max-md` is the phone.
 - There is a single kind of account, without permissions or sub-users.
 - Text of the page in Portuguese, short.
-- Almost black, with line icons (lucide). The colors are the variables of `src/styles/base.css`, and the buttons, rows and windows are those of `src/ui`. Flat colors, never a gradient.
-- Each subject is a `Block`: a round surface without an outline, a step lighter than the page. A `Block` never goes inside another. Inside it everything starts and ends on the same column, `--pad` from the edge.
+- Almost black, with line icons (lucide). The colors are those of the theme, in `src/styles.css`, and the buttons, rows and windows are those of `src/ui`. Flat colors, never a gradient.
+- Each subject is a `Block`: a round surface without an outline, a step lighter than the page. A `Block` never goes inside another. Inside it everything starts and ends on the same column, `pad` from the edge.
 - What opens to change one thing is a `Modal`: name on top, buttons at the bottom, closes on the X, on Esc and by clicking outside, and on the phone it comes up from the bottom. Its button says exactly what will happen.
 - What is clicked is a pill, and the main one (`look="main"`), one per page, is white. What stops or erases something is `look="risky"`. Turning on is green. Erasing a server asks to type its name.
 - A number that matters is big, with its name and what explains it. What stands out does so by size and by the three grays of the text, never by bold: no `font-weight` above 500.
@@ -65,11 +72,11 @@ Always answer in Brazilian Portuguese. Read README.md before changing anything.
   They are the only icons with color. What is a file, an action or a part of a server has a line icon that tells it apart (`files/icons.ts`, `log/entries.ts`, `servers/tabs.ts`).
 - Nothing ambiguous: whoever never saw the panel has to know what each thing is without guessing. It is always **RAM** or **Memória RAM**, never only "memória", and **Disco** or **Espaço em disco**. A number has its name written next to it, never only an icon, and a field says its unit.
 - No bar, stripe or underline glued to the edge of something round: it never fits the corner. What is open or chosen has a light round background, and the state of a server is its dot and its words, in the color of the state. The mark of a server that is off is dimmed.
-- How the server appears in the game's list (`src/listing`) is a copy of the game, in its measures: `--dot` is one dot of the game and is always a whole number of pixels, or the letters blur.
+- How the server appears in the game's list (`src/listing`) is a copy of the game, in its measures: there `--spacing` is one dot of the game and is always a whole number of pixels, or the letters blur.
   Its font is `macsMinecraft`, under the OFL, never the game's own: keep `letters/OFL.txt` next to it and the credit in the README. It is only for what shows the game, and is where bold is allowed.
 - A tab that doesn't serve for a program isn't shown (`tabsOf`, in `servers/tabs.ts`). All the tabs of a Paper fit in one row at 1366 px: one more has to fit too.
 - The page takes nothing from outside, except the pictures of Modrinth and the skins of Mojang.
 - The address of a server is always `useAddress`, never the domain of the panel: behind Cloudflare the game doesn't get through it.
 - A player always shows as `Player`, with the head and the name that open the skin (`src/skin`). The 3D is our own WebGL, without a library. The game's standard skins aren't here, since they are Mojang's.
 - In the console, what the daemon says comes from **YUKIRITO**, in capital letters and bold: it is one of the few places where bold is allowed.
-- A button with only an icon always has a `title`. Class names are shared by the whole page: before creating one, search the other `.css` files.
+- A button with only an icon always has a `title`.

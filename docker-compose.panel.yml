@@ -1,4 +1,4 @@
-# The panel. The steps are in the README. Start it after the daemon.
+# The panel. The steps are in docs/DEPLOY.md. Start it after the daemon.
 services:
   panel:
     build:

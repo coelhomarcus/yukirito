@@ -1,4 +1,4 @@
-# The daemon and the servers. The steps are in the README. Start this one before the panel: it creates the network of the two.
+# The daemon and the servers. The steps are in docs/DEPLOY.md. Start this one before the panel: it creates the network of the two.
 services:
   daemon:
     build:
