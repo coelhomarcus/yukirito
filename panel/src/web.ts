@@ -55,8 +55,9 @@ export function serve(page: Page, accounts: Accounts, store: Kept, daemon: Daemo
   async function receive(asked: Asked, request: IncomingMessage) {
     const query = queryOf(request), server = query.get('server')
     if (request.headers['content-length'] === undefined) throw new Refusal(411, 'Falta o tamanho do arquivo.')
-    //without a server, it is a modpack to create one with, which is what is written down
-    const answer = await daemon.send<{whole: boolean}>(server === null ? only(query, 'id', 'from', 'total') : only(query, 'server', 'path', 'id', 'from', 'total'), request)
+    //without a server, it is what one is created with, which is what is written down
+    const to = server !== null ? ['server', 'path'] : query.has('import') ? ['import'] : []
+    const answer = await daemon.send<{whole: boolean}>(only(query, ...to, 'id', 'from', 'total'), request)
     if (server !== null && answer.whole) await log(asked, 'arquivo', 'Enviou', query.get('path')!, server)
     return answer
   }

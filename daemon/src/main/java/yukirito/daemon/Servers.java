@@ -44,6 +44,7 @@ final class Servers {
     private final Usage usage;
     final Memory meter = new Memory();
     private final OwnPacks packs;
+    private final Imports imports;
     private final Notices notices;
     private volatile boolean closing;
     private volatile Projects projects;
@@ -58,16 +59,18 @@ final class Servers {
         this.software = software;
         this.memory = memory;
         packs = new OwnPacks(this);
+        imports = new Imports(this);
         notices = new Notices(this.data);
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
         Folder.erase(copies());
-        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins", "packs", "usage"}) {
+        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins", "packs", "imports", "usage"}) {
             Path folder = Files.createDirectories(this.data.resolve(name));
             Identity.permit(folder, name.equals("files") || name.equals("copies") ? "rwx--x--x" : "rwx------");
         }
         Identity.permit(this.data, "rwx--x--x");
         load();
+        imports.sweep();
     }
 
     private void load() throws IOException {
@@ -103,6 +106,18 @@ final class Servers {
     void start() {
         usage.recall();
         usage.start();
+        Thread.ofVirtual().name("sobras").start(() -> {
+            while (!closing) {
+                try {
+                    Thread.sleep(3_600_000);
+                    imports.sweep();
+                } catch (InterruptedException e) {
+                    return;
+                } catch (IOException e) {
+                    System.err.println("Sobrou um .zip sem servidor: " + e.getMessage());
+                }
+            }
+        });
         List<Server> wanted = sorted().stream().filter(server -> server.read(one -> one.wanted)).toList();
         Thread.ofPlatform().daemon().name("volta").start(() -> {
             for (Server server : wanted) {
@@ -174,6 +189,11 @@ final class Servers {
     /** The modpacks that somebody sent. */
     OwnPacks packs() {
         return packs;
+    }
+
+    /** The servers from other places that somebody sent. */
+    Imports imports() {
+        return imports;
     }
 
     Usage usage() {
@@ -330,6 +350,17 @@ final class Servers {
             if (!body.has("eula") || !body.get("eula").getAsBoolean()) throw new IllegalArgumentException("Aceite a EULA do Minecraft para criar o servidor.");
             one.eulaBy = body.has("user") ? body.get("user").getAsString() : "";
             one.eulaAt = System.currentTimeMillis();
+        }
+        if (body.has("brought")) {
+            imports.choose(one, body, use -> {
+                JsonObject port = new JsonObject();
+                port.addProperty("port", 0);
+                port.addProperty("use", use);
+                JsonArray extra = new JsonArray();
+                extra.add(port);
+                one.extra = checkExtra(extra, one.port, null);
+                return one.extra.getFirst().port();
+            });
         }
         if (origin != null) {
             one.origin = origin;
@@ -543,8 +574,10 @@ final class Servers {
         usage.forgetAll(server.id);
         try {
             packs.sweep();
+            Definition.Brought brought = server.read(one -> one.brought);
+            if (brought != null) imports.drop(brought.id());
         } catch (IOException e) { //the server is already gone, and they are looked at again when another one is sent
-            System.err.println("Sobrou um modpack sem servidor: " + e.getMessage());
+            System.err.println("Sobrou um arquivo sem servidor: " + e.getMessage());
         }
     }
 }

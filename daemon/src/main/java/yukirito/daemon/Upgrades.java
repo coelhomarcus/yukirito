@@ -121,7 +121,10 @@ final class Upgrades {
             @Override
             public void place(Software.Workshop workshop) throws IOException {
                 move[0].place(server);
-                install(server, software, version, null, workshop, one -> one.pack = null);
+                install(server, software, version, null, workshop, one -> {
+                    one.pack = null;
+                    one.pinned = "";
+                });
                 try {
                     addons.recount(server);
                 } catch (IOException e) { //only a number on the page

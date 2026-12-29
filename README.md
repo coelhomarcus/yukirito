@@ -21,6 +21,7 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 
 - **Servers** with Paper, Purpur, Vanilla, Fabric, Forge, NeoForge, Velocity or your own jar, installed from the official source with the right Java.
 - **Modpacks** from Modrinth, or a `.mrpack` of your own: the server is created with its mods, its settings and the exact program it asks for. Later it goes to a newer version of the modpack, with a backup made just before.
+- **Bring a server you already have**: send its `.zip` and follow the steps. Its world, plugins, mods and settings come, and the RAM, who can join and the ports are for you to choose.
 - **A pack for the players** of a server with mods: one file with the same mods in the same versions, which each friend opens in their launcher.
 - **Another version of Minecraft** in one click: it says before which plugins and mods work there, updates the ones that need it, and makes a backup first.
 - **From GitHub**: a repository with a `yukirito.json` becomes a whole network of servers, and each new version of it arrives with one button. See [servers from GitHub](docs/GITHUB.md).

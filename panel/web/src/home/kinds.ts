@@ -8,6 +8,7 @@ export const KINDS: readonly Kind[] = [
   {id: 'mods', name: 'Com mods', about: 'Itens e máquinas novas. Cada jogador instala os mesmos mods.', programs: ['fabric', 'neoforge', 'forge'], memory: 4096},
   {id: 'pack', name: 'Com um modpack', about: 'Muitos mods já escolhidos e configurados para funcionar juntos.', programs: [], memory: 4096, to: MODPACKS},
   {id: 'pure', name: 'Minecraft puro', about: 'O jogo como a Mojang fez, sem nada a mais.', programs: ['vanilla'], memory: 2048},
+  {id: 'bring', name: 'Um que já tenho', about: 'O .zip de um servidor de outro lugar, com o mundo, os plugins ou mods e as configurações.', programs: [], memory: 4096},
   {id: 'network', name: 'Rede de servidores', about: 'Um endereço só, que leva os jogadores aos outros servidores.', programs: ['velocity'], memory: 512},
   {id: 'github', name: 'Do GitHub', about: 'Um ou vários servidores já prontos num repositório, com as versões novas dele.', programs: [], memory: 2048, to: GITHUB}
 ]

@@ -23,6 +23,10 @@ export interface Server {
   install: 'INSTALLING' | 'FAILED' | 'READY'
   /** It is being made from another one, and has nothing to download. */
   copying?: boolean
+  /** Its files are coming from the .zip of a server from another place. */
+  bringing?: boolean
+  /** The only build that is installed of its version, the one that it had in that other place. */
+  pinned?: string
   /** Where the installation is, or the update of the modpack, in bytes. Missing while it looks for what to download. `total` is 0 if the source doesn't say, and with `setup` it is already the installer that runs. */
   progress?: {done: number, total: number, setup: boolean}
   /** Why it wasn't installed. */
@@ -112,6 +116,8 @@ export interface NewServer {
   pack?: string
   /** Or the id of one that was sent. */
   own?: string
+  /** Or a server from another place, with what was chosen of what came in it: the daemon refuses if any is missing. */
+  brought?: {id: string, /** The same build, instead of the newest. */ same: boolean, online: boolean, operators: string[], flags: boolean, voice: boolean}
   memory: number
   java?: number
   port?: number
@@ -262,8 +268,40 @@ export interface PackRelease extends Release {
   minecraft: string
 }
 
+/** A server from another place, which was sent. What it says only suggests: nothing of it counts without being chosen. */
+export interface SentServer {
+  id: string
+  /** Of its folder, or empty. */
+  name: string
+  /** In bytes: what comes, and what stays out. */
+  size: number
+  left: number
+  /** Empty when nobody can tell. `like` is what it really was, when the program here only takes its place. */
+  software: string
+  version: string
+  build: string
+  like: string
+  /** The version that last saved the world. */
+  world?: string
+  mods: number
+  modsOff: number
+  plugins: number
+  pluginsOff: number
+  players: number
+  /** In MB, or 0. */
+  memory: number
+  flags: string
+  online: boolean
+  whitelist: boolean
+  allowed: number
+  remote: boolean
+  operators: string[]
+  port?: number
+  /** The port of its voice chat. */
+  voice?: number
+}
 /** What the last piece of an upload is answered. */
-export interface Uploaded { whole?: boolean, pack?: SentPack }
+export interface Uploaded { whole?: boolean, pack?: SentPack, brought?: SentServer }
 /** What is in a modpack that was sent. */
 export interface SentPack { id: string, title: string, version: string, software: string, minecraft: string, mods: number }
 /** What who plays has to install, already made. `why` is what is known of each mod, and `goes` those that are in it. With a modpack, it is the `base`, and only the others are in `mods`. */
@@ -448,6 +486,7 @@ export interface Calls {
   create: [NewServer, {id: string}]
   /** How much of an upload already came, and what was answered if it came whole. Whoever was still sending it is cut. */
   uploaded: [{id: string}, {size: number, done?: Uploaded}]
+  dropupload: [{id: string}, None]
   /** Another one like it, off. Without `backup`, as it is now. */
   duplicate: [Of<{name: string, backup?: string}>, {id: string}]
   delete: [Of<{name: string}>, None]

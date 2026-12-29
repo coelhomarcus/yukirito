@@ -68,6 +68,8 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - What a mod is and needs is read from its .jar, in `Needs`, for the program that will run it. When in doubt it is taken as nothing: a warning that isn't true is worse than a missing one.
   Everything arrives in a temporary folder first, and the program goes in after it, from its official source, in the build that the list asks for (`Definition.Pack.build`).
   The authors say that almost everything goes to the server: what the page of each mod says doesn't work there is left out, except what another mod needs (`Needs`), and the console says what was left out.
+- What comes in a server from another place (`Imports`) only suggests: the RAM, the options of Java, the accounts, the operators and the ports never count without the person choosing them, and both the page (`home/steps.ts`) and the daemon refuse when one is missing.
+  Its program is only recognized by its files (`Detected`), which are read and never run, and what isn't certain is asked. The program itself never comes: it is downloaded again, in the same build if the person wants (`Definition.pinned`).
 - An upload goes on from what already arrived, which only the daemon knows (`Transfers.arrived`). No request of the page may be bigger than a piece or wait for a long job, because of what may be in front of the panel.
 - A repository (`Projects`) is written by anyone: `Manifest` refuses a field it doesn't know, and nothing in it leads out of the folder of the server. A new field goes in `Manifest`, `docs/yukirito.schema.json` and `docs/GITHUB.md` together.
   The daemon only reads GitHub, never writes there, and its key and tokens never go to the page, to a server, nor to where a download is redirected.

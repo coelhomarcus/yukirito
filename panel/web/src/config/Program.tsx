@@ -42,10 +42,10 @@ function Form({server, details}: {server: Server, details: Details}) {
 }
 
 function Reinstall({server}: {server: Server}) {
-  const navigate = useNavigate(), [busy, work] = useBusy(), {id, name, install, software, version, pack} = server, on = isRunning(server), own = software === 'custom'
+  const navigate = useNavigate(), [busy, work] = useBusy(), {id, name, install, software, version, pack, pinned} = server, on = isRunning(server), own = software === 'custom'
   async function start() {
     if (await ask(`Reinstalar ${name}?`, 'O programa é baixado de novo, na mesma versão. O mundo, os plugins e as configurações ficam.', 'Reinstalar', false) && await work(() => api('reinstall', {server: id}))) navigate(serverPath(id))
   }
-  return <Block title="Reinstalar"><p className="max-w-[75ch] text-soft">{own ? 'Um jar próprio não se reinstala: envie outro server.jar em Arquivos.' : `Baixa de novo o programa da versão ${version}, ${pack ? 'com a compilação que o modpack pede' : 'com a compilação mais nova'}. O mundo, os plugins e as configurações ficam.${on ? ' Desligue o servidor primeiro.' : ''}`}</p>
+  return <Block title="Reinstalar"><p className="max-w-[75ch] text-soft">{own ? 'Um jar próprio não se reinstala: envie outro server.jar em Arquivos.' : `Baixa de novo o programa da versão ${version}, ${pack ? 'com a compilação que o modpack pede' : pinned ? `com a mesma compilação que ele já usava, a ${pinned}` : 'com a compilação mais nova'}. O mundo, os plugins e as configurações ficam.${on ? ' Desligue o servidor primeiro.' : ''}`}</p>
     {!own && <Button className="mt-3.5" icon={RefreshCw} disabled={busy || on || install === 'INSTALLING' || !!server.busy} onClick={start}>Reinstalar</Button>}</Block>
 }

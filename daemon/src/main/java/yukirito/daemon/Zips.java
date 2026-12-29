@@ -8,10 +8,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.function.LongConsumer;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
@@ -22,12 +24,13 @@ final class Zips {
     record Limits(long bytes, int files, int ratio) {
         /** Leaves some of the disk for the servers. */
         static Limits of(Path disk) throws IOException {
-            return new Limits(Math.max(0, Files.getFileStore(disk).getUsableSpace() - (1L << 30)), 200_000, 200);
+            return new Limits(Math.max(0, Files.getFileStore(disk).getUsableSpace() - (1L << 30)), MOST_FILES, 200);
         }
     }
 
     /** Below this, no file is suspicious for being well compressed. */
     private static final long SMALL = 100L << 20;
+    static final int MOST_FILES = 200_000;
 
     private Zips() {
     }
@@ -77,6 +80,32 @@ final class Zips {
         one.setTime(entry.modified());
         zip.putNextEntry(one);
         zip.closeEntry();
+    }
+
+    /** Only some of its files. @param files by where each one goes in the target, with their paths already checked @param target a folder of the daemon, never one of a server @param progress hears how many bytes came out */
+    static void extract(ZipFile zip, Map<String, ZipEntry> files, Path target, Limits limits, LongConsumer progress) throws IOException {
+        long total = 0, read = 0;
+        byte[] buffer = new byte[1 << 16];
+        try {
+            for (Map.Entry<String, ZipEntry> each : files.entrySet()) {
+                Path file = target.resolve(each.getKey());
+                Files.createDirectories(file.getParent());
+                read += Math.max(0, each.getValue().getCompressedSize());
+                try (InputStream input = zip.getInputStream(each.getValue()); OutputStream output = Files.newOutputStream(file)) {
+                    for (int count; (count = input.read(buffer)) > 0; ) {
+                        if (Thread.currentThread().isInterrupted()) throw new IOException("parou no meio");
+                        total += count;
+                        if (total > limits.bytes) throw new IllegalArgumentException("O que está neste .zip não cabe no disco.");
+                        if (total > SMALL && total / limits.ratio > read) throw new IllegalArgumentException("Este .zip é uma armadilha: ele cresce demais ao ser aberto.");
+                        output.write(buffer, 0, count);
+                        progress.accept(total);
+                    }
+                }
+                if (each.getValue().getTime() > 0) Files.setLastModifiedTime(file, java.nio.file.attribute.FileTime.fromMillis(each.getValue().getTime()));
+            }
+        } catch (ZipException e) {
+            throw new IllegalArgumentException("Este .zip está estragado ou tem uma senha.");
+        }
     }
 
     /** @param target a folder of the daemon, never one of a server */

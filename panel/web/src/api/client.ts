@@ -30,10 +30,14 @@ export type Sent = (bytes: number, waiting?: boolean) => void
 export const upload = (server: string, path: string, file: File, sent: Sent, signal: AbortSignal) => pieces({server, path}, file, sent, signal)
 /** Sends a modpack, to create or update a server with it. */
 export const uploadPack = async (file: File, sent: Sent, signal: AbortSignal) => (await pieces({}, file, sent, signal)).pack!
+/** Sends a server from another place. @param id made by `uploadId`, the same to go on with one that stopped in the middle */
+export const uploadServer = async (file: File, id: string, sent: Sent, signal: AbortSignal) => (await pieces({import: '1'}, file, sent, signal, id)).brought!
+export const uploadId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join('')
+
 /** When the connection drops it goes on from what already arrived, which only the daemon knows: the piece may be there, and only its answer was lost. */
-async function pieces(to: Record<string, string>, file: File, sent: Sent, signal: AbortSignal): Promise<Uploaded> {
-  const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join('')
-  let from = 0, lost = false, tries = 0, since = 0
+async function pieces(to: Record<string, string>, file: File, sent: Sent, signal: AbortSignal, before?: string): Promise<Uploaded> {
+  const id = before ?? uploadId()
+  let from = 0, lost = before !== undefined, tries = 0, since = 0
   for (;;) {
     try {
       if (lost) {

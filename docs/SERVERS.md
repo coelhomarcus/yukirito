@@ -74,6 +74,28 @@ Everything is downloaded first, and then a backup is made. If anything fails, or
 
 Some modpacks don't bring all their mods, because the author sends each person to download the rest from another site. **Mods** lists the ones that others ask for and aren't there, with who asks for each, and the console page warns about it. Look for them with **Buscar**, or download them from the site of the author and send them in **Arquivos**, to the `mods` folder. This is read from the mods themselves, so it works for any server with mods, not only for those of a modpack. It doesn't check versions.
 
+## A server that you already have
+
+**Criar servidor**, **Um que já tenho**, brings a server from another place, from a `.zip` of its whole folder, the one with the `server.properties`. Turn it off before you make the `.zip`, so its world comes complete.
+
+It works with one server of Paper, Purpur, Vanilla, Fabric, Forge or NeoForge. A Spigot or a CraftBukkit comes as a Paper, which runs the same plugins and converts its world: keep your `.zip`. A proxy, a Quilt, a hybrid such as Mohist and a `.zip` with several servers are refused, and the window says why.
+
+The program, its version and its build are recognized by the files that they leave, and nothing of the `.zip` is run to find out. When it isn't certain, you choose. The world never goes to an older version of Minecraft than the one that last saved it.
+
+**What came in it only suggests.** Nothing of this counts until you choose it, and the daemon refuses to create the server if a choice is missing:
+
+- the RAM, which has to fit in the machine, whatever the server used before;
+- the options of Java, which stay out unless you turn them on;
+- which accounts can join. If it changes, the game sees each player as another person, who comes back without their items and at the start of the world;
+- the operators: only those you mark stay;
+- the ports, of the game and of the voice chat, when it has Simple Voice Chat.
+
+The remote control of the game (RCON) is always turned off. The server starts by itself only if you ask.
+
+What comes is the worlds, the plugins or mods, also those that are off, and the settings. The program, its libraries, the scripts that started it, the logs and the crash reports stay out: the program is downloaded again from its official source, in the same build if you want, which **Reinstalar** also keeps.
+
+The `.zip` goes in pieces of 8 MB, below the limit of what may be in front of the panel, such as Cloudflare. If the connection drops, it goes on by itself from what already arrived. If you close the page, choose the same file again within 6 hours and it goes on too. The `.zip` is erased from the machine when the server has its files, or after 6 hours without being used. Until then, the disk needs room for the `.zip` and for what is in it.
+
 ## From GitHub
 
 **Do GitHub**, in **Criar servidor**, creates all the servers of a repository at once, and updates them when it has a new version. The [GitHub guide](GITHUB.md) has the format of `yukirito.json`, an example to copy, an Action that builds plugins, and what an update does.
@@ -133,6 +155,7 @@ data/backups/<id>/       its backups
 data/notices.json        the webhook of Discord and what is told there
 data/usage/<id>.txt      the RAM, the processor and the players of the last 7 days
 data/packs/<id>.mrpack   a modpack that you sent, while a server or a backup has it
+data/imports/<id>.zip    a server that you sent, until it is created
 data/copies/             the databases being copied, only while a backup is made
 data/logs/<id>.log       the last lines of its console
 ```

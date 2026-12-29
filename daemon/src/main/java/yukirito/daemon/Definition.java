@@ -47,6 +47,17 @@ final class Definition {
     record Copy(String server, String backup) {
     }
 
+    /**
+     * The .zip of a server from another place, and what the person chose of what came in it.
+     *
+     * @param id one of the Imports
+     * @param online if only the accounts of Minecraft enter
+     * @param operators the only ones that go on being so
+     * @param voice the port its voice chat gets here, or 0 to leave it as it came
+     */
+    record Brought(String id, boolean online, List<String> operators, int voice) {
+    }
+
     /** Becomes as another version of the repository says, except in what somebody changed here. */
     void follow(Wish next) {
         Wish now = origin.wish();
@@ -72,12 +83,16 @@ final class Definition {
     String id, name;
     /** The id of a Software, a version of it, and which build of that version. */
     String software, version = "", build = "";
+    /** The only build that is installed of that version, as its mods were used with it in another place. Empty for the newest. */
+    String pinned = "";
     /** Null in one made without a modpack. */
     Pack pack;
     /** Null in one that somebody created here. */
     Origin origin;
     /** Null as soon as it has all the files of the other. */
     Copy copy;
+    /** Null as soon as it has the files of the .zip. */
+    Brought brought;
     /** The backup it goes back to if the daemon stops while its version or its modpack is being changed, empty out of that. */
     String undo = "";
     Install install = Install.INSTALLING;

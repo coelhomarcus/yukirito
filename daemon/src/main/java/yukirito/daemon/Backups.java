@@ -38,10 +38,10 @@ final class Backups {
     }
 
     /** What the server ran when it was made, without which its files may not even start. */
-    private record Program(String version, String build, int needs, List<String> launch, Definition.Pack pack, Definition.Origin origin, Placed placed) {
+    private record Program(String version, String build, String pinned, int needs, List<String> launch, Definition.Pack pack, Definition.Origin origin, Placed placed) {
         static Program of(Server server) throws IOException {
             Placed placed = server.placed();
-            return server.read(one -> new Program(one.version, one.build, one.needs, List.copyOf(one.launch), one.pack, one.origin, one.origin == null ? null : placed));
+            return server.read(one -> new Program(one.version, one.build, one.pinned, one.needs, List.copyOf(one.launch), one.pack, one.origin, one.origin == null ? null : placed));
         }
     }
 
@@ -338,6 +338,7 @@ final class Backups {
                 if (program == null) return;
                 one.version = program.version;
                 one.build = program.build;
+                one.pinned = program.pinned == null ? "" : program.pinned;
                 one.needs = program.needs;
                 one.launch = new ArrayList<>(program.launch);
                 one.pack = program.pack;
@@ -463,6 +464,7 @@ final class Backups {
                 if (program == null) return;
                 one.version = program.version;
                 one.build = program.build;
+                one.pinned = program.pinned == null ? "" : program.pinned;
                 one.needs = program.needs;
                 one.launch = new ArrayList<>(program.launch);
                 one.pack = program.pack;

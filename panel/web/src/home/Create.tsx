@@ -1,4 +1,4 @@
-import {ArrowLeft, ArrowRight, Check, CircleAlert, Copy, FolderGit2, FolderOpen, Package, SquareTerminal} from 'lucide-react'
+import {ArrowLeft, ArrowRight, Check, CircleAlert, Copy, FolderGit2, FolderOpen, Package, PackageOpen, SquareTerminal} from 'lucide-react'
 import {useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode} from 'react'
 import {useNavigate} from 'react-router'
 import {serverPath} from '../address'
@@ -17,6 +17,8 @@ import {ADVANCED, Opens} from '../ui/Advanced'
 import {Meter} from '../ui/Gauge'
 import {cx, LINK} from '../ui/looks'
 import {plural, size} from '../words'
+import {Bring} from './Bring'
+import {STEPS as BRINGING} from './steps'
 import {amounts, kindBy, KINDS, OWN, suggested, type Kind} from './kinds'
 import {fits, reserved, toGigabytes, toMegabytes} from './memory'
 
@@ -50,7 +52,7 @@ function Steps({catalog, first, pack, sent, close}: {catalog: Catalog, first: st
     close()
     navigate(kind.to)
   }
-  return made ? <Done id={made} close={close}/> : at === 'form' ? <Form key={kind.id} catalog={catalog} kind={kind} pack={pack} sent={sent} back={pack || sent ? undefined : () => go('kind')} close={close} done={setMade}/>
+  return made ? <Done id={made} steps={kind.id === 'bring' ? BRINGING : STEPS} close={close}/> : at === 'form' && kind.id === 'bring' ? <Bring catalog={catalog} back={() => go('kind')} close={close} done={setMade}/> : at === 'form' ? <Form key={kind.id} catalog={catalog} kind={kind} pack={pack} sent={sent} back={pack || sent ? undefined : () => go('kind')} close={close} done={setMade}/>
     : <Modal size="large" title="Criar servidor" close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" onClick={next}>{kind.to ? kind.id === 'github' ? 'Escolher o repositório' : 'Escolher o modpack' : 'Continuar'}<ArrowRight size={17} aria-hidden/></Button></>}>
       <Progress at={0}/>
       <div className="grid gap-2" role="radiogroup" aria-label="O que vai ser">{KINDS.map(one => <KindChoice key={one.id} kind={one} role="radio" aria-checked={one === kind} className="bg-raised hover:bg-hover aria-checked:outline-ink" onClick={() => setKind(one)}/>)}</div>
@@ -61,15 +63,15 @@ function Steps({catalog, first, pack, sent, close}: {catalog: Catalog, first: st
 export const KindChoice = ({kind, kind: {name, about, programs}, className, ...props}: {kind: Kind} & ComponentProps<'button'>) =>
   <button type="button" {...props} className={cx('flex w-full items-center gap-4 rounded-[20px] px-4.5 py-3.5 text-left outline-2 -outline-offset-2 outline-transparent transition focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[.985]', className)}>
     <span className="min-w-0 flex-1"><b className="block text-lg leading-tight tracking-name text-ink">{name}</b><small className="mt-1 block text-md leading-[1.35] text-soft">{about}</small></span>
-    <span className="flex flex-none gap-1.5 max-md:-space-x-3.5">{programs.length ? programs.map(one => <Mark key={one} software={one} size={34}/>) : <span className="grid size-[34px] place-items-center rounded-[11px] bg-lit text-soft">{kind.id === 'github' ? <FolderGit2 size={19} aria-hidden/> : <Package size={19} aria-hidden/>}</span>}</span></button>
+    <span className="flex flex-none gap-1.5 max-md:-space-x-3.5">{programs.length ? programs.map(one => <Mark key={one} software={one} size={34}/>) : <span className="grid size-[34px] place-items-center rounded-[11px] bg-lit text-soft">{kind.id === 'github' ? <FolderGit2 size={19} aria-hidden/> : kind.id === 'bring' ? <PackageOpen size={19} aria-hidden/> : <Package size={19} aria-hidden/>}</span>}</span></button>
 
 const STEPS = ['O que vai ser', 'Versão e RAM', 'Pronto']
-/** In which of the steps one is. When it changes, the window goes back to the top. */
-function Progress({at}: {at: number}) {
-  const box = useRef<HTMLOListElement>(null)
+/** In which of the steps one is. When it changes, the window goes back to the top. With many, only the one of now has its name written, and on the phone it is a line of text: they don't fit. */
+export function Progress({at, steps = STEPS}: {at: number, steps?: readonly string[]}) {
+  const box = useRef<HTMLDivElement>(null), many = steps.length > 4
   useEffect(() => { box.current?.scrollIntoView({block: 'end'}) }, [at]) //without returning what it gives, which new browsers make a promise
-  return <ol ref={box} className="mb-6 flex items-center gap-2.5 text-md" aria-label="Passos">{STEPS.map((name, i) => <li key={name} className={cx('flex items-center gap-2.5', i === at ? 'text-ink' : 'text-faint')} aria-current={i === at ? 'step' : undefined}>
-    <span className={cx('grid size-6 flex-none place-items-center rounded-full text-sm', i < at || at === 2 ? 'bg-green-fill text-white' : i === at ? 'bg-ink text-on-ink' : 'bg-raised')}>{i < at || at === 2 ? <Check size={14} aria-hidden/> : i + 1}</span><span className={cx(i !== at && 'max-md:sr-only')}>{name}</span>{i < STEPS.length - 1 && <i className="mx-1 h-px w-7 bg-lit max-md:w-3" aria-hidden/>}</li>)}</ol>
+  return <div ref={box} className="mb-6 text-md">{many && <p className="text-faint md:hidden">Passo {at + 1} de {steps.length}: <span className="text-ink">{steps[at]}</span></p>}<ol className={cx('flex items-center gap-2.5', many && 'max-md:hidden')} aria-label="Passos">{steps.map((name, i) => <li key={name} className={cx('flex items-center gap-2.5', i === at ? 'text-ink' : 'text-faint')} aria-current={i === at ? 'step' : undefined}>
+    <span className={cx('grid size-6 flex-none place-items-center rounded-full text-sm', i < at || at === steps.length - 1 ? 'bg-green-fill text-white' : i === at ? 'bg-ink text-on-ink' : 'bg-raised')}>{i < at || at === steps.length - 1 ? <Check size={14} aria-hidden/> : i + 1}</span><span className={cx(i !== at && (many ? 'sr-only' : 'max-md:sr-only'))}>{name}</span>{i < steps.length - 1 && <i className={cx('h-px bg-lit', many ? 'w-4' : 'mx-1 w-7 max-md:w-3')} aria-hidden/>}</li>)}</ol></div>
 }
 
 const OTHER = 'other'
@@ -118,14 +120,14 @@ function Form({catalog: {software, javas, ports}, kind, pack, sent, back, close,
 }
 
 /** It exists: how the installation goes and the address to give to the players. */
-function Done({id, close}: {id: string, close: () => void}) {
+function Done({id, steps, close}: {id: string, steps: readonly string[], close: () => void}) {
   const navigate = useNavigate(), {state} = useServers(), addressOf = useAddress(), server = state?.servers.find(one => one.id === id)
   const leave = (inside: string) => () => { close(); navigate(serverPath(id, inside)) }
   if (!server) return <Modal size="large" title="Criar servidor" close={close}><Loading/></Modal>
   const {name, software, internal, error, problem, pack} = server, own = software === 'custom', address = addressOf(server), [mood, said] = status(server), step = installing(server), wrong = server.install === 'FAILED' ? error : server.state === 'OFF' ? problem : undefined
   const about: ReactNode = internal ? 'É o endereço que se põe no proxy: só os servidores desta máquina chegam nele.' : <>Passe este endereço para os seus amigos. No Minecraft, eles abrem <b className="text-ink">Multijogador</b>, <b className="text-ink">Adicionar servidor</b>, e colam ele.</>
   return <Modal size="large" title="Criar servidor" close={close} foot={<><Button onClick={close}>Fechar</Button>{own ? <Button look="main" icon={FolderOpen} onClick={leave('arquivos')}>Enviar o server.jar</Button> : <Button look="main" icon={SquareTerminal} onClick={leave('')}>Abrir o console</Button>}</>}>
-    <Progress at={2}/>
+    <Progress at={steps.length - 1} steps={steps}/>
     <div className="flex items-center gap-4"><Mark software={software} size={48}/><div className="min-w-0 flex-1"><h3 className="text-lg leading-tight tracking-name wrap-anywhere text-ink">{name}</h3>
       <p className={cx('mt-1 flex flex-wrap items-center gap-x-2 text-md', own ? 'text-soft' : TONES[mood])} role="status">{own ? 'Criado. Falta o programa: envie o seu jar com o nome server.jar.' : <><Dot mood={mood}/>{said}{step && <span className="text-soft tabular-nums">{step.value} {step.of}</span>}</>}</p></div></div>
     {step && <Meter className="mt-4 h-1.5" part={step.part} whole={step.whole} label="Quanto já baixou"/>}

@@ -407,6 +407,11 @@ final class Server {
                 servers.backups().copy(this, copy, workshop::downloading);
                 return null;
             }
+            Definition.Brought came = read(one -> one.brought);
+            if (came != null) {
+                say("Trazendo os arquivos do servidor que você enviou.");
+                servers.imports().place(this, came, workshop);
+            }
             Definition.Pack pack = read(one -> one.pack);
             if (pack != null && pack.build().isEmpty()) {
                 say("Instalando o modpack " + pack.title() + " " + pack.version() + ".");
@@ -422,7 +427,7 @@ final class Server {
             if (read(one -> one.origin != null && !one.origin.placed())) servers.projects().install(this, workshop);
             progress = null;
             Software software = servers.software(read(one -> one.software));
-            String version = read(one -> one.version), build = read(one -> one.pack == null ? null : one.pack.build());
+            String version = read(one -> one.version), build = read(one -> one.pack != null ? one.pack.build() : one.pinned.isEmpty() ? null : one.pinned);
             say("Instalando " + software.name() + (version.isEmpty() ? "" : " " + version) + ".");
             Software.Installed done = build == null ? software.install(version, workshop) : software.install(version, build, workshop);
             if (read(one -> one.eulaAt) > 0) Properties.acceptEula(folder);

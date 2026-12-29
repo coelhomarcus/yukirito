@@ -174,14 +174,14 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
     state,
     skin: asked => skins.of(asked.text('name')),
     usage: pass, software: pass, console: pass, commands: pass, details: pass, files: pass, file: pass, options: pass, textures: pass, icon: pass, players: pass, backups: pass, agenda: pass,
-    uploaded: pass,
+    uploaded: pass, dropupload: pass,
     versions: slow, addons: slow, search: slow, project: slow, news: slow, changes: slow, releases: slow, modpacks: slow, modpack: slow, upgrades: slow, targets: slow, fates: slow,
     playerpack: ({path, body}) => daemon.ask(path, body, 180), //with a modpack, it is downloaded again
     create: async asked => {
       const {pack, ...answer} = await daemon.ask<{id: string, pack?: string}>('create', {...asked.body, user: asked.account.username}, 90)
       const what = pack ? 'modpack ' + pack : `${asked.text('software')} ${asked.has('version') ? asked.text('version') : ''}`.trim()
       names.set(answer.id, asked.text('name').trim())
-      await log(asked, 'servidor', 'Criou o servidor', what + (asked.is('eula') ? ', e aceitou a EULA' : ''), answer.id)
+      await log(asked, 'servidor', asked.has('brought') ? 'Trouxe o servidor' : 'Criou o servidor', what + (asked.is('eula') ? ', e aceitou a EULA' : ''), answer.id)
       return answer
     },
     duplicate: async asked => {

@@ -84,7 +84,25 @@ final class Api {
         json("/state", body -> state());
         json("/usage", body -> servers.usage().tell(body.has("server") ? servers.get(body.get("server").getAsString()).id : Usage.ALL, body.has("week") ? Usage.Span.WEEK : Usage.Span.HOUR));
         json("/software", body -> software());
-        json("/uploaded", body -> transfers.arrived(body.get("id").getAsString()));
+        json("/uploaded", body -> {
+            String id = body.get("id").getAsString();
+            JsonObject answer = transfers.arrived(id), brought = servers.imports().find(id);
+            if (brought != null) { //also after the daemon started again
+                JsonObject done = answer("id", id);
+                done.addProperty("whole", true);
+                done.add("brought", brought);
+                answer.add("done", done);
+            } else if (answer.has("done") && answer.getAsJsonObject("done").has("brought")) { //it became a server, or was dropped
+                answer.remove("done");
+            }
+            return answer;
+        });
+        json("/dropupload", body -> {
+            String id = body.get("id").getAsString();
+            transfers.drop(id);
+            servers.imports().drop(id);
+            return new JsonObject();
+        });
         json("/versions", this::versions);
         json("/create", body -> {
             Modpacks.Choice pack = chosen(body, "pack");
@@ -377,6 +395,8 @@ final class Api {
             json.addProperty("version", definition.version);
             json.addProperty("install", definition.install.name());
             if (definition.copy != null) json.addProperty("copying", true);
+            if (definition.brought != null) json.addProperty("bringing", true);
+            if (!definition.pinned.isEmpty()) json.addProperty("pinned", definition.pinned);
             if (!definition.error.isEmpty()) json.addProperty("error", definition.error);
             if (definition.pack != null) {
                 JsonObject pack = new JsonObject();
@@ -679,7 +699,7 @@ final class Api {
         return new JsonObject();
     }
 
-    /** To a server or, without one, a modpack to create or update a server with. */
+    /** To a server or, without one, what a server is created with: a whole one from another place, or a modpack. */
     private void upload(HttpExchange exchange, Map<String, String> asked) throws IOException {
         String id = asked.get("id");
         long from = Long.parseLong(asked.get("from")), total = Long.parseLong(asked.get("total"));
@@ -690,6 +710,16 @@ final class Api {
             one.settle();
             whole = transfers.receive(one.folder, asked.get("path"), id, from, total, exchange.getRequestBody());
             if (whole) servers.usage().recount(one);
+        } else if (asked.containsKey("import")) {
+            Path file = transfers.receive(id, from, total, exchange.getRequestBody());
+            whole = file != null;
+            if (whole) {
+                try {
+                    answer.add("brought", servers.imports().keep(id, file));
+                } finally {
+                    Files.deleteIfExists(file);
+                }
+            }
         } else {
             if (total > LARGEST_PACK) throw new IllegalArgumentException("O modpack passa de " + (LARGEST_PACK >> 30) + " GB.");
             Path file = transfers.receive(id, from, total, exchange.getRequestBody());

@@ -29,7 +29,7 @@ export type Mood = 'on' | 'busy' | 'fail' | 'off'
 /** The state of a server in words. */
 export function status(server: Server): [Mood, string] {
   if (server.state === 'LOST') return ['fail', 'Sem resposta']
-  if (server.install === 'INSTALLING') return ['busy', server.copying ? 'Copiando' : 'Instalando']
+  if (server.install === 'INSTALLING') return ['busy', server.copying ? 'Copiando' : server.bringing ? 'Trazendo os arquivos' : 'Instalando']
   if (server.install === 'FAILED') return ['fail', server.copying ? 'A cópia falhou' : 'A instalação falhou']
   if (server.busy) return ['busy', server.busy]
   if (server.state === 'STARTING') return ['busy', 'Ligando']
@@ -45,12 +45,12 @@ export const whyDown = ({install, error, state, problem}: Server) => install ===
 
 export interface Step { name: string, value: string, of?: string, part?: number, whole?: number }
 /** Where the installation or the update of the modpack is, in words. Without `whole`, it isn't known how much is left. */
-export function installing({install, busy, progress, copying}: Pick<Server, 'install' | 'busy' | 'progress' | 'copying'>): Step | undefined {
+export function installing({install, busy, progress, copying, bringing}: Pick<Server, 'install' | 'busy' | 'progress' | 'copying' | 'bringing'>): Step | undefined {
   if (install !== 'INSTALLING' && !(busy && progress)) return
-  if (!progress) return {name: 'Preparando', value: copying ? 'Lendo os arquivos' : 'Procurando o arquivo'}
+  if (!progress) return {name: 'Preparando', value: copying || bringing ? 'Lendo os arquivos' : 'Procurando o arquivo'}
   const {done, total, setup} = progress
   if (setup) return {name: 'Último passo', value: 'Rodando o instalador'}
-  const name = copying ? 'Copiando' : 'Baixando'
+  const name = copying ? 'Copiando' : bringing ? 'Trazendo' : 'Baixando'
   return total ? {name, value: bytes(done), of: 'de ' + bytes(total), part: done, whole: total} : {name, value: bytes(done)}
 }
 
