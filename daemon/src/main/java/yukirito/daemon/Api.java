@@ -174,7 +174,10 @@ final class Api {
             return answer;
         });
         own("/power", (one, body) -> {
-            one.turn(body.get("action").getAsString());
+            String action = body.get("action").getAsString();
+            if (action.equals("cancel")) one.cancel();
+            else if (body.has("after")) one.warn(action, body.get("after").getAsInt());
+            else one.turn(action);
             return new JsonObject();
         });
         own("/details", (one, body) -> details(one));
@@ -382,6 +385,13 @@ final class Api {
         if (tick > 0) {
             json.addProperty("tps", Math.round(Ticks.perSecond(tick) * 10) / 10.0);
             json.addProperty("tick", Math.round(tick * 10) / 10.0);
+        }
+        Countdown leaving = one.leaving();
+        if (leaving != null) {
+            JsonObject soon = new JsonObject();
+            soon.addProperty("action", leaving.action);
+            soon.addProperty("seconds", leaving.left());
+            json.add("leaving", soon);
         }
         if (one.updates() > 0) json.addProperty("updates", one.updates());
         int used = servers.meter.of(unit.pid());

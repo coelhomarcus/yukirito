@@ -25,7 +25,9 @@ final class Agenda {
 
     /** Later than this, because this program was off, it does not happen any more. */
     static final long LATE = Duration.ofMinutes(5).toMillis();
-    private static final int LONGEST_COMMAND = 1000, LONGEST_NAME = 60, MOST = 30, MOST_TASKS = 10, LONGEST_PAUSE = 900;
+    private static final int LONGEST_COMMAND = 1000, LONGEST_NAME = 60, MOST_TASKS = 10, LONGEST_PAUSE = 900;
+
+    static final int MOST = 30;
 
     private final Servers servers;
     private final Backups backups;
@@ -116,7 +118,11 @@ final class Agenda {
                     case COMMAND -> {
                         if (!server.unit.command(task.text())) return "O servidor estava desligado.";
                     }
-                    case START, STOP, RESTART -> server.turn(task.action().name().toLowerCase());
+                    case START, STOP, RESTART -> {
+                        String action = task.action().name().toLowerCase();
+                        if (task.warn() == 0 || server.unit.state() != Unit.State.ON) server.turn(action);
+                        else if (!server.warn(action, task.warn()).await()) return "Foi cancelado enquanto avisava no chat.";
+                    }
                     case BACKUP, WORLD -> backups.makeNow(server, task.text(), task.action() == Action.WORLD);
                 }
             } catch (IOException | IllegalArgumentException e) {
@@ -134,30 +140,12 @@ final class Agenda {
     JsonObject list(Server server) {
         JsonArray list = new JsonArray();
         for (Definition.Schedule schedule : server.read(one -> List.copyOf(one.schedules))) {
-            JsonObject json = new JsonObject();
+            JsonObject json = tell(schedule);
             json.addProperty("id", schedule.id());
-            json.addProperty("name", schedule.name());
-            json.addProperty("minute", schedule.cron().minute());
-            json.addProperty("hour", schedule.cron().hour());
-            json.addProperty("day", schedule.cron().day());
-            json.addProperty("month", schedule.cron().month());
-            json.addProperty("week", schedule.cron().week());
-            json.addProperty("active", schedule.active());
-            json.addProperty("once", schedule.once());
-            json.addProperty("online", schedule.online());
             if (schedule.active() && schedule.at() > 0) json.addProperty("next", schedule.at());
             if (schedule.lastAt() > 0) json.addProperty("last", schedule.lastAt());
             if (!schedule.lastError().isEmpty()) json.addProperty("error", schedule.lastError());
             if (running.contains(server.id + "/" + schedule.id())) json.addProperty("running", true);
-            JsonArray tasks = new JsonArray();
-            for (Definition.Task task : schedule.tasks()) {
-                JsonObject one = new JsonObject();
-                one.addProperty("action", task.action().name());
-                one.addProperty("text", task.text());
-                one.addProperty("pause", task.pause());
-                tasks.add(one);
-            }
-            json.add("tasks", tasks);
             list.add(json);
         }
         JsonObject answer = new JsonObject();
@@ -165,29 +153,63 @@ final class Agenda {
         return answer;
     }
 
-    /** @param body a whole schedule with its tasks. With an id it takes the place of that one, and without it is new */
-    JsonObject save(Server server, JsonObject body) throws IOException {
+    /** What somebody chose of it, as `read` takes it back. */
+    static JsonObject tell(Definition.Schedule schedule) {
+        JsonObject json = new JsonObject();
+        json.addProperty("name", schedule.name());
+        json.addProperty("minute", schedule.cron().minute());
+        json.addProperty("hour", schedule.cron().hour());
+        json.addProperty("day", schedule.cron().day());
+        json.addProperty("month", schedule.cron().month());
+        json.addProperty("week", schedule.cron().week());
+        json.addProperty("active", schedule.active());
+        json.addProperty("once", schedule.once());
+        json.addProperty("online", schedule.online());
+        JsonArray tasks = new JsonArray();
+        for (Definition.Task task : schedule.tasks()) {
+            JsonObject one = new JsonObject();
+            one.addProperty("action", task.action().name());
+            one.addProperty("text", task.text());
+            one.addProperty("pause", task.pause());
+            one.addProperty("warn", task.warn());
+            tasks.add(one);
+        }
+        json.add("tasks", tasks);
+        return json;
+    }
+
+    /** One that never happened yet. Refuses what isn't right. */
+    static Definition.Schedule read(long id, JsonObject body) {
         String name = plain(body.get("name").getAsString());
         if (name.isEmpty()) throw new IllegalArgumentException("Dê um nome.");
         if (name.length() > LONGEST_NAME) throw new IllegalArgumentException("O nome passa de " + LONGEST_NAME + " letras.");
         Cron cron = new Cron(body.get("minute").getAsString(), body.get("hour").getAsString(), body.get("day").getAsString(), body.get("month").getAsString(), body.get("week").getAsString());
         long next = cron.next(System.currentTimeMillis(), ZoneId.systemDefault());
-        boolean active = body.get("active").getAsBoolean(), once = body.get("once").getAsBoolean(), online = body.get("online").getAsBoolean();
-        List<Definition.Task> tasks = tasks(body.getAsJsonArray("tasks"));
+        boolean active = body.get("active").getAsBoolean();
+        return new Definition.Schedule(id, name, cron, active, body.get("once").getAsBoolean(), body.get("online").getAsBoolean(), active ? next : 0, 0, "", tasks(body.getAsJsonArray("tasks")));
+    }
+
+    /** @param body a whole schedule with its tasks. With an id it takes the place of that one, and without it is new */
+    JsonObject save(Server server, JsonObject body) throws IOException {
+        Definition.Schedule fresh = read(0, body);
         long[] id = {body.has("id") ? body.get("id").getAsLong() : 0};
         server.change(one -> {
             if (id[0] == 0) {
                 if (one.schedules.size() >= MOST) throw new IllegalArgumentException("A agenda está cheia: são " + MOST + " no máximo.");
                 id[0] = one.schedules.stream().mapToLong(Definition.Schedule::id).max().orElse(0) + 1;
-                one.schedules.add(new Definition.Schedule(id[0], name, cron, active, once, online, active ? next : 0, 0, "", tasks));
+                one.schedules.add(as(fresh, id[0], 0));
                 return;
             }
             if (one.schedules.stream().noneMatch(schedule -> schedule.id() == id[0])) throw gone();
-            one.schedules.replaceAll(old -> old.id() == id[0] ? new Definition.Schedule(id[0], name, cron, active, once, online, active ? next : 0, old.lastAt(), "", tasks) : old);
+            one.schedules.replaceAll(old -> old.id() == id[0] ? as(fresh, id[0], old.lastAt()) : old);
         });
         JsonObject answer = list(server);
         answer.addProperty("saved", id[0]);
         return answer;
+    }
+
+    private static Definition.Schedule as(Definition.Schedule one, long id, long lastAt) {
+        return new Definition.Schedule(id, one.name(), one.cron(), one.active(), one.once(), one.online(), one.at(), lastAt, "", one.tasks());
     }
 
     private static IllegalArgumentException gone() {
@@ -213,7 +235,9 @@ final class Agenda {
             int longest = action == Action.COMMAND ? LONGEST_COMMAND : LONGEST_NAME, pause = json.get("pause").getAsInt();
             if (text.length() > longest) throw new IllegalArgumentException("O texto passa de " + longest + " letras.");
             if (pause < 0 || pause > LONGEST_PAUSE) throw new IllegalArgumentException("A espera vai de 0 a " + LONGEST_PAUSE + " segundos.");
-            tasks.add(new Definition.Task(action, text, pause));
+            int warn = (action == Action.STOP || action == Action.RESTART) && json.has("warn") ? json.get("warn").getAsInt() : 0;
+            if (warn != 0) Countdown.check(action.name().toLowerCase(), warn);
+            tasks.add(new Definition.Task(action, text, pause, warn));
         }
         if (tasks.isEmpty()) throw new IllegalArgumentException("Falta ao menos uma tarefa.");
         if (tasks.size() > MOST_TASKS) throw new IllegalArgumentException("São " + MOST_TASKS + " tarefas no máximo.");

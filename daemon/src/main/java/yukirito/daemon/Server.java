@@ -52,6 +52,8 @@ final class Server {
     private volatile boolean touched;
     private volatile int missing;
     private volatile int updates;
+    /** What it is telling in the chat that will happen, null for nothing. */
+    private Countdown leaving;
     /** What the program found in the first start with new files of a repository, until it is known how it left them. Null in the others. */
     private volatile Map<String, String> found;
 
@@ -159,21 +161,62 @@ final class Server {
         switch (action) {
             case "start", "restart" -> {
                 check();
+                if (action.equals("restart")) hush();
                 if (!isRunning()) servers.checkRoom(this);
                 change(one -> one.wanted = true);
                 if (action.equals("start")) unit.start();
                 else unit.restart();
             }
             case "stop" -> {
+                hush();
                 change(one -> one.wanted = false);
                 unit.stop();
             }
             case "kill" -> {
+                hush();
                 change(one -> one.wanted = false);
                 unit.kill();
             }
             default -> throw new IllegalArgumentException("Ação desconhecida.");
         }
+    }
+
+    /** Stops or restarts it only after telling who is playing. @param after in seconds */
+    synchronized Countdown warn(String action, int after) {
+        Countdown.check(action, after);
+        check();
+        if (unit.state() != Unit.State.ON) throw new IllegalArgumentException("O servidor não está ligado.");
+        if (leaving != null) throw new IllegalArgumentException("Ele já está avisando que vai " + (leaving.action.equals("stop") ? "desligar" : "reiniciar") + ". Cancele antes.");
+        return leaving = new Countdown(this, action, after, servers.software(definition.software).isProxy());
+    }
+
+    /** Null if it isn't going to stop. */
+    synchronized Countdown leaving() {
+        return leaving;
+    }
+
+    void cancel() {
+        Countdown one = leaving();
+        if (one == null) throw new IllegalArgumentException("Não tem mais o que cancelar.");
+        one.cancel();
+    }
+
+    /** The time is over. */
+    void leave(Countdown one) throws IOException {
+        if (leaving() != one) return;
+        forget(one);
+        turn(one.action);
+        one.finish(true);
+    }
+
+    synchronized void forget(Countdown one) {
+        if (leaving == one) leaving = null;
+    }
+
+    /** Somebody does it now, and there is nothing else to tell. */
+    private void hush() {
+        Countdown one = leaving();
+        if (one != null) one.finish(false);
     }
 
     private synchronized void check() {

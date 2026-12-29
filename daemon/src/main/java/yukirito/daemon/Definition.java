@@ -11,8 +11,11 @@ final class Definition {
 
     enum Install {INSTALLING, FAILED, READY}
 
-    /** @param pause how many seconds after the one before it */
-    record Task(Agenda.Action action, String text, int pause) {
+    /** @param pause how many seconds after the one before it @param warn for how many seconds it is told in the chat before stopping or restarting, 0 for not at all */
+    record Task(Agenda.Action action, String text, int pause, int warn) {
+        Task(Agenda.Action action, String text, int pause) {
+            this(action, text, pause, 0);
+        }
     }
 
     /** @param once if it turns itself off after happening @param online if it only happens with the server on @param at 0 while it is off */

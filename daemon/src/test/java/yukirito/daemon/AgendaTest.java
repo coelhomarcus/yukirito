@@ -48,7 +48,8 @@ class AgendaTest {
     void readsTheTasks() {
         List<Definition.Task> tasks = Agenda.tasks(JsonParser.parseString("[{action:COMMAND,text:'/say oi',pause:0},{action:BACKUP,text:'',pause:5}]").getAsJsonArray());
         assertEquals(List.of(new Definition.Task(Agenda.Action.COMMAND, "say oi", 0), new Definition.Task(Agenda.Action.BACKUP, "", 5)), tasks);
-        for (String wrong : List.of("[]", "[{action:NADA,text:'',pause:0}]", "[{action:COMMAND,text:' ',pause:0}]", "[{action:COMMAND,text:'stop',pause:0}]", "[{action:STOP,text:'',pause:-1}]")) {
+        assertEquals(List.of(300, 0, 0), Agenda.tasks(JsonParser.parseString("[{action:RESTART,text:'',pause:0,warn:300},{action:STOP,text:'',pause:0},{action:START,text:'',pause:0,warn:60}]").getAsJsonArray()).stream().map(Definition.Task::warn).toList());
+        for (String wrong : List.of("[{action:STOP,text:'',pause:0,warn:5}]", "[]", "[{action:NADA,text:'',pause:0}]", "[{action:COMMAND,text:' ',pause:0}]", "[{action:COMMAND,text:'stop',pause:0}]", "[{action:STOP,text:'',pause:-1}]")) {
             assertThrows(IllegalArgumentException.class, () -> Agenda.tasks(JsonParser.parseString(wrong).getAsJsonArray()), wrong);
         }
     }
