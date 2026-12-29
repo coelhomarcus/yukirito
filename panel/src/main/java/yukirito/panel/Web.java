@@ -90,7 +90,7 @@ final class Web {
         put("state", this::state);
         put("log", this::log);
         for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda", "github", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
-        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack", "upgrades", "targets", "fates", "repositories", "preview", "absentproject", "lookproject")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
+        for (String path : List.of("versions", "addons", "search", "project", "news", "changes", "releases", "modpacks", "modpack", "upgrades", "targets", "fates", "repositories", "preview", "absentproject", "lookproject")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("skin", this::skin);
         put("create", this::create);
         put("upgrade", request -> version(request, "/upgrade", "Mandou atualizar o modpack"));
@@ -135,6 +135,7 @@ final class Web {
         act("player", "jogador", request -> PLAYERS.getOrDefault(request.text("action"), "Mudou"), request -> request.text("name").strip() + (request.body.has("reason") && !request.text("reason").isBlank() ? ", " + request.text("reason").strip() : ""));
         act("install", "arquivo", request -> "Instalou", request -> request.text("name"));
         act("uninstall", "arquivo", request -> "Removeu", request -> request.text("file"));
+        act("turnaddon", "arquivo", request -> request.body.get("on").getAsBoolean() ? "Ligou o arquivo" : "Desligou o arquivo", request -> request.text("file"));
         act("makebackup", "backup", request -> "Mandou fazer um backup", request -> request.text("title"));
         act("labelbackup", "backup", request -> "Mudou o backup", request -> request.text("name") + (request.text("title").isBlank() ? "" : ", " + request.text("title").strip()) + (request.body.get("locked").getAsBoolean() ? ", protegido de apagar" : ""));
         act("dropbackup", "backup", request -> "Apagou o backup", request -> request.text("name"));

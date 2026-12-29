@@ -267,6 +267,57 @@ class AddonsTest {
         for (String file : new String[]{"../server.jar", "..", "config.yml", "a/b.jar"}) assertThrows(IllegalArgumentException.class, () -> addons.remove(server, file), file);
     }
 
+    @Test
+    void oneIsTurnedOffAndStaysThatWay() throws Exception {
+        addons.install(server, "mainOld1");
+        addons.turn(server, "Main-1.jar", false);
+        assertEquals(List.of("Main-1.jar.disabled"), folder());
+        JsonObject one = addons.list(server).getAsJsonArray("installed").get(0).getAsJsonObject();
+        assertTrue(one.get("off").getAsBoolean());
+        assertEquals("mainOld1, mainNew1", one.get("version").getAsString() + ", " + one.getAsJsonObject("update").get("id").getAsString());
+
+        assertTrue(addons.install(server, "mainNew1").get("off").getAsBoolean());
+        assertEquals(List.of("Main-2.jar.disabled"), folder(), "still off, and without what it only needs to work");
+        addons.turn(server, "Main-2.jar.disabled", true);
+        assertEquals(List.of("Main-2.jar"), folder());
+        assertFalse(addons.list(server).getAsJsonArray("installed").get(0).getAsJsonObject().has("off"));
+
+        Files.writeString(server.folder.root.resolve("plugins/Main-2.jar.disabled"), "outro");
+        assertThrows(IllegalArgumentException.class, () -> addons.turn(server, "Main-2.jar", false), "never over another one");
+        addons.remove(server, "Main-2.jar.disabled");
+        assertEquals(List.of("Main-2.jar"), folder());
+        addons.install(server, "library1");
+        addons.turn(server, "Library.jar", false);
+        addons.remove(server, "Main-2.jar");
+        addons.install(server, "mainNew1");
+        assertEquals(List.of("Library.jar", "Main-2.jar"), folder(), "one that is off doesn't help who needs it");
+        for (String file : new String[]{"../server.jar", "..", "config.yml", "a/b.jar", "../server.jar.disabled", ".disabled", "config.yml.disabled"}) {
+            for (boolean on : new boolean[]{true, false}) assertThrows(IllegalArgumentException.class, () -> addons.turn(server, file, on), file);
+            assertThrows(IllegalArgumentException.class, () -> addons.remove(server, file), file);
+        }
+    }
+
+    @Test
+    void tellsWhatChangedInAllThoseBetween() throws Exception {
+        release("mainMid1", "mainproj", "Main-1.5.jar", "1.21", "2026-01-10T00:00:00Z", "");
+        release("mainTest", "mainproj", "Main-t.jar", "1.21", "2026-01-20T00:00:00Z", "");
+        releases.get("mainTest").addProperty("version_type", "beta");
+        release("mainNext", "mainproj", "Main-4.jar", "1.21", "2026-04-01T00:00:00Z", "");
+        for (String each : new String[]{"mainOld1", "mainMid1", "mainNew1", "mainNext"}) releases.get(each).addProperty("changelog", "o que mudou na " + each);
+        put("mainOld1");
+        assertEquals(List.of("mainNew1", "mainMid1"), changes("Main-1.jar", "mainNew1"));
+        assertEquals(List.of("mainTest", "mainMid1"), changes("Main-1.jar", "mainTest"), "one being tested only for who wants one");
+        assertEquals("o que mudou na mainNew1", addons.changes(server, "Main-1.jar", "mainNew1").getAsJsonArray("changes").get(0).getAsJsonObject().get("text").getAsString());
+        addons.turn(server, "Main-1.jar", false);
+        assertEquals(3, changes("Main-1.jar.disabled", "mainNext").size());
+        for (String file : new String[]{"nada.jar", "../server.jar"}) assertThrows(IllegalArgumentException.class, () -> changes(file, "mainNew1"), file);
+        assertThrows(IllegalArgumentException.class, () -> changes("Main-1.jar.disabled", "library1"));
+    }
+
+    private List<String> changes(String file, String release) throws IOException {
+        return addons.changes(server, file, release).getAsJsonArray("changes").asList().stream().map(one -> one.getAsJsonObject().get("version").getAsString()).toList();
+    }
+
     // ---- another version
 
     private void put(String release) throws IOException {

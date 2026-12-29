@@ -50,7 +50,7 @@ final class Api {
     }
 
     /** Where somebody changes the files of a server. */
-    private static final Set<String> HANDS = Set.of("/save", "/move", "/erase", "/unzip", "/setoptions", "/seticon", "/player", "/command", "/install", "/uninstall");
+    private static final Set<String> HANDS = Set.of("/save", "/move", "/erase", "/unzip", "/setoptions", "/seticon", "/player", "/command", "/install", "/uninstall", "/turnaddon");
     private static final int LARGEST_REQUEST = 8 << 20, LARGEST_TEXT = 2 << 20, LONGEST_COMMAND = 1000, WAIT = 20_000;
 
     private final Servers servers;
@@ -223,6 +223,11 @@ final class Api {
             addons.remove(one, body.get("file").getAsString());
             return new JsonObject();
         });
+        own("/turnaddon", (one, body) -> {
+            addons.turn(one, body.get("file").getAsString(), body.get("on").getAsBoolean());
+            return new JsonObject();
+        });
+        own("/changes", (one, body) -> catalogue(() -> body.has("file") ? addons.changes(one, body.get("file").getAsString(), body.get("release").getAsString()) : upgrades.changes(one, body.get("release").getAsString())));
         own("/backups", (one, body) -> backups.list(one));
         own("/makebackup", (one, body) -> {
             backups.begin(one, body.get("title").getAsString(), body.get("locked").getAsBoolean());

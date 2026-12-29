@@ -58,10 +58,27 @@ final class Modpacks {
         return json;
     }
 
+    private List<JsonObject> every(Definition.Pack pack, String software, boolean news) throws IOException {
+        return modrinth.releases(new Modrinth.Place("", Modrinth.MODPACK, List.of(software), ""), pack.project(), news).stream().filter(Modpacks::serves).toList();
+    }
+
+    /** Null if the author erased it. */
+    private static JsonObject now(List<JsonObject> every, Definition.Pack pack) {
+        return every.stream().filter(one -> Modrinth.file(one).url().equals(pack.file().url())).findFirst().orElse(null);
+    }
+
+    /** What changed since the version that the server has. @param id of the release it would go to */
+    JsonObject changes(Definition.Pack pack, String software, String id) throws IOException {
+        List<JsonObject> every = every(pack, software, true);
+        JsonObject now = now(every, pack);
+        if (now == null) throw new IllegalArgumentException("O autor apagou a versão " + pack.version() + " do modpack.");
+        return Addons.changes(every, now, id);
+    }
+
     /** Those that can take the place of the one that is there: of the same program, newer, and never for an older Minecraft. */
     JsonObject newer(Definition.Pack pack, String software, String minecraft) throws IOException {
-        List<JsonObject> every = modrinth.releases(new Modrinth.Place("", Modrinth.MODPACK, List.of(software), ""), pack.project()).stream().filter(Modpacks::serves).toList();
-        JsonObject now = every.stream().filter(one -> Modrinth.file(one).url().equals(pack.file().url())).findFirst().orElse(null), answer = new JsonObject();
+        List<JsonObject> every = every(pack, software, false);
+        JsonObject now = now(every, pack), answer = new JsonObject();
         List<JsonObject> all = now == null ? List.of() : Addons.shown(every.stream().filter(one -> Addons.isNewer(one, now) && Versions.ORDER.compare(version(one), minecraft) >= 0).toList());
         JsonArray list = new JsonArray();
         for (JsonObject release : all) list.add(tell(release));

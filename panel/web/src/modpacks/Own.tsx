@@ -1,8 +1,8 @@
 import {CircleAlert, Package, RefreshCw} from 'lucide-react'
 import {useEffect, useState} from 'react'
 import {Link} from 'react-router'
-import {News} from '../addons/Sheet'
 import {RELEASES} from '../addons/parts'
+import {Changes, Unfold} from '../addons/Update'
 import {api} from '../api/client'
 import type {PackRelease, Server} from '../api/types'
 import {refresh, useWatch} from '../api/watch'
@@ -37,7 +37,8 @@ function Upgrade({server, version, releases, first, close}: {server: Server, ver
   return <Modal size="slim" title="Atualizar o modpack" about={`${pack.title}, em ${name}`} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" disabled={busy || on} onClick={send}>Atualizar para a {release.version}</Button></>}>
     <div className="grid grid-cols-1 gap-5">
       {on && <Note className="" tone="warn">Desligue o servidor primeiro.</Note>}
-      <div><Field label="Versão do modpack" hint={`De ${moment(release.at)}.${release.type === 'release' ? '' : ' Ainda está em teste e pode ter erros.'}`}><Select options={releases.map(one => [one.id, `${one.version}, Minecraft ${one.minecraft}${RELEASES[one.type] && `, ${RELEASES[one.type].toLowerCase()}`}`] as const)} value={release.id} change={pick}/></Field><News key={release.id} release={release.id}/></div>
+      <div><Field label="Versão do modpack" hint={`De ${moment(release.at)}.${release.type === 'release' ? '' : ' Ainda está em teste e pode ter erros.'}`}><Select options={releases.map(one => [one.id, `${one.version}, Minecraft ${one.minecraft}${RELEASES[one.type] && `, ${RELEASES[one.type].toLowerCase()}`}`] as const)} value={release.id} change={pick}/></Field>
+        <Unfold key={release.id} name={`O que mudou desde a ${pack.version}`} className="mt-1 text-md"><Changes server={id} release={release.id}/></Unfold></div>
       {release.minecraft !== version && <Note className="" tone="warn" icon={CircleAlert}>O Minecraft passa da {version} para a {release.minecraft}. O mundo é convertido ao ligar, e só volta para a {version} pelo backup.</Note>}
       <ul className="grid gap-2 text-soft"><li>Antes de tudo, é feito um backup. Se algo falhar, o servidor volta sozinho a ele.</li><li>O mundo, os mods que você pôs e as configurações que mudaram aqui ficam.</li>{pack.needed && <li>Depois, quem joga instala a mesma versão no próprio Minecraft.</li>}</ul></div></Modal>
 }

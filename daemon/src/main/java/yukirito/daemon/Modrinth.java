@@ -119,7 +119,12 @@ class Modrinth {
 
     /** Only those that serve there, newest first. */
     List<JsonObject> releases(Place place, String project) throws IOException {
-        String asked = "project/" + named(project) + "/version?include_changelog=false&loaders=" + encode(any("", place.loaders).toString());
+        return releases(place, project, false);
+    }
+
+    /** @param news with what changed in each one, which can be long */
+    List<JsonObject> releases(Place place, String project, boolean news) throws IOException {
+        String asked = "project/" + named(project) + "/version?include_changelog=" + news + "&loaders=" + encode(any("", place.loaders).toString());
         if (!place.version.isEmpty()) asked += "&game_versions=" + encode(any("", List.of(place.version)).toString());
         List<JsonObject> all = new ArrayList<>();
         for (JsonElement each : ask(asked, null).getAsJsonArray()) if (place.takes(each.getAsJsonObject())) all.add(each.getAsJsonObject());

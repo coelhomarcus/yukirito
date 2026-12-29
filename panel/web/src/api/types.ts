@@ -189,14 +189,18 @@ export interface Addon extends Partial<Project> {
   size: number
   version?: string
   update?: {id: string, version: string}
+  /** It is in the folder, but the program doesn't read it. */
+  off?: boolean
   /** Where what it lets change is: a file, or a folder with a / at the end. Missing before it starts for the first time. */
   settings?: string
 }
 /** @see silent Modrinth didn't answer, and only the files are known */
 /** What becomes of a plugin or mod in another version, by what its author says on Modrinth. Without a `title` nobody knows it, and its fate is `unknown`. */
 export interface Fated extends Partial<Pick<Project, 'title' | 'slug' | 'icon' | 'project'>> { file: string, version?: string, fate: 'fits' | 'update' | 'none' | 'unknown', next?: {version: string, type: Release['type']} }
-/** @property by the names of the files that ask for it */
-export interface Missing { id: string, by: string[] }
+/** @property by the names of the files that ask for it @property off the file that brings it, but is off */
+export interface Missing { id: string, by: string[], off?: string }
+/** What changed in the versions between two, newest first. `more` is how many older ones were left out. */
+export interface Changes { changes: {version: string, type: Release['type'], at: number, text: string}[], more?: number }
 export interface Addons { installed: Addon[], silent?: boolean, missing?: Missing[] }
 export type SearchOrder = 'relevance' | 'downloads' | 'follows' | 'updated' | 'newest'
 export interface Asked { text: string, from: number, count: number, order: SearchOrder, with: string[], without: string[], hidden: string[], alone: boolean, open: boolean }
@@ -439,7 +443,11 @@ export interface Calls {
   /** `off` are the files that stop being read. */
   switch: [Of<{version: string, off: string[]}>, None]
   releases: [Of<{project: string}>, {releases: Release[], choice?: string}]
-  install: [Of<{release: string, name: string}>, {names: string[]}]
+  /** One that was off stays off. */
+  install: [Of<{release: string, name: string}>, {names: string[], off?: boolean}]
+  turnaddon: [Of<{file: string, on: boolean}>, None]
+  /** Without `file`, of the modpack. */
+  changes: [Of<{file?: string, release: string}>, Changes]
   uninstall: [Of<{file: string}>, None]
   backups: [Of, Backups]
   makebackup: [Of<{title: string, locked: boolean}>, None]

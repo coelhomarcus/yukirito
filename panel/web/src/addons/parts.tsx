@@ -3,12 +3,12 @@ import {Blocks, ExternalLink} from 'lucide-react'
 import {useState} from 'react'
 import {serverPath} from '../address'
 import {api} from '../api/client'
-import type {Project, Server} from '../api/types'
+import type {Addon, Project, Server} from '../api/types'
 import {refresh, useWatch} from '../api/watch'
 import {useBusy} from '../servers/actions'
 import {addonsOf} from '../servers/tabs'
 import {isRunning, kindOf} from '../state'
-import {Button, Field, Loading, Modal, Select} from '../ui'
+import {Button, Field, Loading, Modal, Select, tell} from '../ui'
 import {cx, LINK} from '../ui/looks'
 import {bytes, moment} from '../words'
 
@@ -34,9 +34,20 @@ export function Picture({icon, className = 'size-11 rounded-[13px]', size = 22}:
 export function useInstall(server: Server) {
   const [busy, work] = useBusy()
   return [busy, async (project: Project, release: {id: string, version: string}) => {
-    const good = await work(() => api('install', {server: server.id, release: release.id, name: `${project.title} ${release.version}`}), `${project.title} ${release.version} instalado.${later(server)}`)
+    let off = false
+    const good = await work(async () => { off = !!(await api('install', {server: server.id, release: release.id, name: `${project.title} ${release.version}`})).off })
+    if (good) tell(`${project.title} ${release.version} instalado.` + (off ? ' Continua desligado.' : later(server)), true)
     await refresh('addons')
     return good
+  }] as const
+}
+
+/** Turns one on or off, without taking it from the folder. */
+export function useTurn(server: Server) {
+  const [busy, work] = useBusy()
+  return [busy, async ({file, title}: Pick<Addon, 'file' | 'title'>, on: boolean) => {
+    await work(() => api('turnaddon', {server: server.id, file, on}), `${title || file.replace(/\.disabled$/, '')} ${on ? 'ligado' : 'desligado'}.${later(server)}`)
+    await refresh('addons')
   }] as const
 }
 

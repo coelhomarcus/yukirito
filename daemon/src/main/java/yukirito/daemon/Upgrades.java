@@ -146,6 +146,10 @@ final class Upgrades {
         return answer;
     }
 
+    JsonObject changes(Server server, String release) throws IOException {
+        return modpacks.changes(pack(server), server.read(one -> one.software), release);
+    }
+
     /** Begins and answers at once. @return the name of what comes */
     String begin(Server server, Modpacks.Choice choice) {
         Definition.Pack now = pack(server), next = choice.pack();

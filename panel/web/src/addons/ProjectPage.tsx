@@ -21,7 +21,7 @@ export function ProjectPage({server}: {server: Server}) {
 function Opened({server, sheet, own}: {server: Server, sheet: Sheet, own?: Addon}) {
   const {client, project} = sheet, {one} = called(server), [installing, install] = useState(false), {data} = useWatch('releases', {server: server.id, project}, 600_000), serves = !data || data.releases.length > 0
   return <><SheetPage sheet={sheet} categories={CATEGORIES} versions={<Versions server={server} sheet={sheet} own={own} releases={data?.releases}/>}
-      acts={own ? <><Tag tone="on"><Check size={14} aria-hidden/>Instalado, versão {own.version}</Tag>{own.settings && <Link className={buttonLook()} to={fileAt(server.id, own.settings)}>Configurar</Link>}</> : <Button look="main" icon={Download} disabled={!data || !serves} onClick={() => install(true)}>Instalar</Button>}
+      acts={own ? <>{own.off ? <Tag>Desligado, versão {own.version}</Tag> : <Tag tone="on"><Check size={14} aria-hidden/>Instalado, versão {own.version}</Tag>}{own.settings && <Link className={buttonLook()} to={fileAt(server.id, own.settings)}>Configurar</Link>}</> : <Button look="main" icon={Download} disabled={!data || !serves} onClick={() => install(true)}>Instalar</Button>}
       notes={<>{!serves && <Note tone="warn">Nenhuma versão deste {one} serve no {kindOf(server)}.</Note>}{one === 'mod' && client === 'required' && <Note tone="warn">Quem joga também precisa instalar este mod no próprio Minecraft.</Note>}</>}
       facts={one === 'mod' && <Fact name="Quem joga precisa instalar">{client === 'required' ? 'Sim' : client === 'optional' ? 'Não, mas pode' : client === 'unsupported' ? 'Não' : 'O autor não disse'}</Fact>}/>
     {installing && <Install server={server} project={sheet} close={() => install(false)}/>}</>

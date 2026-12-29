@@ -5,13 +5,13 @@ import {useLocation, useSearchParams} from 'react-router'
 import type {Sheet} from '../api/types'
 import {useWatch} from '../api/watch'
 import {Block, Choices, Empty, Failed, Loading, Modal} from '../ui'
-import {ADVANCED, Opens} from '../ui/Advanced'
 import {DIVIDED} from '../ui/looks'
 import {ago, compact, moment} from '../words'
 import {tagsOf} from './Catalogue'
 import {Markdown} from './Description'
 import type {Categories} from './filters'
 import {Picture} from './parts'
+import {Unfold} from './Update'
 
 const LINKS: Record<string, {name: string, icon: LucideIcon}> = {source: {name: 'Código', icon: Code}, wiki: {name: 'Guia', icon: BookOpen}, issues: {name: 'Avisar de um erro', icon: Bug}, discord: {name: 'Discord', icon: MessagesSquare}}
 
@@ -46,10 +46,11 @@ export function SheetPage({sheet, categories, acts, notes, facts, versions: list
 export const Fact = ({name, children}: {name: string, children: ReactNode}) => <div className={DIVIDED + ' py-2.5'}><dt className="text-md text-faint">{name}</dt><dd className="mt-px wrap-anywhere">{children}</dd></div>
 const Out = ({to, icon: Icon, children}: {to: string, icon: LucideIcon, children: ReactNode}) => <li className={DIVIDED}><a className="flex min-h-11 items-center gap-3 font-medium underline-offset-3 hover:underline" href={to} target="_blank" rel="noreferrer"><Icon className="text-faint" size={17} aria-hidden/>{children}</a></li>
 
-/** What changed in it, only asked for when it is opened. */
-export function News({release}: {release: string}) {
-  const [open, setOpen] = useState(false), {data, error} = useWatch('news', {release}, 3_600_000, open)
-  return <details className={ADVANCED + ' mt-1 text-md'} onToggle={event => setOpen(event.currentTarget.open)}><summary><Opens/>O que mudou</summary>{open && (data ? data.text.trim() ? <Markdown text={data.text}/> : <p className="text-faint">Quem fez não disse o que mudou.</p> : error ? <p className="text-red">{error.message}</p> : <p className="text-faint">Carregando</p>)}</details>
+/** What changed in it. */
+export const News = ({release}: {release: string}) => <Unfold name="O que mudou" className="mt-1 text-md"><Told release={release}/></Unfold>
+function Told({release}: {release: string}) {
+  const {data, error} = useWatch('news', {release}, 3_600_000)
+  return data ? data.text.trim() ? <Markdown text={data.text}/> : <p className="text-faint">Quem fez não disse o que mudou.</p> : error ? <p className="text-red">{error.message}</p> : <p className="text-faint">Carregando</p>
 }
 
 function Gallery({sheet: {gallery}}: {sheet: Sheet}) {
