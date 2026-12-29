@@ -1,4 +1,4 @@
-import {Ban, DoorOpen, ListChecks, Plus, ShieldCheck, ShieldOff, UserCheck, UserMinus, Users, type LucideIcon} from 'lucide-react'
+import {Ban, CircleAlert, DoorOpen, ListChecks, Plus, ShieldCheck, ShieldOff, UserCheck, UserMinus, Users, type LucideIcon} from 'lucide-react'
 import {useState, type FormEvent, type ReactNode} from 'react'
 import {Link, Navigate, useParams} from 'react-router'
 import {serverPath} from '../address'
@@ -9,7 +9,7 @@ import {useBusy} from '../servers/actions'
 import {plain} from '../shell/found'
 import {Face, SkinWindow} from '../skin/Skin'
 import {Block, Button, Choice, Empty, Failed, Field, Heading, Input, Loading, Modal, More, Note, SearchBox, Tag} from '../ui'
-import {AT_END, LINE, LINK, SURFACE} from '../ui/looks'
+import {AT_END, buttonLook, LINE, LINK, SURFACE} from '../ui/looks'
 import {SideLink} from '../ui/Side'
 import {moment, plural} from '../words'
 import {everyone, inGroup, type GroupPath, type Person} from './groups'
@@ -60,12 +60,21 @@ export function PlayersPage({server}: {server: Server}) {
     <div className="min-w-0"><Heading part title={group.path ? group.name : 'Jogadores'} about={group.path === 'whitelist' ? <>{whitelist ? 'Só entra quem está aqui.' : 'Está desligada: entra qualquer um, na lista ou não.'} <Link className={LINK} to={serverPath(id, 'configuracoes/jogo')}>{whitelist ? 'Desligar' : 'Ligar'} em Configurações</Link></> : group.path === 'op' ? 'Usam todos os comandos do jogo, até os de banir e de desligar o servidor.' : undefined}>
         {own.length >= MANY && <SearchBox key={group.path} className="w-56 max-md:w-full" label="Procurar pelo nome" value="" find={find}/>}{group.add && <Button look="main" icon={Plus} disabled={still} onClick={() => setAsking({action: group.add!})}>{group.verb}</Button>}</Heading>
       {!on && <Note>Com o servidor desligado dá para ver as listas, mas não mudar.</Note>}
+      {group.path === 'op' && own.length > 0 && <Unguarded server={server} name={own[0]!.name}/>}
       {group.path ? own.length ? <section className={SURFACE + ' py-2.5!'}>{list(own)}</section> : <Empty icon={group.icon}>{group.empty}</Empty> : <div className="grid grid-cols-1 gap-gap">
         {on && <Block title="Online agora" note={data.online && `${count} de ${data.most || 0}`} flush={people.online.length > 0}>{people.online.length ? list(people.online) : <p className="text-soft">{!data.online ? 'O servidor não respondeu quem está online.' : count ? `${plural(count, 'jogador', 'jogadores')}, mas o servidor não disse os nomes.` : 'Ninguém está jogando.'}</p>}</Block>}
         {people.before.length > 0 && <Block title="Já entraram" note={people.before.length} flush>{list(people.before)}</Block>}
         {people.never.length > 0 && <Block title="Estão numa lista, mas nunca entraram" note={people.never.length} flush>{list(people.never)}</Block>}
         {!on && !people.all.length && <Empty icon={Users}>{group.empty}</Empty>}</div>}</div>
     {asking && <Ask asking={asking} players={data} busy={busy} close={() => setAsking(undefined)} send={async (name, reason) => { if (await act(asking.action, name, reason)) setAsking(undefined) }}/>}</div>
+}
+
+/** Without Mojang checking the accounts, a name is all it takes to be an operator. Behind a proxy that is how it has to be, and the proxy is who checks. */
+function Unguarded({server: {id, internal}, name}: {server: Server, name: string}) {
+  const {data} = useWatch('options', {server: id}, 30_000)
+  if (data?.values['online-mode'] !== 'false') return
+  return internal ? <Note icon={ShieldCheck}>Quem confere as contas é o proxy, e só ele chega neste servidor. Deixe as contas originais ligadas lá, ou qualquer um entra com o nome de um OP.</Note>
+    : <Note tone="warn" icon={CircleAlert} act={<Link className={buttonLook({small: true})} to={serverPath(id, 'configuracoes/jogo')}>Abrir em Configurações</Link>}>Entra qualquer conta: quem usar o nome de {name} entra como OP e manda no servidor. Ligue <b className="font-medium">Só contas originais</b> ou use um plugin de login.</Note>
 }
 
 /** Why somebody is banned, by whom and since when, when the game knows it. */
