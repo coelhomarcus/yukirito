@@ -34,6 +34,11 @@ final class Zips {
 
     /** @param paths each one with all that is inside of it; an empty one is the whole folder @param progress hears how many bytes were read */
     static void make(Folder folder, List<String> paths, OutputStream output, LongConsumer progress) throws IOException {
+        make(folder, paths, output, progress, Sqlite.Copies.NONE);
+    }
+
+    /** @param copies what goes in place of the databases of the server, by their path in it */
+    static void make(Folder folder, List<String> paths, OutputStream output, LongConsumer progress, Sqlite.Copies copies) throws IOException {
         ZipOutputStream zip = new ZipOutputStream(output, StandardCharsets.UTF_8);
         zip.setLevel(Deflater.BEST_SPEED);
         long[] total = {0};
@@ -50,12 +55,16 @@ final class Zips {
                     add(zip, full + "/", entry);
                     return;
                 }
+                if (copies.leavesOut(full)) return;
                 ZipEntry one = new ZipEntry(full);
                 one.setTime(entry.modified());
                 zip.putNextEntry(one);
-                for (int count; (count = content.read(buffer)) > 0; ) {
-                    zip.write(buffer, 0, count);
-                    progress.accept(total[0] += count);
+                try (InputStream copy = copies.open(full)) {
+                    InputStream source = copy == null ? content : copy;
+                    for (int count; (count = source.read(buffer)) > 0; ) {
+                        zip.write(buffer, 0, count);
+                        progress.accept(total[0] += count);
+                    }
                 }
                 zip.closeEntry();
             });

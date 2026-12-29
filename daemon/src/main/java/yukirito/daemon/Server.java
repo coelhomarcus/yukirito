@@ -200,7 +200,7 @@ final class Server {
     }
 
     /** With nothing of what the daemon knows in the environment. */
-    private ProcessBuilder builder(List<String> command, Path java, Map<String, String> more) {
+    ProcessBuilder builder(List<String> command, Path java, Map<String, String> more) {
         ProcessBuilder builder = new ProcessBuilder(Identity.as(read(one -> one.user), command)).directory(folder.root.toFile());
         Map<String, String> environment = builder.environment();
         String zone = environment.get("TZ");

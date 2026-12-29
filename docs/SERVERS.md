@@ -67,7 +67,7 @@ Some modpacks don't bring all their mods, because the author sends each person t
 - **Jogadores** shows who is on, by the query protocol of the game, and changes the operators, the whitelist and the banned by its commands, so the server has to be on. The skin is that of the Mojang account with the name. The daemon turns `enable-query` on for this. It answers in UDP, which the compose doesn't publish: running the daemon by hand, close the UDP of `PORTS` in the firewall.
 - **Plugins** (Paper, Purpur, Velocity) or **Mods** (Fabric, Forge, NeoForge) searches [Modrinth](https://modrinth.com) for what works on that version, and checks each file with the SHA-512 it publishes. The filters and the page of the search are in the address, so a search can be kept. **Configurar** opens the settings of a plugin, which only exist after the server starts with it for the first time. What isn't there is sent in **Arquivos**, to the `plugins` or `mods` folder. The pictures come straight from Modrinth to your browser, and the skins from Mojang.
 - **If it crashes**, it starts again up to three times, waiting longer each time, and then stops and says why. One stopped on purpose, even by `stop` in the console, stays off. A minigame that turns itself off after each match can come back by itself: **Configurações**, **Programa**, **Avançado**, **Quando ele desliga sozinho**, **Liga de novo**. Then only the buttons and the schedules of the panel leave it off, and one that ends less than a minute after starting counts as a crash.
-- **Backups** are a zip of the whole folder, made with the server on. Restoring one also brings back the version of the program, and of the modpack, that the server had. The oldest one leaves when there are more than 10, except the locked ones. They are on the same machine: download one from time to time.
+- **Backups** are a zip of the whole folder, made with the server on. Restoring one also brings back the version of the program, and of the modpack, that the server had. SQLite databases, which many plugins use, are copied whole even while the server writes to them; one of more than 1 GB goes as a common file, and the console says so. The oldest one leaves when there are more than 10, except the locked ones. They are on the same machine: download one from time to time.
 - **Erasing** a server erases its files and its backups, and asks to type its name.
 
 ## Safety
@@ -82,6 +82,7 @@ It isn't as strong as a container for each server: they share the network, the p
 data/servers/<id>.json   the name, the program, the memory, the port and the schedules
 data/files/<id>/         the folder of the server
 data/backups/<id>/       its backups
+data/copies/             the databases being copied, only while a backup is made
 data/logs/<id>.log       the last lines of its console
 ```
 

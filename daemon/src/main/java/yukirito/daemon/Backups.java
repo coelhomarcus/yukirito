@@ -151,7 +151,8 @@ final class Backups {
                 paused = true;
                 flush(server);
             }
-            try (OutputStream output = Files.newOutputStream(file)) {
+            try (Sqlite.Copies copies = server.unit.state() == Unit.State.OFF ? Sqlite.Copies.NONE : Sqlite.copy(server, servers.copies(), LEAST_DISK);
+                 OutputStream output = Files.newOutputStream(file)) {
                 long[] checked = {0};
                 Zips.make(server.folder, List.of(""), output, read -> {
                     int megabytes = (int) (read >> 20);
@@ -159,7 +160,7 @@ final class Backups {
                     if (megabytes < checked[0] + 64) return;
                     checked[0] = megabytes;
                     if (folder.toFile().getUsableSpace() < LEAST_DISK) throw new IllegalStateException("O disco está cheio.");
-                });
+                }, copies);
             }
             label(server, name, title, locked, Program.of(server));
             Files.move(file, folder.resolve(name + ".zip"), StandardCopyOption.ATOMIC_MOVE);

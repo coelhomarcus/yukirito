@@ -48,9 +48,10 @@ final class Servers {
         this.memory = memory;
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
-        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary"}) {
+        Folder.erase(copies());
+        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies"}) {
             Path folder = Files.createDirectories(this.data.resolve(name));
-            Identity.permit(folder, name.equals("files") ? "rwx--x--x" : "rwx------");
+            Identity.permit(folder, name.equals("files") || name.equals("copies") ? "rwx--x--x" : "rwx------");
         }
         Identity.permit(this.data, "rwx--x--x");
         load();
@@ -121,6 +122,11 @@ final class Servers {
 
     Path temporary() {
         return data.resolve("temporary");
+    }
+
+    /** Where the databases of a server that is on are copied. The user of each server goes through it, only to the folder that is of it. */
+    Path copies() {
+        return data.resolve("copies");
     }
 
     Path backups(Server server) {
