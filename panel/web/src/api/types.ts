@@ -16,6 +16,8 @@ export interface Server {
   version: string
   /** The modpack it has. With `needed`, who plays has to have the same one. */
   pack?: {title: string, version: string, slug: string, needed?: boolean}
+  /** The repository it came from, and the version of it that it has. */
+  origin?: {project: string, name: string, version: string}
   install: 'INSTALLING' | 'FAILED' | 'READY'
   /** Where the installation is, or the update of the modpack, in bytes. Missing while it looks for what to download. `total` is 0 if the source doesn't say, and with `setup` it is already the installer that runs. */
   progress?: {done: number, total: number, setup: boolean}
@@ -63,6 +65,8 @@ export interface State {
   servers: Server[]
   memory: number
   machine: Machine
+  /** The repositories with servers here. `next` is the newer version, and `doing` what is happening now. */
+  projects?: {id: string, name: string, next?: string, doing?: string}[]
   /** Where the players find the machine: its IP, or what was chosen in ADDRESS. Missing while it isn't known. */
   address?: string
   /** The version of the page that the panel has. */
@@ -296,6 +300,70 @@ type None = Record<string, never>
 /** A request about a server. */
 type Of<T = object> = {server: string} & T
 
+/** A version of a repository: a release, or a commit of a branch. */
+export interface Edition { id: string, label: string, notes: string, at: number, /** Its author says that it isn't finished. */ early?: boolean }
+/** One of the servers of a repository, before being made. */
+export interface Offered {
+  /** What the repository calls it. */
+  key: string
+  name: string
+  software: string
+  program: string
+  proxy?: boolean
+  /** Empty when the jar comes from the repository. */
+  version: string
+  memory: number
+  internal: boolean
+  /** A free one, and in `wanted` the one it asked for, if it can't have it. */
+  port: number
+  wanted?: number
+}
+/** Something the repository doesn't have, and asks for. */
+export interface Question { name: string, question: string }
+export interface Preview {
+  repository: string
+  description: string
+  private: boolean
+  /** Its main branch, and the one being followed: empty for the releases. */
+  main: string
+  branch: string
+  /** Newest first, and in `version` the id of the one being looked at. */
+  versions: Edition[]
+  version?: string
+  name?: string
+  servers?: Offered[]
+  asked?: Question[]
+  /** Why this version can't be used. */
+  problem?: string
+}
+/** What a new version changes in a server: the files that change, those changed here too, and those that go away. */
+export interface Changed { server: string, put: string[], both: string[], gone: string[], /** The version its program goes to. */ program?: string, /** The variables or the way it starts change. */ start?: boolean }
+/** A repository with servers here. */
+export interface Followed {
+  id: string
+  name: string
+  repository: string
+  branch: string
+  now?: Edition
+  next?: Edition
+  /** When GitHub was last asked, and why it didn't answer. */
+  looked: number
+  silent?: string
+  /** Why the last update didn't end. */
+  error?: string
+  doing?: string
+  /** What `version` would change, already downloaded. With something in `asked`, by its name, that comes first. */
+  plan?: {version: Edition, asked: Record<string, string>, changes: Changed[], left: string[]}
+  servers: {id: string, version: string, label: string}[]
+  /** The keys of those that the repository has and nobody made here. */
+  missing: string[]
+}
+type Projects = {projects: Followed[]}
+/** The App on GitHub that reads the repositories, whose it is, and where its owner chooses which ones. */
+export interface Connection { connected: boolean, owner?: string, choose?: string, page?: string }
+/** What was chosen of each server, by its key, and the answers of what was asked. */
+interface Chosen { variables: Record<string, string>, eula: boolean, start: boolean, servers: Record<string, {name: string, memory: number, port: number}> }
+
 /** Each address of /api: what is sent and what comes back. */
 export interface Calls {
   session: [None, Session]
@@ -308,6 +376,24 @@ export interface Calls {
   log: [{before: number, search: string, kind: string, server: string}, LogPage]
   usage: [{server?: string}, Usage]
   software: [None, Catalog]
+  github: [None, Connection]
+  /** What the browser takes to GitHub, for the App to be made there. */
+  connectgithub: [{organization: string}, {url: string, manifest: string}]
+  connectedgithub: [{code: string, state: string}, Connection]
+  dropgithub: [None, Connection]
+  repositories: [None, {repositories: {name: string, description: string, private: boolean}[]}]
+  /** Without `branch`, the releases if there are any. An empty `version` is the newest. */
+  preview: [{repository: string, version: string, branch?: string}, Preview]
+  createproject: [{repository: string, branch: string, version: string} & Chosen, {id: string, name: string, version: string}]
+  projects: [None, Projects]
+  lookproject: [{project: string}, Projects]
+  absentproject: [{project: string}, {version: string, servers: Offered[], asked: Question[]}]
+  moreproject: [{project: string} & Chosen, Projects]
+  planproject: [{project: string, version: string, variables: Record<string, string>}, Projects]
+  dismissproject: [{project: string}, Projects]
+  /** `chosen` has, by the id of the server, the files changed on both sides that become those of the repository. */
+  updateproject: [{project: string, version: string, chosen: Record<string, string[]>}, {name: string, version: string}]
+  dropproject: [{project: string}, {name: string}]
   versions: [{software: string}, Versions]
   create: [NewServer, {id: string}]
   delete: [Of<{name: string}>, None]

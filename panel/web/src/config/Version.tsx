@@ -2,6 +2,7 @@
 import {CircleAlert, RefreshCw} from 'lucide-react'
 import {useEffect, useState, type ReactNode} from 'react'
 import {Link} from 'react-router'
+import {FOLLOWED} from '../address'
 import {called, listPath, Picture, RELEASES} from '../addons/parts'
 import {api} from '../api/client'
 import type {Calls, Fated, Server} from '../api/types'
@@ -21,10 +22,11 @@ type Targets = Calls['targets'][1]
 
 /** What the server runs, and the way to another version of it. @param children what else is known of the program */
 export function Version({server, children}: {server: Server, children: ReactNode}) {
-  const {id, software, busy, version, pack, install} = server, movable = software !== 'custom' && !pack && install === 'READY', {data} = useWatch('targets', {server: id}, 600_000, movable), [open, setOpen] = useState(false), step = installing(server), held = !!busy, some = movable && !!data?.versions.length
+  const {id, software, busy, version, pack, install} = server, movable = software !== 'custom' && !pack && !server.origin && install === 'READY', {data} = useWatch('targets', {server: id}, 600_000, movable), [open, setOpen] = useState(false), step = installing(server), held = !!busy, some = movable && !!data?.versions.length
   useEffect(() => { if (!held) void Promise.all([refresh('details'), refresh('targets'), refresh('addons')]) }, [held, version])
   return <div><div className="flex items-center gap-3.5 max-md:flex-wrap"><Mark software={software} size={44}/><div className="min-w-0 flex-1 wrap-anywhere"><p>{kindOf(server)}</p><div className="text-faint" role="status">{children}
           {pack && <p>Do modpack <Link className={LINK} to={packPath(pack.slug)}>{pack.title}</Link> {pack.version}, que escolhe a versão. <Link className={LINK} to={listPath(id)}>Atualizar em Mods</Link></p>}
+          {server.origin && <p>Do repositório {server.origin.name}, na versão {server.origin.version}. Ele escolhe o programa e os arquivos. <Link className={LINK} to={FOLLOWED}>Ver em Administração</Link></p>}
           {held ? <p>{busy}{step && `, ${step.value} ${step.of || ''}`}</p> : movable && data && !some && <p>É a versão mais nova.</p>}</div></div>
       {some && !held && <Button icon={RefreshCw} className="max-md:w-full" onClick={() => setOpen(true)}>Trocar a versão</Button>}</div>
     {held && step && <Meter className="mt-4 h-1.5" part={step.part} whole={step.whole} label="Quanto já baixou"/>}

@@ -138,7 +138,7 @@ export const Empty = ({icon: Icon, children}: {icon?: LucideIcon, children: Reac
 const TONES = {plain: 'bg-card', bad: 'bg-red/12 text-[#ffd3d5] [&>svg]:text-red', warn: 'bg-yellow/10 text-[#ffe2ab]'}
 /** A notice on top of the page. @param act what can be done about it */
 export const Note = ({icon: Icon, tone = 'plain', act, turning, className = 'mb-gap', children, ...props}: {icon?: LucideIcon, tone?: keyof typeof TONES, act?: ReactNode, turning?: boolean, className?: string, children: ReactNode, role?: string}) =>
-  <div {...props} className={cx('flex items-center gap-3 rounded-[20px] py-2.5 pr-2.5 pl-4.5', TONES[tone], className)}>{Icon && <Icon className={cx('flex-none', turning && 'animate-spin')} size={20} aria-hidden/>}<div className="min-w-0 flex-1 wrap-anywhere">{children}</div>{act}</div>
+  <div {...props} className={cx('flex items-center gap-3 rounded-[20px] py-2.5 pr-2.5 pl-4.5', !!act && 'max-md:flex-wrap max-md:*:last:ml-auto', TONES[tone], className)}>{Icon && <Icon className={cx('flex-none', turning && 'animate-spin')} size={20} aria-hidden/>}<div className={cx('min-w-0 flex-1 wrap-anywhere', !!act && 'max-md:basis-40')}>{children}</div>{act}</div>
 
 /** The icon of something, inside a circle. */
 export const Glyph = ({icon: Icon, size = 20, tone, className = 'size-11'}: {icon: LucideIcon, size?: number, tone?: 'warn' | 'bad', className?: string}) =>

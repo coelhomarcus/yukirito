@@ -41,8 +41,8 @@ class AssetsTest {
 
     @Test
     void everyPlaceOfThePanelIsThePage() {
-        for (String place : new String[]{"/", "/admin", "/admin/atividade", "/conta", "/servidor/abc12345", "/servidor/abc12345/editar/plugins/a.js"}) assertEquals(Assets.PAGE, Assets.nameOf(place));
-        for (String other : new String[]{"/assets/index-1.js", "/administrador", "/favicon.ico", "/contas"}) assertEquals(other, Assets.nameOf(other));
+        for (String place : new String[]{"/", "/admin", "/admin/atividade", "/admin/github", "/github", "/github/owner/name.js", "/conta", "/servidor/abc12345", "/servidor/abc12345/editar/plugins/a.js"}) assertEquals(Assets.PAGE, Assets.nameOf(place));
+        for (String other : new String[]{"/assets/index-1.js", "/administrador", "/favicon.ico", "/contas", "/githubs"}) assertEquals(other, Assets.nameOf(other));
     }
 
     private static String text(Assets.Asset asset) {

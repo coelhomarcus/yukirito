@@ -21,9 +21,11 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -87,12 +89,35 @@ final class Web {
         put("password", this::password);
         put("state", this::state);
         put("log", this::log);
-        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda")) put(path, request -> daemon.ask("/" + path, request.body));
-        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack", "upgrades", "targets", "fates")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
+        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda", "github", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
+        for (String path : List.of("versions", "addons", "search", "project", "news", "releases", "modpacks", "modpack", "upgrades", "targets", "fates", "repositories", "preview", "absentproject", "lookproject")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("skin", this::skin);
         put("create", this::create);
         put("upgrade", request -> version(request, "/upgrade", "Mandou atualizar o modpack"));
         put("switch", request -> version(request, "/switch", "Mandou trocar a versão"));
+        put("connectgithub", this::connect);
+        put("connectedgithub", request -> {
+            JsonObject answer = daemon.ask("/connectedgithub", request.body, 60);
+            write(request, "acesso", "Conectou o GitHub", "como " + answer.get("owner").getAsString());
+            return answer;
+        });
+        put("dropgithub", request -> {
+            JsonObject answer = daemon.ask("/dropgithub", request.body);
+            write(request, "acesso", "Desconectou o GitHub", "");
+            return answer;
+        });
+        put("createproject", request -> project(request, "/createproject"));
+        put("moreproject", request -> project(request, "/moreproject"));
+        put("updateproject", request -> {
+            JsonObject answer = daemon.ask("/updateproject", request.body);
+            write(request, "servidor", "Mandou atualizar do GitHub", answer.get("name").getAsString() + " para a " + answer.get("version").getAsString());
+            return answer;
+        });
+        put("dropproject", request -> {
+            JsonObject answer = daemon.ask("/dropproject", request.body);
+            write(request, "servidor", "Deixou de seguir no GitHub", answer.get("name").getAsString());
+            return answer;
+        });
         put("command", this::command);
         put("power", this::power);
         put("delete", this::delete);
@@ -232,6 +257,38 @@ final class Web {
         return answer;
     }
 
+    // ---- the repositories
+
+    /** GitHub comes back to the address the panel was opened by, which only the browser knows. */
+    private JsonObject connect(Request request) {
+        String origin = request.exchange.getRequestHeaders().getFirst("Origin");
+        if (origin == null) throw new Refusal(400, "Conecte o GitHub pelo navegador.");
+        request.body.addProperty("origin", origin);
+        return daemon.ask("/connectgithub", request.body);
+    }
+
+    /** Creates several servers at once, and each one is written down as if it had been made alone. */
+    private JsonObject project(Request request, String path) throws SQLException {
+        Set<String> before = ids(state(request));
+        request.body.addProperty("user", request.account.username());
+        JsonObject answer = daemon.ask(path, request.body, 90);
+        boolean eula = request.body.has("eula") && request.body.get("eula").getAsBoolean();
+        String project = path.equals("/createproject") ? answer.get("id").getAsString() : request.text("project");
+        for (JsonElement element : state(request).getAsJsonArray("servers")) {
+            JsonObject one = element.getAsJsonObject(), origin = one.getAsJsonObject("origin");
+            if (before.contains(one.get("id").getAsString()) || origin == null || !origin.get("project").getAsString().equals(project)) continue;
+            String what = one.get("program").getAsString() + " " + one.get("version").getAsString();
+            log(request, one.get("id").getAsString(), "servidor", "Criou o servidor", what.strip() + ", da " + origin.get("version").getAsString() + " de " + origin.get("name").getAsString() + (eula && !one.has("proxy") ? ", e aceitou a EULA" : ""));
+        }
+        return answer;
+    }
+
+    private static Set<String> ids(JsonObject state) {
+        Set<String> ids = new HashSet<>();
+        state.getAsJsonArray("servers").forEach(one -> ids.add(one.getAsJsonObject().get("id").getAsString()));
+        return ids;
+    }
+
     /** The daemon says which version it is, and not the page. */
     private JsonObject version(Request request, String path, String action) throws SQLException {
         JsonObject answer = daemon.ask(path, request.body, 90);
@@ -356,6 +413,11 @@ final class Web {
         log(request, request.text("server"), kind, action, detail);
     }
 
+    /** What isn't of a single server. */
+    private void write(Request request, String kind, String action, String detail) throws SQLException {
+        store.log(new Store.Entry(0, 0, request.account.username(), kind, action, detail.replaceAll("\\p{Cntrl}", " ").strip(), "", "", request.ip));
+    }
+
     private void log(Request request, String server, String kind, String action, String detail) throws SQLException {
         store.log(new Store.Entry(0, 0, request.account.username(), kind, action, detail.replaceAll("\\p{Cntrl}", " ").strip(), server, nameOf(request, server), request.ip));
     }
@@ -405,9 +467,9 @@ final class Web {
         }
     }
 
-    /** Nothing from other sites, and no styles or scripts written in the page itself. */
+    /** Nothing from other sites, and no styles or scripts written in the page itself. The only form that leaves is the one that connects GitHub. */
     private static String policy(String styles) {
-        return "default-src 'none'; script-src 'self'; style-src " + styles + "; img-src 'self' data: " + PICTURES + "; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+        return "default-src 'none'; script-src 'self'; style-src " + styles + "; img-src 'self' data: " + PICTURES + "; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action https://github.com; frame-ancestors 'none'";
     }
 
     private static boolean isText(String type) {

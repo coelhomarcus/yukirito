@@ -3,6 +3,7 @@ import {Link, useNavigate} from 'react-router'
 import {serverPath} from '../address'
 import {api} from '../api/client'
 import type {Server} from '../api/types'
+import {NewVersions} from '../github/NewVersions'
 import {Mark} from '../marks/Mark'
 import {act, useBusy, type Verb} from '../servers/actions'
 import {Address, TONES} from '../servers/Header'
@@ -25,6 +26,7 @@ export function Dashboard() {
   const groups = GROUPS.map(([name], at) => [name, state.servers.filter(server => GROUPS.findIndex(([, has]) => has(server)) === at)] as const).filter(([, servers]) => servers.length)
   return <>
     <Heading title="Servidores"><Button look="main" icon={Plus} onClick={() => openCreate()}>Criar servidor</Button></Heading>
+    <NewVersions/>
     <div className="grid grid-cols-1 gap-6">{groups.map(([name, servers]) => <section key={name}><h2 className="mb-2.5 flex items-center gap-2 text-base tracking-normal text-soft">{name}<span className="text-faint tabular-nums">{servers.length}</span></h2>
       <ul className="grid grid-cols-1 gap-2">{servers.map(server => <li key={server.id}><Card server={server}/></li>)}</ul></section>)}</div>
   </>

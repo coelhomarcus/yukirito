@@ -35,7 +35,7 @@ record Assets(Map<String, Asset> files, String version) {
             "png", "image/png", "svg", "image/svg+xml", "webp", "image/webp", "woff2", "font/woff2", "ttf", "font/ttf");
 
     /** What React Router reads in the page: the first part of the address, as in panel/web/src/address.ts. A file open in the editor comes in it too, with any name. */
-    private static final Pattern PLACE = Pattern.compile("/|/(?:servidor|modpacks|admin|conta)(?:/.*)?");
+    private static final Pattern PLACE = Pattern.compile("/|/(?:servidor|modpacks|github|admin|conta)(?:/.*)?");
 
     /** The name of the file of an address, which is the page itself for any place of the panel. */
     static String nameOf(String path) {

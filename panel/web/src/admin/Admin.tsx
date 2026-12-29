@@ -1,7 +1,8 @@
-import {ChevronDown, History, LayoutDashboard, Menu, type LucideIcon} from 'lucide-react'
+import {ChevronDown, FolderGit2, History, LayoutDashboard, Menu, type LucideIcon} from 'lucide-react'
 import {useRef, useState, type ReactNode} from 'react'
 import {Link, Navigate, Route, Routes, useLocation} from 'react-router'
 import {ADMIN} from '../address'
+import {GitHubPage} from '../github/GitHubPage'
 import {Log} from '../log/Log'
 import {Safe} from '../shell/Safe'
 import {Heading} from '../ui'
@@ -14,6 +15,7 @@ interface Part { path: string, name: string, icon: LucideIcon, page: ReactNode }
 /** What isn't of a single server, in the order of the menu. */
 const PARTS: Part[] = [
   {path: '', name: 'Visão geral', icon: LayoutDashboard, page: <Overview/>},
+  {path: 'github', name: 'GitHub', icon: FolderGit2, page: <GitHubPage/>},
   {path: 'atividade', name: 'Atividade', icon: History, page: <><Heading title="Atividade" about="Quem fez o quê no painel."/><Log/></>}
 ]
 const to = ({path}: Part) => ADMIN + (path && '/' + path)

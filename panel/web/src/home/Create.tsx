@@ -1,4 +1,4 @@
-import {ArrowLeft, ArrowRight, Check, CircleAlert, Copy, FolderOpen, Package, SquareTerminal} from 'lucide-react'
+import {ArrowLeft, ArrowRight, Check, CircleAlert, Copy, FolderGit2, FolderOpen, Package, SquareTerminal} from 'lucide-react'
 import {useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode} from 'react'
 import {useNavigate} from 'react-router'
 import {serverPath} from '../address'
@@ -22,7 +22,8 @@ import {fits, reserved, toGigabytes, toMegabytes} from './memory'
 
 /** Two fields next to each other. A single one takes the whole width. */
 const PAIR = 'grid grid-cols-2 items-start gap-4 *:only:col-span-full max-md:grid-cols-1'
-const EULA = 'https://aka.ms/MinecraftEULA', FORM = 'creating', open = store<{kind: string, pack?: Pack} | undefined>(undefined)
+export const EULA = 'https://aka.ms/MinecraftEULA'
+const FORM = 'creating', open = store<{kind: string, pack?: Pack} | undefined>(undefined)
 interface Pack { project: Project, release?: string, wanted?: Wanted }
 /** What was being filtered, which the version already chosen has to have too. Empty for any. */
 interface Wanted { program: string, minecraft: string }
@@ -47,17 +48,17 @@ function Steps({catalog, first, pack, close}: {catalog: Catalog, first: string, 
     navigate(kind.to)
   }
   return made ? <Done id={made} close={close}/> : at === 'form' ? <Form key={kind.id} catalog={catalog} kind={kind} pack={pack} back={pack ? undefined : () => go('kind')} close={close} done={setMade}/>
-    : <Modal size="large" title="Criar servidor" close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" onClick={next}>{kind.to ? 'Escolher o modpack' : 'Continuar'}<ArrowRight size={17} aria-hidden/></Button></>}>
+    : <Modal size="large" title="Criar servidor" close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" onClick={next}>{kind.to ? kind.id === 'github' ? 'Escolher o repositório' : 'Escolher o modpack' : 'Continuar'}<ArrowRight size={17} aria-hidden/></Button></>}>
       <Progress at={0}/>
       <div className="grid gap-2" role="radiogroup" aria-label="O que vai ser">{KINDS.map(one => <KindChoice key={one.id} kind={one} role="radio" aria-checked={one === kind} className="bg-raised hover:bg-hover aria-checked:outline-ink" onClick={() => setKind(one)}/>)}</div>
       <p className="mt-5">Tem um jar pronto? <button type="button" className={LINK} onClick={() => { setKind(OWN); go('form') }}>Enviar o meu</button></p></Modal>
 }
 
 /** One of the kinds, with the marks of its programs. */
-export const KindChoice = ({kind: {name, about, programs}, className, ...props}: {kind: Kind} & ComponentProps<'button'>) =>
+export const KindChoice = ({kind, kind: {name, about, programs}, className, ...props}: {kind: Kind} & ComponentProps<'button'>) =>
   <button type="button" {...props} className={cx('flex w-full items-center gap-4 rounded-[20px] px-4.5 py-3.5 text-left outline-2 -outline-offset-2 outline-transparent transition focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[.985]', className)}>
     <span className="min-w-0 flex-1"><b className="block text-lg leading-tight tracking-name text-ink">{name}</b><small className="mt-1 block text-md leading-[1.35] text-soft">{about}</small></span>
-    <span className="flex flex-none gap-1.5 max-md:-space-x-3.5">{programs.length ? programs.map(one => <Mark key={one} software={one} size={34}/>) : <span className="grid size-[34px] place-items-center rounded-[11px] bg-lit text-soft"><Package size={19} aria-hidden/></span>}</span></button>
+    <span className="flex flex-none gap-1.5 max-md:-space-x-3.5">{programs.length ? programs.map(one => <Mark key={one} software={one} size={34}/>) : <span className="grid size-[34px] place-items-center rounded-[11px] bg-lit text-soft">{kind.id === 'github' ? <FolderGit2 size={19} aria-hidden/> : <Package size={19} aria-hidden/>}</span>}</span></button>
 
 const STEPS = ['O que vai ser', 'Versão e RAM', 'Pronto']
 /** In which of the steps one is. When it changes, the window goes back to the top. */
