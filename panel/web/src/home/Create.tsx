@@ -1,4 +1,4 @@
-import {ArrowLeft, ArrowRight, Check, CircleAlert, Copy, FolderGit2, FolderOpen, Package, PackageOpen, SquareTerminal} from 'lucide-react'
+import {ArrowLeft, Check, CircleAlert, Copy, FileArchive, FolderOpen, Package, SquareTerminal} from 'lucide-react'
 import {useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode} from 'react'
 import {useNavigate} from 'react-router'
 import {serverPath} from '../address'
@@ -19,7 +19,7 @@ import {cx, LINK} from '../ui/looks'
 import {plural, size} from '../words'
 import {Bring} from './Bring'
 import {STEPS as BRINGING} from './steps'
-import {amounts, kindBy, KINDS, OWN, suggested, type Kind} from './kinds'
+import {amounts, GROUPS, kindBy, KINDS, suggested, type Kind} from './kinds'
 import {fits, reserved, toGigabytes, toMegabytes} from './memory'
 
 /** Two fields next to each other. A single one takes the whole width. */
@@ -47,23 +47,26 @@ export function Create() {
 /** What it will be, then how much it takes from the machine, and in the end the address to give to the players. */
 function Steps({catalog, first, pack, sent, close}: {catalog: Catalog, first: string, pack?: Pack, sent?: SentPack, close: () => void}) {
   const [kind, setKind] = useState(kindBy(first) || KINDS[0]!), [at, go] = useState<'kind' | 'form'>(first ? 'form' : 'kind'), [made, setMade] = useState<string>(), navigate = useNavigate()
-  const next = () => {
-    if (!kind.to) return go('form')
+  const choose = (one: Kind) => {
+    setKind(one)
+    if (!one.to) return go('form')
     close()
-    navigate(kind.to)
+    navigate(one.to)
   }
   return made ? <Done id={made} steps={kind.id === 'bring' ? BRINGING : STEPS} close={close}/> : at === 'form' && kind.id === 'bring' ? <Bring catalog={catalog} back={() => go('kind')} close={close} done={setMade}/> : at === 'form' ? <Form key={kind.id} catalog={catalog} kind={kind} pack={pack} sent={sent} back={pack || sent ? undefined : () => go('kind')} close={close} done={setMade}/>
-    : <Modal size="large" title="Criar servidor" close={close} foot={<><Button onClick={close}>Cancelar</Button><Button look="main" onClick={next}>{kind.to ? kind.id === 'github' ? 'Escolher o repositório' : 'Escolher o modpack' : 'Continuar'}<ArrowRight size={17} aria-hidden/></Button></>}>
-      <Progress at={0}/>
-      <div className="grid gap-2" role="radiogroup" aria-label="O que vai ser">{KINDS.map(one => <KindChoice key={one.id} kind={one} role="radio" aria-checked={one === kind} className="bg-raised hover:bg-hover aria-checked:outline-ink" onClick={() => setKind(one)}/>)}</div>
-      <p className="mt-5">Tem um jar pronto? <button type="button" className={LINK} onClick={() => { setKind(OWN); go('form') }}>Enviar o meu</button></p></Modal>
+    : <Modal size="large" title="Criar servidor" close={close}><Progress at={0}/><Kinds className="bg-raised hover:bg-hover" choose={choose}/></Modal>
 }
 
-/** One of the kinds, with the marks of its programs. */
-export const KindChoice = ({kind, kind: {name, about, programs}, className, ...props}: {kind: Kind} & ComponentProps<'button'>) =>
-  <button type="button" {...props} className={cx('flex w-full items-center gap-4 rounded-[20px] px-4.5 py-3.5 text-left outline-2 -outline-offset-2 outline-transparent transition focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[.985]', className)}>
-    <span className="min-w-0 flex-1"><b className="block text-lg leading-tight tracking-name text-ink">{name}</b><small className="mt-1 block text-md leading-[1.35] text-soft">{about}</small></span>
-    <span className="flex flex-none gap-1.5 max-md:-space-x-3.5">{programs.length ? programs.map(one => <Mark key={one} software={one} size={34}/>) : <span className="grid size-[34px] place-items-center rounded-[11px] bg-lit text-soft">{kind.id === 'github' ? <FolderGit2 size={19} aria-hidden/> : kind.id === 'bring' ? <PackageOpen size={19} aria-hidden/> : <Package size={19} aria-hidden/>}</span>}</span></button>
+/** What a server can be, in groups. Choosing one already goes on. */
+export const Kinds = ({className, choose}: {className: string, choose: (kind: Kind) => void}) => <div className="grid gap-5">{GROUPS.map(([title, kinds]) => <section key={title}>
+  <h3 className="mb-2.5 text-base tracking-normal text-soft">{title}</h3>
+  <div className={cx('grid gap-2 max-md:grid-cols-1', kinds.length > 2 ? 'grid-cols-3' : 'grid-cols-2')}>{kinds.map(one => <KindChoice key={one.id} kind={one} className={cx(className, kinds.length > 2 ? 'md:flex-col' : 'md:items-center')} onClick={() => choose(one)}/>)}</div></section>)}</div>
+
+/** One of the kinds, with the marks of its programs: on top of its name, or beside it on the phone and in a group of only two. */
+const KindChoice = ({kind: {id, name, about, programs}, className, ...props}: {kind: Kind} & ComponentProps<'button'>) =>
+  <button type="button" {...props} className={cx('flex w-full gap-3.5 rounded-[20px] px-4.5 py-3.5 text-left outline-2 -outline-offset-2 outline-transparent transition focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[.985] max-md:items-center', className)}>
+    <span className="flex flex-none gap-1.5 max-md:order-last max-md:-space-x-3.5">{programs.length || id === 'github' ? (programs.length ? programs : [id]).map(one => <Mark key={one} software={one} size={34}/>) : <span className="grid size-[34px] place-items-center rounded-[11px] bg-lit text-soft">{id === 'bring' ? <FileArchive size={19} aria-hidden/> : <Package size={19} aria-hidden/>}</span>}</span>
+    <span className="min-w-0 max-md:flex-1"><b className="block text-lg leading-tight tracking-name text-ink">{name}</b><small className="mt-1 block text-md leading-[1.35] text-soft">{about}</small></span></button>
 
 const STEPS = ['O que vai ser', 'Versão e RAM', 'Pronto']
 /** In which of the steps one is. When it changes, the window goes back to the top. With many, only the one of now has its name written, and on the phone it is a line of text: they don't fit. */

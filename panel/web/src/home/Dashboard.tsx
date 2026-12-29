@@ -6,8 +6,7 @@ import {NewVersions} from '../github/NewVersions'
 import {isRunning, useServers} from '../state'
 import {Button, Failed, Heading, Loading} from '../ui'
 import {Card} from './Card'
-import {KindChoice, openCreate} from './Create'
-import {KINDS} from './kinds'
+import {Kinds, openCreate} from './Create'
 import {NetworkCard} from './NetworkCard'
 import {networksOf} from './networks'
 
@@ -34,6 +33,6 @@ const Group = ({name, count, children}: {name: string, count: number, children: 
 /** Without any server, the page is the choice of what the first one will be. */
 function First() {
   const navigate = useNavigate()
-  return <div className="mx-auto mt-[10vh] max-w-[720px]"><h1 className="text-center">Crie o primeiro servidor</h1><p className="mt-2 mb-7 text-center text-soft">O que ele vai ser? O programa é baixado de quem o faz, instalado e ligado sozinho.</p>
-  <div className="grid gap-2">{KINDS.map(kind => <KindChoice key={kind.id} kind={kind} className="bg-card hover:bg-raised" onClick={() => kind.to ? navigate(kind.to) : openCreate(kind.id)}/>)}</div></div>
+  return <div className="mx-auto mt-[6vh] max-w-[720px]"><h1 className="text-center">Crie o primeiro servidor</h1><p className="mt-2 mb-7 text-center text-soft">O que ele vai ser? O programa é baixado de quem o faz, instalado e ligado sozinho.</p>
+  <Kinds className="bg-card hover:bg-raised" choose={kind => kind.to ? navigate(kind.to) : openCreate(kind.id)}/></div>
 }

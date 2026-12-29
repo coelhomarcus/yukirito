@@ -37,7 +37,7 @@ Everything is downloaded first, and then a backup is made. If anything fails, or
 
 ## Modpacks
 
-**Com um modpack**, in **Criar servidor**, searches the modpacks of [Modrinth](https://modrinth.com) that work in a server. The modpack decides the program, the version of Minecraft and the exact build, so none of them is asked.
+**Um modpack**, in **Criar servidor**, searches the modpacks of [Modrinth](https://modrinth.com) that work in a server. The modpack decides the program, the version of Minecraft and the exact build, so none of them is asked.
 
 - **What is installed**: its mods, each one checked with the SHA-512 in its list, and the settings that come inside it. The program always comes from its official source, never from the modpack.
 - **What is left out**: what only works for who plays, such as shaders, resource packs, and the mods whose page on Modrinth says they don't work in a server. One that another mod says it needs stays. The console says which ones were left out, and which came inside the modpack without Modrinth knowing them.
@@ -76,7 +76,7 @@ Some modpacks don't bring all their mods, because the author sends each person t
 
 ## A server that you already have
 
-**Criar servidor**, **Um que já tenho**, brings a server from another place, from a `.zip` of its whole folder, the one with the `server.properties`. Turn it off before you make the `.zip`, so its world comes complete.
+**Criar servidor**, **Importar .zip**, brings a server from another place, from a `.zip` of its whole folder, the one with the `server.properties`. Turn it off before you make the `.zip`, so its world comes complete.
 
 It works with one server of Paper, Purpur, Vanilla, Fabric, Forge or NeoForge. A Spigot or a CraftBukkit comes as a Paper, which runs the same plugins and converts its world: keep your `.zip`. A proxy, a Quilt, a hybrid such as Mohist and a `.zip` with several servers are refused, and the window says why.
 

@@ -1,8 +1,8 @@
 import {expect, test} from 'bun:test'
-import {amounts, kindBy, KINDS, OWN, suggested} from './kinds'
+import {amounts, kindBy, KINDS, suggested} from './kinds'
 
 test('each program is in a single kind', () => {
-  const all = [...KINDS, OWN].flatMap(kind => kind.programs)
+  const all = KINDS.flatMap(kind => kind.programs)
   expect(all.toSorted()).toEqual(['custom', 'fabric', 'forge', 'neoforge', 'paper', 'purpur', 'vanilla', 'velocity'])
 })
 test('only what fits in the machine is offered', () => {
