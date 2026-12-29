@@ -55,7 +55,6 @@ export function Shell({user, leave}: {user: string, leave: () => void}) {
       <Route path="conta" element={<Page><AccountPage user={user}/></Page>}/>
       <Route path="*" element={<Navigate to={HOME} replace/>}/>
     </Routes></Safe>
-    {!filled && <footer className="mx-auto mt-auto px-4 pt-2 pb-6 text-sm text-faint">Yukirito</footer>}
   </div>
 }
 
