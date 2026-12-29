@@ -20,3 +20,5 @@ hs_err_pid*
 
 # the servers, the worlds and the backups
 /data/
+# The one of the example only says where the generated secret goes.
+!examples/network/servers/proxy/forwarding.secret

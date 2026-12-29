@@ -7,6 +7,7 @@ It takes [Bun](https://bun.sh) 1.4.5 or newer, Java 25 or newer and a PostgreSQL
 | `daemon` | Java. Installs, starts and watches the servers |
 | `panel` | Java. The accounts, the activity and who serves the page |
 | `panel/web` | The page: React, React Router and Tailwind CSS, built by Vite |
+| `examples/network` | A small network to copy: what a repository with servers looks like |
 
 ## Build
 

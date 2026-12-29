@@ -2,6 +2,9 @@ package yukirito.daemon;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +36,20 @@ class ManifestTest {
         assertEquals(List.of(""), match.files());
         assertTrue(match.internal() && match.again() && !proxy.internal() && !proxy.again());
         assertEquals("Qual?", match.variables().get("TOKEN").question());
+    }
+
+    /** What people copy to begin with always has to work. */
+    @Test
+    void theExampleIsRight() throws IOException {
+        Path example = Path.of("..", "examples", "network");
+        Manifest manifest = Manifest.read(Files.readString(example.resolve("yukirito.json")));
+        assertEquals(List.of("proxy", "lobby", "survival"), manifest.servers().stream().map(Manifest.One::key).toList());
+        for (Manifest.One one : manifest.servers()) {
+            Path files = example.resolve(one.files().getFirst());
+            for (String fill : one.fill()) {
+                assertTrue(Files.readString(files.resolve(fill)).contains("${"), one.key() + ": " + fill);
+            }
+        }
     }
 
     @Test

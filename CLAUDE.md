@@ -10,6 +10,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - `panel` (Java, package `yukirito.panel`): the accounts, the activity and who serves the page. PostgreSQL is only its own. It never touches a server directly:
   it asks the daemon, with the `DAEMON_TOKEN`.
 - `panel/web`: the page, in React, TypeScript, React Router and Tailwind CSS, with Bun. Node isn't used.
+- `examples/network`: a network that people copy to create servers from a repository. A test reads it, so it always follows the format.
 
 ## Language
 

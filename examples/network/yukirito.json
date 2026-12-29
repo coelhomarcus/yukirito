@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/coelhomarcus/yukirito/main/docs/yukirito.schema.json",
+  "name": "Example network",
+  "variables": {
+    "FORWARDING_SECRET": { "generate": 32 }
+  },
+  "servers": {
+    "proxy": {
+      "name": "Proxy",
+      "program": "velocity",
+      "version": "4.4.1",
+      "memory": 512,
+      "port": 25565,
+      "files": "servers/proxy",
+      "fill": ["velocity.toml", "forwarding.secret"]
+    },
+    "lobby": {
+      "name": "Lobby",
+      "program": "paper",
+      "version": "26.1.2",
+      "memory": 1024,
+      "port": 25601,
+      "access": "proxy",
+      "files": "servers/lobby",
+      "fill": "config/paper-global.yml"
+    },
+    "survival": {
+      "name": "Survival",
+      "program": "paper",
+      "version": "26.1.2",
+      "memory": 2048,
+      "port": 25602,
+      "access": "proxy",
+      "files": "servers/survival",
+      "fill": "config/paper-global.yml"
+    }
+  }
+}

@@ -6,6 +6,7 @@ COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY panel/pom.xml panel/pom.xml
 COPY daemon daemon
+COPY examples examples
 # the packages are kept between one deploy and the next
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -q package -pl daemon
 

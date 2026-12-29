@@ -1,0 +1,15 @@
+config-version = "2.8"
+bind = "0.0.0.0:25565"
+motd = "<green>Example network"
+show-max-players = 100
+online-mode = true
+force-key-authentication = true
+player-info-forwarding-mode = "modern"
+forwarding-secret-file = "forwarding.secret"
+
+[servers]
+lobby = "127.0.0.1:${port.lobby}"
+survival = "127.0.0.1:${port.survival}"
+try = ["lobby"]
+
+[forced-hosts]
