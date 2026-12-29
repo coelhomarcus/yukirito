@@ -25,6 +25,7 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 - **Another version of Minecraft** in one click: it says before which plugins and mods work there, updates the ones that need it, and makes a backup first.
 - **From GitHub**: a repository with a `yukirito.json` becomes a whole network of servers, and each new version of it arrives with one button. See [servers from GitHub](docs/GITHUB.md).
 - **Console** live, with colors, search, warnings and errors apart, and the RAM, processor and disk each server uses.
+- **History** of the RAM, the processor and the players, for the last 7 days.
 - **Players** online with the head of their skin, which opens in 3D, and the whitelist, operators and bans.
 - **Server list** drawn as the game does it: edit the message with its colors and send any picture as the icon.
 - **Resource pack**: paste the link, and the panel checks the file and fills in the hash that the game asks for.

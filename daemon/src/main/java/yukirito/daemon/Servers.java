@@ -58,7 +58,7 @@ final class Servers {
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
         Folder.erase(copies());
-        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins", "packs"}) {
+        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins", "packs", "usage"}) {
             Path folder = Files.createDirectories(this.data.resolve(name));
             Identity.permit(folder, name.equals("files") || name.equals("copies") ? "rwx--x--x" : "rwx------");
         }
@@ -97,6 +97,7 @@ final class Servers {
 
     /** Those that were on come back, one at a time so that the machine does not choke. */
     void start() {
+        usage.recall();
         usage.start();
         List<Server> wanted = sorted().stream().filter(server -> server.read(one -> one.wanted)).toList();
         Thread.ofPlatform().daemon().name("volta").start(() -> {
@@ -119,6 +120,7 @@ final class Servers {
         closing = true;
         for (Server server : all.values()) server.unit.close();
         for (Server server : all.values()) server.unit.awaitEnd();
+        usage.save();
     }
 
     boolean isClosing() {

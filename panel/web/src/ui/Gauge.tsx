@@ -10,14 +10,16 @@ export const Gauge = ({name, value, rest, note, tone, children}: {name: string, 
 export const Meter = ({part = 0, whole, label, className = 'h-1.5'}: {part?: number, whole?: number, label?: string, className?: string}) =>
   <i className={cx('block w-full overflow-hidden rounded-full bg-raised', className)} role={label && 'img'} aria-label={label}><i className={cx('block h-full rounded-full bg-data', whole === undefined ? 'w-[28%] animate-roam' : 'transition-[width] duration-600 ease-linear')} style={whole === undefined ? undefined : {width: Math.min(100, whole ? part / whole * 100 : 0) + '%'}}/></i>
 
+export const HOUR = 3_600_000, MINUTE = 60_000
 export interface Reading { at: number, value: number }
 
 /**
  * How a number went until now, always from zero to the most it can be. What wasn't measured is hatched.
  * @param span how much time is shown
  * @param step how often it is measured
+ * @param when the time of a measure, in words
  */
-export function Trend({readings, span, step, top, say, label, className}: {className?: string, readings: Reading[], span: number, step: number, top: number, say: (value: number) => string, label: string}) {
+export function Trend({readings, span, step, top, say, when = at => 'às ' + clock(at), label, className}: {className?: string, readings: Reading[], span: number, step: number, top: number, say: (value: number) => string, when?: (at: number) => string, label: string}) {
   const now = Date.now(), all = readings.filter(one => one.at > now - span), last = all.at(-1), [over, setOver] = useState<number>()
   //the last measure counts until the next one
   if (last && now - last.at < 3 * step) all.push({at: now, value: last.value})
@@ -37,6 +39,6 @@ export function Trend({readings, span, step, top, say, label, className}: {class
       const line = part.map(one => `${x(one.at).toFixed(2)},${y(one.value).toFixed(2)}`).join(' ')
       return <g key={part[0]!.at}><polygon className="fill-data/16" points={`${x(part[0]!.at)},100 ${line} ${x(part.at(-1)!.at)},100`}/><polyline className="fill-none stroke-data stroke-2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={line}/></g>
     })}</svg>
-    {near && <><i className="absolute inset-y-0 w-px bg-soft" style={{left: x(near.at) + '%'}}><i className="absolute -left-1 -mt-1 size-[9px] rounded-full bg-ink" style={{top: y(near.value) + '%'}}/></i><span className="pointer-events-none absolute bottom-[calc(100%+6px)] z-1 rounded-[10px] bg-float px-2.5 py-1 text-sm whitespace-nowrap text-soft shadow-tip" style={{left: x(near.at) + '%', translate: -x(near.at) + '%'}}><b className="text-ink">{say(near.value)}</b> às {clock(near.at)}</span></>}
+    {near && <><i className="absolute inset-y-0 w-px bg-soft" style={{left: x(near.at) + '%'}}><i className="absolute -left-1 -mt-1 size-[9px] rounded-full bg-ink" style={{top: y(near.value) + '%'}}/></i><span className="pointer-events-none absolute bottom-[calc(100%+6px)] z-1 rounded-[10px] bg-float px-2.5 py-1 text-sm whitespace-nowrap text-soft shadow-tip" style={{left: x(near.at) + '%', translate: -x(near.at) + '%'}}><b className="text-ink">{say(near.value)}</b> {when(near.at)}</span></>}
   </div>
 }

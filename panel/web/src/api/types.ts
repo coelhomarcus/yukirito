@@ -79,7 +79,8 @@ export interface State {
   panel: string
 }
 
-export interface Usage { hour: {at: number, memory: number, processor: number}[] }
+/** One for each minute of the last hour, or for each ten of the last seven days. Without `players` while nobody knows how many there were. */
+export interface Usage { points: {at: number, memory: number, processor: number, players?: number}[] }
 
 export interface Program {
   id: string
@@ -400,7 +401,7 @@ export interface Calls {
   password: [{current: string, next: string}, None]
   state: [None, State]
   log: [{before: number, search: string, kind: string, server: string}, LogPage]
-  usage: [{server?: string}, Usage]
+  usage: [{server?: string, week?: true}, Usage]
   software: [None, Catalog]
   github: [None, Connection]
   /** What the browser takes to GitHub, for the App to be made there. */

@@ -105,6 +105,10 @@ A proxy with nobody behind it, and servers without a proxy, stay in the list lik
 - **Backups** are a zip of the whole folder, made with the server on. Restoring one also brings back the version of the program, and of the modpack, that the server had. SQLite databases, which many plugins use, are copied whole even while the server writes to them; one of more than 1 GB goes as a common file, and the console says so. The oldest one leaves when there are more than 10, except the locked ones. They are on the same machine: download one from time to time.
 - **Erasing** a server erases its files and its backups, and asks to type its name.
 
+## History
+
+The RAM, the processor and the players of the last 7 days are in **Administração**, for all together, and in the chart button of the **Console**, for each server. They are kept in files, so they go on after the daemon restarts. A stretch without a line is when the daemon was off.
+
 ## Safety
 
 In the daemon's image, each server runs as its own user of the system, without any privilege, and its folder is closed to the others: a plugin can't read the files of another server, nor the daemon's password. **This only exists on Linux, in the image.** On a Mac or running by hand, all the servers run as you.
@@ -120,6 +124,7 @@ data/projects/<id>.json  a repository that has servers here, with the passwords 
 data/origins/<id>.json   what the repository put in a server, to know what changed since
 data/github.json         the key of the GitHub App, only if you connected GitHub
 data/backups/<id>/       its backups
+data/usage/<id>.txt      the RAM, the processor and the players of the last 7 days
 data/packs/<id>.mrpack   a modpack that you sent, while a server or a backup has it
 data/copies/             the databases being copied, only while a backup is made
 data/logs/<id>.log       the last lines of its console

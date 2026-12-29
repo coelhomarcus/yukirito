@@ -6,11 +6,11 @@ import {useWatch} from '../api/watch'
 import {Mark} from '../marks/Mark'
 import {isRunning, kindOf, status, useAddress, useServers} from '../state'
 import {Block, Cell, Dot, Empty, Failed, Heading, Loading, Row, Table, Tag} from '../ui'
-import {Gauge, Meter, Trend} from '../ui/Gauge'
+import {History} from '../servers/History'
+import {Gauge, HOUR, Meter, MINUTE, Trend} from '../ui/Gauge'
 import {LINK, NAME, SURFACE} from '../ui/looks'
 import {percent, plural, size} from '../words'
 
-export const HOUR = 3_600_000, MINUTE = 60_000
 /** With less than this free, it may already run out. */
 export const TIGHT = .1
 
@@ -23,6 +23,7 @@ export function Overview() {
     <Heading title="Administração" about="A máquina inteira. O que é de um servidor só fica nele."/>
     {!lost && <Consumption machine={state.machine} memory={state.memory} servers={state.servers}/>}
     {!lost && down.length > 0 && <div className="mt-gap flex items-center gap-3 rounded-surface bg-red/12 px-pad py-3.5"><CircleAlert className="flex-none text-red" size={20} aria-hidden/><p>{plural(down.length, 'servidor precisa', 'servidores precisam')} de atenção: {down.map((one, i) => <span key={one.id}>{i > 0 && ', '}<Link className={LINK} to={serverPath(one.id)}>{one.name}</Link></span>)}.</p></div>}
+    {!lost && <History className="mt-gap" top={state.machine.memory}/>}
     <Block className="mt-gap" title="Portas" note={catalog && `abertas para fora: ${catalog.ports}`} flush>{!servers.length ? <Empty>Nenhuma em uso.</Empty> : <Table names={['Porta', 'Servidor', 'Programa', 'Estado', 'Endereço']}>{servers.map(one => <Row key={one.id}>
       <Cell>{one.port}</Cell><Cell><span className="flex items-center gap-2.5"><Mark software={one.software} size={26}/><Link className={NAME} to={serverPath(one.id, 'configuracoes/endereco')}>{one.name}</Link></span></Cell><Cell>{kindOf(one)}</Cell><Cell><span className="flex items-center gap-2.5"><Dot mood={status(one)[0]}/>{status(one)[1]}</span></Cell><Cell>{one.internal ? <Tag>Só pelo proxy</Tag> : addressOf(one)}</Cell></Row>)}
       {servers.flatMap(one => (one.extra || []).map(({port, use}) => <Row key={port}><Cell>{port}</Cell><Cell><span className="flex items-center gap-2.5"><Mark software={one.software} size={26}/><Link className={NAME} to={serverPath(one.id, 'configuracoes/endereco')}>{one.name}</Link></span></Cell><Cell>{use || 'Porta extra'}</Cell><Cell><Tag>Extra</Tag></Cell><Cell>{addressOf({port})}</Cell></Row>))}</Table>}</Block>
@@ -33,7 +34,7 @@ export function Overview() {
 const UNDER = 'mt-auto mb-3 translate-y-3'
 /** What the servers took from the machine in the last hour. */
 function Consumption({machine, memory, servers}: {machine: Machine, memory: number, servers: Server[]}) {
-  const {data} = useWatch('usage', {}, 30_000), hour = data?.hour || [], busiest = Math.max(0, ...hour.map(one => one.processor)), up = servers.filter(isRunning)
+  const {data} = useWatch('usage', {}, 30_000), hour = data?.points || [], busiest = Math.max(0, ...hour.map(one => one.processor)), up = servers.filter(isRunning)
   const {cores, processor, memory: all, free, disk, diskFree, room} = machine
   return <section className={SURFACE} aria-label="Consumo"><div className="grid grid-cols-4 gap-x-8 gap-y-5 max-md:grid-cols-2 max-md:gap-x-5 max-md:gap-y-5.5">
     <Gauge name="Servidores ligados" value={up.length} rest={`de ${servers.length}`} note={room !== undefined && `Ainda cabem ${size(room)} de RAM`}><Meter className="mt-auto h-1.5" part={up.length} whole={servers.length} label="Quantos estão ligados"/></Gauge>

@@ -10,20 +10,37 @@ import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** What the servers take of the machine, now and in the last hour. Nothing of it is written anywhere: it starts empty with this program. */
+/** What the servers take of the machine and how many play on them, now, minute by minute in the last hour and every ten minutes in the last seven days. */
 final class Usage {
 
     private static final long PAUSE = 5_000, MINUTE = 60_000, DISK_PAUSE = 5 * MINUTE;
-    /** How many minutes are kept. */
-    static final int KEPT = 60;
+
+    /** How finely it is kept, and for how long. */
+    enum Span {
+        HOUR(MINUTE, 60 * MINUTE), WEEK(10 * MINUTE, 7 * 24 * 60 * MINUTE);
+
+        final long step, kept;
+
+        Span(long step, long kept) {
+            this.step = step;
+            this.kept = kept;
+        }
+    }
+
     /** The name of all of them together, which no server can have. */
     static final String ALL = "";
 
@@ -31,8 +48,17 @@ final class Usage {
     private record Reading(long pid, long spent, long at) {
     }
 
-    /** A minute: the most memory, and the average of the processor. */
-    private record Point(long at, int memory, double processor, int count) {
+    /** A minute, or ten: the most memory, the average of the processor, and the most players, or -1 if it is not known. */
+    private record Point(long at, int memory, double processor, int count, int players) {
+
+        /** In data/usage, one in each line, after the first letter of its Span. */
+        String line() {
+            return " " + at / MINUTE + " " + memory + " " + round(processor) + " " + count + " " + players;
+        }
+
+        static Point of(String[] line) {
+            return new Point(Long.parseLong(line[1]) * MINUTE, Integer.parseInt(line[2]), Double.parseDouble(line[3]), Integer.parseInt(line[4]), Integer.parseInt(line[5]));
+        }
     }
 
     private final Servers servers;
@@ -41,7 +67,10 @@ final class Usage {
     private final Map<String, Reading> last = new HashMap<>();
     /** Of the whole machine, in percent. Only of who runs, from the second reading on. */
     private final Map<String, Double> now = new HashMap<>();
-    private final Map<String, Deque<Point>> hour = new HashMap<>();
+    private final Map<Span, Map<String, Deque<Point>>> kept = new EnumMap<>(Span.class);
+    /** How many play on each one that is on, as of the last time it was asked. */
+    private final Map<String, Integer> players = new ConcurrentHashMap<>();
+    private long saved = System.currentTimeMillis();
     /** How big the folder of each one is, in megabytes. */
     private final Map<String, Integer> disk = new ConcurrentHashMap<>();
 
@@ -49,6 +78,48 @@ final class Usage {
         this.servers = servers;
         this.memory = memory;
         this.cores = Math.max(1, cores);
+        for (Span span : Span.values()) kept.put(span, new HashMap<>());
+    }
+
+    private Path file(String name) {
+        return servers.data().resolve("usage").resolve((name.isEmpty() ? "all" : name) + ".txt");
+    }
+
+    /** What was kept by the time before. Whatever can't be read is left out. */
+    synchronized void recall() {
+        List<String> names = new ArrayList<>(servers.all().stream().map(server -> server.id).toList());
+        names.add(ALL);
+        for (String name : names) {
+            if (!Files.exists(file(name))) continue;
+            try {
+                for (String text : Files.readAllLines(file(name))) {
+                    String[] line = text.split(" ");
+                    Point point = Point.of(line);
+                    for (Span span : Span.values()) if (span.name().startsWith(line[0])) kept.get(span).computeIfAbsent(name, key -> new ArrayDeque<>()).addLast(point);
+                }
+            } catch (IOException | RuntimeException e) {
+                System.err.println("O histórico de " + (name.isEmpty() ? "todos" : name) + " não foi lido inteiro: " + e.getMessage());
+            }
+        }
+        clean(System.currentTimeMillis());
+    }
+
+    /** All of it again, whole or not at all: it is small. */
+    synchronized void save() {
+        Set<String> names = new HashSet<>();
+        kept.values().forEach(each -> names.addAll(each.keySet()));
+        for (String name : names) {
+            StringBuilder text = new StringBuilder();
+            kept.forEach((span, each) -> each.getOrDefault(name, new ArrayDeque<>()).forEach(point -> text.append(span.name().charAt(0)).append(point.line()).append('\n')));
+            Path file = file(name), fresh = file.resolveSibling(file.getFileName() + ".novo");
+            try {
+                Files.writeString(fresh, text);
+                Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                System.err.println("O histórico não foi salvo: " + e.getMessage());
+                return;
+            }
+        }
     }
 
     void start() {
@@ -57,6 +128,15 @@ final class Usage {
                 while (true) {
                     read();
                     Thread.sleep(PAUSE);
+                }
+            } catch (InterruptedException ignored) {
+            }
+        });
+        Thread.ofPlatform().daemon().name("jogadores").start(() -> {
+            try {
+                while (true) {
+                    for (Server server : servers.all()) count(server);
+                    Thread.sleep(MINUTE / 2);
                 }
             } catch (InterruptedException ignored) {
             }
@@ -70,6 +150,17 @@ final class Usage {
             } catch (InterruptedException ignored) {
             }
         });
+    }
+
+    private void count(Server server) {
+        try {
+            if (server.unit.state() == Unit.State.ON && !servers.software(server.read(one -> one.software)).isProxy()) {
+                players.put(server.id, Query.ask(server.query()).count());
+                return;
+            }
+        } catch (IOException ignored) { //its jar may not even be of Minecraft
+        }
+        players.remove(server.id);
     }
 
     /** In bytes. What goes away while it is counted does not count. */
@@ -112,7 +203,13 @@ final class Usage {
         disk.remove(id);
         last.remove(id);
         now.remove(id);
-        hour.remove(id);
+        players.remove(id);
+        kept.values().forEach(each -> each.remove(id));
+        try {
+            Files.deleteIfExists(file(id));
+        } catch (IOException e) {
+            System.err.println("Sobrou o histórico de um servidor apagado: " + e.getMessage());
+        }
     }
 
     private void read() {
@@ -133,6 +230,9 @@ final class Usage {
         if (known) keep(ALL, at, total, Math.min(100, load));
         else forget(ALL);
         clean(at);
+        if (at - saved < Span.WEEK.step) return;
+        saved = at;
+        save();
     }
 
     /** How long the threads of a program have run, null if it is not known. */
@@ -168,22 +268,27 @@ final class Usage {
 
     private synchronized void keep(String name, long at, int memory, double load) {
         now.put(name, load);
-        Deque<Point> points = hour.computeIfAbsent(name, key -> new ArrayDeque<>());
-        long minute = at - at % MINUTE;
-        Point same = points.isEmpty() || points.getLast().at != minute ? new Point(minute, 0, 0, 0) : points.removeLast();
-        points.addLast(new Point(minute, Math.max(same.memory, memory), (same.processor * same.count + load) / (same.count + 1), same.count + 1));
+        int playing = name.equals(ALL) ? players.isEmpty() ? -1 : players.values().stream().mapToInt(Integer::intValue).sum() : players.getOrDefault(name, -1);
+        kept.forEach((span, each) -> {
+            Deque<Point> points = each.computeIfAbsent(name, key -> new ArrayDeque<>());
+            long from = at - at % span.step;
+            Point same = points.isEmpty() || points.getLast().at != from ? new Point(from, 0, 0, 0, -1) : points.removeLast();
+            points.addLast(new Point(from, Math.max(same.memory, memory), (same.processor * same.count + load) / (same.count + 1), same.count + 1, Math.max(same.players, playing)));
+        });
     }
 
     private synchronized void forget(String name) {
         now.remove(name);
     }
 
-    /** Drops what is older than an hour, and who is gone. */
+    /** Drops what is too old. */
     synchronized void clean(long at) {
-        hour.values().forEach(points -> {
-            while (!points.isEmpty() && points.getFirst().at <= at - KEPT * MINUTE) points.removeFirst();
+        kept.forEach((span, each) -> {
+            each.values().forEach(points -> {
+                while (!points.isEmpty() && points.getFirst().at <= at - span.kept) points.removeFirst();
+            });
+            each.values().removeIf(Deque::isEmpty);
         });
-        hour.values().removeIf(Deque::isEmpty);
     }
 
     /** In percent of the whole machine, null if it is not known. */
@@ -192,18 +297,19 @@ final class Usage {
         return load == null ? null : round(load);
     }
 
-    /** The last hour of a server, or of all of them, minute by minute. The minutes in which it was off are not there. */
-    synchronized JsonObject hour(String name) {
+    /** How it was with a server, or with all of them. The times in which it was off are not there. */
+    synchronized JsonObject tell(String name, Span span) {
         JsonArray points = new JsonArray();
-        for (Point point : hour.getOrDefault(name, new ArrayDeque<>())) {
+        for (Point point : kept.get(span).getOrDefault(name, new ArrayDeque<>())) {
             JsonObject json = new JsonObject();
             json.addProperty("at", point.at);
             json.addProperty("memory", point.memory);
             json.addProperty("processor", round(point.processor));
+            if (point.players >= 0) json.addProperty("players", point.players);
             points.add(json);
         }
         JsonObject answer = new JsonObject();
-        answer.add("hour", points);
+        answer.add("points", points);
         return answer;
     }
 
