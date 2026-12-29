@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/coelhomarcus/yukirito/main/docs/yukirito.schema.json",
+  "title": "yukirito.json",
+  "description": "The Minecraft servers of a repository, for Yukirito to create and update.",
+  "type": "object",
+  "required": ["servers"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "maxLength": 40, "description": "What the network is called in the panel. Without it, the name of the repository." },
+    "variables": { "$ref": "#/definitions/variables", "description": "Environment variables of all the servers." },
+    "servers": {
+      "type": "object",
+      "description": "The servers, by a key that never changes. They are updated in this order.",
+      "minProperties": 1,
+      "maxProperties": 30,
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9_-]{0,29}$" },
+      "additionalProperties": { "$ref": "#/definitions/server" }
+    }
+  },
+  "definitions": {
+    "variables": {
+      "type": "object",
+      "maxProperties": 50,
+      "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$" },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "maxLength": 4000, "description": "A fixed value." },
+          {
+            "type": "object",
+            "required": ["generate"],
+            "additionalProperties": false,
+            "properties": { "generate": { "type": "integer", "minimum": 16, "maximum": 256, "description": "A secret that Yukirito makes up once, with this many letters." } }
+          },
+          {
+            "type": "object",
+            "required": ["ask"],
+            "additionalProperties": false,
+            "properties": { "ask": { "type": "string", "minLength": 1, "maxLength": 200, "description": "What is asked of who creates the servers." } }
+          }
+        ]
+      }
+    },
+    "paths": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "minItems": 1, "maxItems": 100, "items": { "type": "string" } }
+      ]
+    },
+    "server": {
+      "type": "object",
+      "required": ["program", "memory", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The suggested name. Without it, the key." },
+        "program": { "enum": ["paper", "purpur", "vanilla", "fabric", "forge", "neoforge", "velocity", "custom"], "description": "What it runs. \"custom\" is the server.jar that comes in its files." },
+        "version": { "type": "string", "description": "The exact version of the program. Not used with \"custom\"." },
+        "memory": { "type": "integer", "minimum": 128, "description": "The suggested RAM, in MB." },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "The suggested port." },
+        "access": { "enum": ["players", "proxy"], "default": "players", "description": "Who reaches it: \"players\" from outside, or only a \"proxy\" in the same machine." },
+        "java": { "type": "integer", "description": "Another Java than the one the version asks for." },
+        "flags": { "type": "string", "description": "More options of Java." },
+        "restart": { "enum": ["on-failure", "always"], "default": "on-failure", "description": "\"always\" turns it on again also when it ends by itself, as a minigame does after each match." },
+        "files": { "$ref": "#/definitions/paths", "description": "A folder of the repository, or \"release:name.zip\" for a .zip of the release. In a list, the last ones go over the others." },
+        "fill": { "$ref": "#/definitions/paths", "description": "Which of its files have ${VARIABLE} or ${port.key} to be replaced." },
+        "variables": { "$ref": "#/definitions/variables", "description": "Environment variables only of this server." }
+      },
+      "if": { "properties": { "program": { "const": "custom" } } },
+      "then": { "properties": { "version": false } },
+      "else": { "required": ["version"] }
+    }
+  }
+}
