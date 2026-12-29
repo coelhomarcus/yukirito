@@ -163,10 +163,11 @@ final class Api {
             return new JsonObject();
         });
         own("/delete", (one, body) -> {
-            if (backups.isMaking(one)) throw new IllegalArgumentException("Espere o backup que está sendo feito.");
+            if (backups.isMaking(one)) throw new IllegalArgumentException("Espere o backup ou a cópia que está sendo feita dele.");
             servers.delete(one);
             return new JsonObject();
         });
+        own("/duplicate", (one, body) -> answer("id", servers.duplicate(one, body.get("name").getAsString(), body.has("backup") ? body.get("backup").getAsString() : "").id));
         own("/files", this::files);
         own("/file", (one, body) -> file(one, body.get("path").getAsString()));
         own("/save", this::save);
@@ -361,6 +362,7 @@ final class Api {
             if (servers.software(definition.software).isProxy()) json.addProperty("proxy", true);
             json.addProperty("version", definition.version);
             json.addProperty("install", definition.install.name());
+            if (definition.copy != null) json.addProperty("copying", true);
             if (!definition.error.isEmpty()) json.addProperty("error", definition.error);
             if (definition.pack != null) {
                 JsonObject pack = new JsonObject();

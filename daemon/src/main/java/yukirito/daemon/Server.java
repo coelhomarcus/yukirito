@@ -292,6 +292,7 @@ final class Server {
         });
         Files.deleteIfExists(log);
         installing = Thread.ofVirtual().name("instala-" + id).start(() -> {
+            boolean copied = read(one -> one.copy) != null;
             String error = install();
             synchronized (this) {
                 installing = null;
@@ -305,7 +306,7 @@ final class Server {
                     System.err.println("O servidor " + id + " não foi salvo: " + e.getMessage());
                 }
             }
-            say(error == null ? "Instalado." : "A instalação falhou: " + error);
+            say((copied ? error == null ? "Copiado" : "A cópia falhou" : error == null ? "Instalado" : "A instalação falhou") + (error == null ? "." : ": " + error));
             servers.usage().recount(this);
             if (error != null || !start) return;
             try {
@@ -389,6 +390,12 @@ final class Server {
     private String install() {
         Software.Workshop workshop = workshop();
         try {
+            Definition.Copy copy = read(one -> one.copy);
+            if (copy != null) {
+                say("Copiando os arquivos" + (copy.backup().isEmpty() ? "" : " do backup de " + copy.backup().replace('_', ' ')) + ".");
+                servers.backups().copy(this, copy, workshop::downloading);
+                return null;
+            }
             Definition.Pack pack = read(one -> one.pack);
             if (pack != null && pack.build().isEmpty()) {
                 say("Instalando o modpack " + pack.title() + " " + pack.version() + ".");

@@ -94,6 +94,7 @@ final class Web {
         put("playerpack", request -> daemon.ask("/playerpack", request.body, 180)); //with a modpack, it is downloaded again
         put("skin", this::skin);
         put("create", this::create);
+        put("duplicate", this::duplicate);
         put("upgrade", request -> version(request, "/upgrade", "Mandou atualizar o modpack"));
         put("switch", request -> version(request, "/switch", "Mandou trocar a versão"));
         put("connectgithub", this::connect);
@@ -261,6 +262,15 @@ final class Web {
         String id = answer.get("id").getAsString(), what = answer.has("pack") ? "modpack " + answer.remove("pack").getAsString() : request.text("software") + " " + (request.body.has("version") ? request.text("version") : "");
         names.put(id, request.text("name").strip());
         store.log(new Store.Entry(0, 0, request.account.username(), "servidor", "Criou o servidor", what.strip() + (request.body.has("eula") && request.body.get("eula").getAsBoolean() ? ", e aceitou a EULA" : ""), id, nameOf(request, id), request.ip));
+        return answer;
+    }
+
+    private JsonObject duplicate(Request request) throws SQLException {
+        String from = nameOf(request, request.text("server"));
+        JsonObject answer = daemon.ask("/duplicate", request.body);
+        String id = answer.get("id").getAsString();
+        names.put(id, request.text("name").strip());
+        log(request, id, "servidor", "Criou o servidor", "cópia de " + from + (request.body.has("backup") ? ", do backup " + request.text("backup") : ""));
         return answer;
     }
 

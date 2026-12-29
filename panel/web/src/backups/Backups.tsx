@@ -1,4 +1,4 @@
-import {Archive, CircleAlert, Download, LoaderCircle, Lock, LockOpen, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
+import {Archive, CircleAlert, CopyPlus, Download, LoaderCircle, Lock, LockOpen, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {Link, useNavigate} from 'react-router'
 import {serverPath} from '../address'
@@ -6,6 +6,7 @@ import {near} from '../agenda/plan'
 import {api, backupLink} from '../api/client'
 import type {Backup, Server} from '../api/types'
 import {refresh, useWatch} from '../api/watch'
+import {Duplicate} from '../servers/Duplicate'
 import {isRunning} from '../state'
 import {ask, attempt, Block, Button, Choice, Empty, Failed, Field, Glyph, Heading, Input, Loading, Modal, More, Note, Since, Toggle} from '../ui'
 import {Gauge} from '../ui/Gauge'
@@ -15,7 +16,7 @@ import {bytes, moment, plural, size} from '../words'
 /** The copies of the files of a server. */
 export function BackupsPage({server}: {server: Server}) {
   const {id, name: called, install} = server, {data, error} = useWatch('backups', {server: id}, answer => answer?.making !== undefined || answer?.busy ? 1000 : 10_000) //while one is being made, it asks more often
-  const [sending, setSending] = useState(false), [opened, open] = useState<Backup | 'new'>(), making = data?.making, navigate = useNavigate(), busy = sending || making !== undefined || !!data?.busy, on = isRunning(server)
+  const [sending, setSending] = useState(false), [opened, open] = useState<Backup | 'new'>(), [copied, copyFrom] = useState<string>(), making = data?.making, navigate = useNavigate(), busy = sending || making !== undefined || !!data?.busy, on = isRunning(server)
   const run = async (action: () => Promise<unknown>, done = '') => {
     setSending(true)
     const good = await attempt(action, done)
@@ -32,10 +33,10 @@ export function BackupsPage({server}: {server: Server}) {
   const label = (backup: Backup, part: {title?: string, locked?: boolean}, done: string) => run(() => api('labelbackup', {server: id, name: backup.name, title: backup.title, locked: backup.locked, ...part}), done)
   const all = data?.backups || [], locked = all.filter(one => one.locked), loose = all.filter(one => !one.locked), last = all.reduce<Backup | undefined>((best, one) => best && best.at > one.at ? best : one, undefined)
   const {data: agenda} = useWatch('agenda', {server: id}, 30_000), marked = agenda?.schedules.filter(one => one.active && one.next && one.tasks.some(task => task.action === 'BACKUP')).sort((a, b) => a.next! - b.next!)[0]
-  const list = (those: Backup[]) => <ul>{those.map(backup => <Item key={backup.name} server={id} backup={backup} busy={busy} on={on} rename={() => open(backup)} restore={() => restore(backup)} wipe={() => wipe(backup)} lock={() => label(backup, {locked: !backup.locked}, backup.locked ? 'Já pode ser apagado.' : 'Backup protegido: ninguém apaga.')}/>)}</ul>
+  const list = (those: Backup[]) => <ul>{those.map(backup => <Item key={backup.name} server={id} backup={backup} busy={busy} on={on} rename={() => open(backup)} restore={() => restore(backup)} wipe={() => wipe(backup)} duplicate={() => copyFrom(backup.name)} lock={() => label(backup, {locked: !backup.locked}, backup.locked ? 'Já pode ser apagado.' : 'Backup protegido: ninguém apaga.')}/>)}</ul>
   return <>
     <Heading part title="Backups" about="Cópias de todos os arquivos do servidor, com o mundo. Fazer um não derruba ninguém."><Button look="main" icon={Plus} disabled={!data || busy || install === 'INSTALLING'} onClick={() => open('new')}>Novo backup</Button></Heading>
-    {making !== undefined ? <Note icon={LoaderCircle} turning role="status">Fazendo o backup, {size(making)} até agora.</Note> : data?.error && <Note tone="bad" icon={CircleAlert} role="status">O último não deu certo: {data.error}</Note>}
+    {making !== undefined ? <Note icon={LoaderCircle} turning role="status">{data?.copying ? 'Copiando para outro servidor' : 'Fazendo o backup'}, {size(making)} até agora.</Note> : data?.error && <Note tone="bad" icon={CircleAlert} role="status">O último não deu certo: {data.error}</Note>}
     {!data ? error ? <Failed>{error.message}</Failed> : <Loading/> : <div className="grid grid-cols-1 gap-gap">
       <section className={cx(SURFACE, 'grid grid-cols-3 gap-x-8 gap-y-5 max-md:grid-cols-1')} aria-label="Resumo">
         <Gauge name="Último backup" value={last ? <Since at={last.at}/> : 'Nenhum'} note={last ? moment(last.at) : 'Se algo der errado, não há para onde voltar'}/>
@@ -45,6 +46,7 @@ export function BackupsPage({server}: {server: Server}) {
       {locked.length > 0 && <Block title="Protegidos" note="não saem sozinhos, e ninguém apaga" flush>{list(locked)}</Block>}
       {!all.length && making === undefined && <Empty icon={Archive}>Nenhum backup ainda.</Empty>}
       {all.length > 0 && <p className="text-md text-faint">Se a máquina se perder, os backups vão junto: baixe um de vez em quando e guarde em outro lugar.</p>}</div>}
+    {copied && <Duplicate server={server} backup={copied} close={() => copyFrom(undefined)}/>}
     {opened && <Label backup={opened === 'new' ? undefined : opened} busy={busy} close={() => open(undefined)} send={async (title, locked) => {
       if (opened === 'new' ? await run(() => api('makebackup', {server: id, title, locked})) : await label(opened, {title, locked}, 'Salvo.')) open(undefined)
     }}/>}
@@ -52,12 +54,12 @@ export function BackupsPage({server}: {server: Server}) {
 }
 
 /** A backup, with what is done the most in sight: taking it out of the machine and going back to it. */
-function Item({server, backup, busy, on, rename, restore, wipe, lock}: {server: string, backup: Backup, busy: boolean, on: boolean, rename: () => void, restore: () => void, wipe: () => void, lock: () => void}) {
+function Item({server, backup, busy, on, rename, restore, wipe, lock, duplicate}: {server: string, backup: Backup, busy: boolean, on: boolean, rename: () => void, restore: () => void, wipe: () => void, lock: () => void, duplicate: () => void}) {
   const {name, title, at, size, locked} = backup
   return <li className={LINE + ' min-h-18! has-[[data-open]]:relative has-[[data-open]]:z-3 max-md:flex-wrap max-md:py-3.5!'}><Glyph icon={locked ? Lock : Archive}/>
     <div className="min-w-0 flex-1 wrap-anywhere"><b>{title || 'Sem nome'}</b><small className="block text-md text-faint">{moment(at)}, <Since at={at}/></small></div><span className="w-24 flex-none text-right text-soft tabular-nums max-md:w-auto">{bytes(size)}</span>
     <div className="flex items-center gap-2 max-md:order-1 max-md:w-full max-md:*:flex-1"><a className={buttonLook({small: true})} href={backupLink(server, name)} download><Download size={16} aria-hidden/>Baixar</a><Button small icon={RotateCcw} disabled={busy || on} data-tip={on ? 'Desligue o servidor primeiro' : undefined} onClick={restore}>Restaurar</Button></div>
-    <More className={'relative ' + AT_END} title={'Mais de ' + (title || moment(at))}><Choice icon={Pencil} disabled={busy} onClick={rename}>Mudar o nome</Choice><Choice icon={locked ? LockOpen : Lock} disabled={busy} onClick={lock}>{locked ? 'Permitir apagar' : 'Proteger de apagar'}</Choice>
+    <More className={'relative ' + AT_END} title={'Mais de ' + (title || moment(at))}><Choice icon={Pencil} disabled={busy} onClick={rename}>Mudar o nome</Choice><Choice icon={locked ? LockOpen : Lock} disabled={busy} onClick={lock}>{locked ? 'Permitir apagar' : 'Proteger de apagar'}</Choice><Choice icon={CopyPlus} disabled={busy} onClick={duplicate}>Criar servidor com ele</Choice>
       {on && <Choice icon={RotateCcw} disabled>Para restaurar, desligue o servidor</Choice>}{!locked && <Choice icon={Trash2} bad disabled={busy} onClick={wipe}>Apagar</Choice>}</More></li>
 }
 

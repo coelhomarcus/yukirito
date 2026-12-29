@@ -19,7 +19,7 @@ const HIGH = .9
 export function ConsolePage({server}: {server: Server}) {
   const {install, error, problem, state, busy, progress} = server
   return <>
-    {install === 'FAILED' ? <Note tone="bad" icon={CircleAlert}>Não instalou: {error}</Note> : problem && state === 'OFF' && <Note tone="bad" icon={CircleAlert} role="status">{problem}</Note>}
+    {install === 'FAILED' ? <Note tone="bad" icon={CircleAlert}>{server.copying ? 'Não copiou' : 'Não instalou'}: {error}</Note> : problem && state === 'OFF' && <Note tone="bad" icon={CircleAlert} role="status">{problem}</Note>}
     <MissingNote server={server}/>
     {install === 'INSTALLING' || busy && progress ? <Installing server={server}/> : <Stats server={server}/>}
     <Terminal server={server}/>
@@ -29,8 +29,8 @@ export function ConsolePage({server}: {server: Server}) {
 /** How much is left to install, while it installs. */
 function Installing({server}: {server: Server}) {
   const step = installing(server)
-  return step && <section className={cx(SURFACE, 'mb-gap')} role="status"><header className="mb-3.5 flex min-h-[38px] flex-wrap items-center gap-x-2.5 gap-y-1"><h2>{server.busy || `Instalando o ${kindOf(server)}`}</h2><small className="text-md text-faint tabular-nums">{step.name === 'Baixando' ? 'Baixando, ' : ''}{step.value} {step.of}</small></header>
-    <Meter className="h-2" part={step.part} whole={step.whole} label="Quanto já baixou"/><p className="mt-3 text-md text-faint">Pode sair desta página: isto continua sozinho. O que é feito aparece no console.</p></section>
+  return step && <section className={cx(SURFACE, 'mb-gap')} role="status"><header className="mb-3.5 flex min-h-[38px] flex-wrap items-center gap-x-2.5 gap-y-1"><h2>{server.busy || (server.copying ? 'Copiando os arquivos' : `Instalando o ${kindOf(server)}`)}</h2><small className="text-md text-faint tabular-nums">{step.name === 'Baixando' ? 'Baixando, ' : ''}{step.value} {step.of}</small></header>
+    <Meter className="h-2" part={step.part} whole={step.whole} label="Quanto já foi"/><p className="mt-3 text-md text-faint">Pode sair desta página: isto continua sozinho. O que é feito aparece no console.</p></section>
 }
 
 /** The three numbers that matter, each with how it went in the last hour. */

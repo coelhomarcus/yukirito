@@ -46,6 +46,7 @@ final class Servers {
     private final Notices notices;
     private volatile boolean closing;
     private volatile Projects projects;
+    private volatile Backups backups;
 
     /** @param memory how much all of them may use together, in megabytes, 0 if it is not known */
     Servers(Path data, Ports ports, Javas javas, Downloads downloads, Map<String, Software> software, int memory) throws IOException {
@@ -81,17 +82,17 @@ final class Servers {
                 }
                 if (definition.install == Definition.Install.INSTALLING) {
                     definition.install = Definition.Install.FAILED;
-                    definition.error = "O daemon parou no meio da instalação.";
+                    definition.error = definition.copy == null ? "O daemon parou no meio da instalação." : "O daemon parou no meio da cópia.";
                     save(definition);
                 }
-                Server server = add(definition);
+                Server server = join(definition);
                 server.folder.create();
                 server.recall();
             }
         }
     }
 
-    private Server add(Definition definition) {
+    private Server join(Definition definition) {
         Server server = new Server(this, definition, new Folder(data.resolve("files").resolve(definition.id), temporary(), definition.user), data.resolve("logs").resolve(definition.id + ".log"));
         all.put(definition.id, server);
         return server;
@@ -154,6 +155,15 @@ final class Servers {
 
     Projects projects() {
         return projects;
+    }
+
+    /** Who makes the copies. */
+    Backups backups() {
+        return backups;
+    }
+
+    void backups(Backups backups) {
+        this.backups = backups;
     }
 
     void projects(Projects projects) {
@@ -257,6 +267,24 @@ final class Servers {
         return server;
     }
 
+    /** One like another, off, with a port of its own and out of what happens by itself. @param backup which one it is made from, or empty for how the other is now */
+    synchronized Server duplicate(Server from, String name, String backup) throws IOException {
+        if (closing) throw new IllegalArgumentException("O daemon está desligando.");
+        backups.checkCopy(from, backup);
+        Definition one = from.read(definition -> GSON.fromJson(GSON.toJson(definition), Definition.class));
+        one.name = checkName(name, null);
+        one.copy = new Definition.Copy(from.id, backup);
+        one.origin = null;
+        one.undo = one.error = "";
+        one.wanted = one.paused = false;
+        one.schedules.clear();
+        one.extra.clear();
+        one.port = freePort(0, one.internal, Set.of());
+        Server server = add(one);
+        server.install(false);
+        return server;
+    }
+
     /** Those of a repository, all or none. @param bodies as those of create, by where each one comes from */
     synchronized List<Server> create(Map<Definition.Origin, JsonObject> bodies) throws IOException {
         List<Server> made = new ArrayList<>();
@@ -308,10 +336,15 @@ final class Servers {
             one.again = origin.wish().again();
             one.environment = new LinkedHashMap<>(origin.wish().variables());
         }
+        return add(one);
+    }
+
+    /** With an id, a user and a folder of its own. */
+    private Server add(Definition one) throws IOException {
         one.created = System.currentTimeMillis();
         one.id = newId();
         one.user = all.values().stream().mapToInt(server -> server.read(other -> other.user)).max().orElse(Identity.FIRST - 1) + 1;
-        Server server = add(one);
+        Server server = join(one);
         try {
             server.folder.create();
             save(one);

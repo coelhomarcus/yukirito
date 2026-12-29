@@ -43,6 +43,10 @@ final class Definition {
     record Extra(int port, String use) {
     }
 
+    /** The server that this one is being made from. @param backup one of its backups, or empty for how it is now */
+    record Copy(String server, String backup) {
+    }
+
     /** Becomes as another version of the repository says, except in what somebody changed here. */
     void follow(Wish next) {
         Wish now = origin.wish();
@@ -72,6 +76,8 @@ final class Definition {
     Pack pack;
     /** Null in one that somebody created here. */
     Origin origin;
+    /** Null as soon as it has all the files of the other. */
+    Copy copy;
     /** The backup it goes back to if the daemon stops while its version or its modpack is being changed, empty out of that. */
     String undo = "";
     Install install = Install.INSTALLING;

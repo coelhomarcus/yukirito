@@ -25,7 +25,7 @@ export function tabsOf(server: Pick<Server, 'software' | 'proxy'>) {
 
 /** The parts of Configurações. `has` are the names of what is in each one, which its search shows when it finds them. `game` is only for who has a world. */
 const PARTS = [
-  {path: '', name: 'Geral', icon: SlidersHorizontal, about: 'Nome, informações e apagar', has: ['Nome', 'Id', 'Data de criação', 'Quedas em 24 horas', 'Apagar o servidor'], also: 'renomear excluir deletar eula'},
+  {path: '', name: 'Geral', icon: SlidersHorizontal, about: 'Nome, duplicar e apagar', has: ['Nome', 'Id', 'Data de criação', 'Quedas em 24 horas', 'Duplicar o servidor', 'Apagar o servidor'], also: 'copiar clonar testar renomear excluir deletar eula'},
   {path: 'jogo', name: 'Jogo', icon: Gamepad2, about: 'Dificuldade, whitelist, limites', game: true, also: 'minecraft server.properties dimensão spawn pirata mundo',
     has: ['Dificuldade', 'Modo de jogo', 'Máximo de jogadores', 'Whitelist', 'Só contas originais', 'PvP', 'Voar', 'Nether', 'Monstros', 'Blocos de comando', 'Distância em chunks', 'Proteção de onde se nasce']},
   {path: 'mensagem', name: 'Mensagem e ícone', icon: MessageSquareText, about: 'Como aparece no Minecraft', game: true, has: ['Mensagem (MOTD)', 'Ícone', 'Cores'], also: 'server-icon imagem foto lista'},

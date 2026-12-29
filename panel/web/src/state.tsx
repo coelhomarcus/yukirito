@@ -29,8 +29,8 @@ export type Mood = 'on' | 'busy' | 'fail' | 'off'
 /** The state of a server in words. */
 export function status(server: Server): [Mood, string] {
   if (server.state === 'LOST') return ['fail', 'Sem resposta']
-  if (server.install === 'INSTALLING') return ['busy', 'Instalando']
-  if (server.install === 'FAILED') return ['fail', 'A instalação falhou']
+  if (server.install === 'INSTALLING') return ['busy', server.copying ? 'Copiando' : 'Instalando']
+  if (server.install === 'FAILED') return ['fail', server.copying ? 'A cópia falhou' : 'A instalação falhou']
   if (server.busy) return ['busy', server.busy]
   if (server.state === 'STARTING') return ['busy', 'Ligando']
   if (server.state === 'STOPPING') return ['busy', 'Desligando']
@@ -45,12 +45,13 @@ export const whyDown = ({install, error, state, problem}: Server) => install ===
 
 export interface Step { name: string, value: string, of?: string, part?: number, whole?: number }
 /** Where the installation or the update of the modpack is, in words. Without `whole`, it isn't known how much is left. */
-export function installing({install, busy, progress}: Pick<Server, 'install' | 'busy' | 'progress'>): Step | undefined {
+export function installing({install, busy, progress, copying}: Pick<Server, 'install' | 'busy' | 'progress' | 'copying'>): Step | undefined {
   if (install !== 'INSTALLING' && !(busy && progress)) return
-  if (!progress) return {name: 'Preparando', value: 'Procurando o arquivo'}
+  if (!progress) return {name: 'Preparando', value: copying ? 'Lendo os arquivos' : 'Procurando o arquivo'}
   const {done, total, setup} = progress
   if (setup) return {name: 'Último passo', value: 'Rodando o instalador'}
-  return total ? {name: 'Baixando', value: bytes(done), of: 'de ' + bytes(total), part: done, whole: total} : {name: 'Baixando', value: bytes(done)}
+  const name = copying ? 'Copiando' : 'Baixando'
+  return total ? {name, value: bytes(done), of: 'de ' + bytes(total), part: done, whole: total} : {name, value: bytes(done)}
 }
 
 /** The program and the version, like "Paper 1.21.11". */

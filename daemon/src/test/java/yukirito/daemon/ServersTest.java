@@ -217,6 +217,48 @@ class ServersTest {
     }
 
     @Test
+    void oneIsMadeFromAnotherAndEachGoesItsWay() throws Exception {
+        Server server = ready("A");
+        Backups backups = new Backups(servers);
+        server.folder.write("mundo/a.txt", "antes".getBytes());
+        backups.makeNow(server, "bom");
+        String name = backups.list(server).getAsJsonArray("backups").get(0).getAsJsonObject().get("name").getAsString();
+        server.folder.write("mundo/a.txt", "depois".getBytes());
+        server.change(one -> {
+            one.version = "2.0";
+            one.flags = "-XX:+UseG1GC";
+            one.environment.put("SENHA", "abc");
+            one.schedules.add(new Definition.Schedule(1, "Reinício", null, true, false, false, 5, 0, "", List.of()));
+        });
+        assertThrows(IllegalArgumentException.class, () -> servers.duplicate(server, "a", ""), "the name is taken");
+        assertThrows(IllegalArgumentException.class, () -> servers.duplicate(server, "B", "../x"));
+
+        Server now = servers.duplicate(server, "B", ""), before = servers.duplicate(server, "C", name);
+        until(() -> now.read(one -> one.install) != Definition.Install.INSTALLING && before.read(one -> one.install) != Definition.Install.INSTALLING);
+        for (Server one : List.of(now, before)) if (one.read(definition -> definition.install) == Definition.Install.FAILED) { //both at once, and one waited for nobody
+            String error = one.read(definition -> definition.error);
+            assertTrue(error.startsWith("Ele está sendo duplicado"), error);
+            one.install(false);
+            until(() -> one.read(definition -> definition.install) == Definition.Install.READY);
+        }
+        assertEquals("depois", Files.readString(now.folder.root.resolve("mundo/a.txt")));
+        assertEquals("antes", Files.readString(before.folder.root.resolve("mundo/a.txt")));
+        assertEquals("2.0", now.read(one -> one.version));
+        assertEquals("1.0", before.read(one -> one.version), "the backup says which one it had");
+        assertEquals("abc", now.read(one -> one.environment.get("SENHA")));
+        boolean apart = now.read(one -> one.schedules.isEmpty() && one.copy == null && !one.wanted && one.origin == null);
+        assertTrue(apart);
+        assertEquals(3, List.of(server, now, before).stream().map(one -> one.read(definition -> definition.port)).distinct().count());
+        assertEquals(3, List.of(server, now, before).stream().map(one -> one.read(definition -> definition.user)).distinct().count());
+
+        now.folder.write("mundo/a.txt", "outro".getBytes());
+        assertEquals("depois", Files.readString(server.folder.root.resolve("mundo/a.txt")));
+        int own = server.read(one -> one.schedules.size());
+        assertEquals(1, own);
+        assertThrows(IllegalArgumentException.class, () -> servers.duplicate(server, "D", ""), "there are no more ports");
+    }
+
+    @Test
     void aProgramThatCrashesIsTriedAgainAndThenLeft() throws Exception {
         long[] before = Unit.PAUSES.clone();
         java.util.Arrays.fill(Unit.PAUSES, 10);

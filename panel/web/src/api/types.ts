@@ -21,6 +21,8 @@ export interface Server {
   /** The repository it came from, and the version of it that it has. */
   origin?: {project: string, name: string, version: string}
   install: 'INSTALLING' | 'FAILED' | 'READY'
+  /** It is being made from another one, and has nothing to download. */
+  copying?: boolean
   /** Where the installation is, or the update of the modpack, in bytes. Missing while it looks for what to download. `total` is 0 if the source doesn't say, and with `setup` it is already the installer that runs. */
   progress?: {done: number, total: number, setup: boolean}
   /** Why it wasn't installed. */
@@ -281,6 +283,8 @@ export interface Backups {
   kept: number
   /** While one is being made: how much was already read, in MB. */
   making?: number
+  /** What is being made isn't a backup, but another server like it. */
+  copying?: boolean
   /** Why the last one failed. */
   error?: string
   busy?: string
@@ -433,6 +437,8 @@ export interface Calls {
   dropproject: [{project: string}, {name: string}]
   versions: [{software: string}, Versions]
   create: [NewServer, {id: string}]
+  /** Another one like it, off. Without `backup`, as it is now. */
+  duplicate: [Of<{name: string, backup?: string}>, {id: string}]
   delete: [Of<{name: string}>, None]
   power: [Of<{action: 'start' | 'stop' | 'restart' | 'kill'}>, None]
   command: [Of<{text: string}>, None]
