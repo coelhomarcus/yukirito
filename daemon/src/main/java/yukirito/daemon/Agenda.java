@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -133,6 +135,16 @@ final class Agenda {
             }
         }
         return null;
+    }
+
+    /** The backup that a new server begins with, at dawn, when no other server makes its own. @param own what it already has */
+    static Definition.Schedule daily(List<Definition.Schedule> own, Collection<Server> others) {
+        Set<String> taken = new HashSet<>();
+        for (Server server : others) for (Definition.Schedule schedule : server.read(one -> List.copyOf(one.schedules))) taken.add(schedule.cron().hour() + ":" + schedule.cron().minute());
+        int at = 5 * 60;
+        while (at < 8 * 60 && taken.contains(at / 60 + ":" + at % 60)) at += 10;
+        Cron cron = new Cron(String.valueOf(at % 60), String.valueOf(at / 60), "*", "*", "*");
+        return new Definition.Schedule(own.stream().mapToLong(Definition.Schedule::id).max().orElse(0) + 1, "Backup todo dia", cron, true, false, false, cron.next(System.currentTimeMillis(), ZoneId.systemDefault()), 0, "", List.of(new Definition.Task(Action.BACKUP, "Da madrugada", 0)));
     }
 
     // ---- what the panel asks

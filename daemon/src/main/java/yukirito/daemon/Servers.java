@@ -372,6 +372,7 @@ final class Servers {
                 return one.extra.getFirst().port();
             });
         }
+        if (body.has("backup") && body.get("backup").getAsBoolean()) one.schedules.add(Agenda.daily(one.schedules, all.values()));
         if (origin != null) {
             one.origin = origin;
             one.flags = origin.wish().flags();

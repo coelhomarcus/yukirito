@@ -623,7 +623,7 @@ final class Projects {
         for (Manifest.One one : chosen) {
             JsonObject own = given.getAsJsonObject(one.key()), full = new JsonObject();
             for (String field : List.of("name", "memory", "port")) full.add(field, own.get(field));
-            for (String field : List.of("eula", "user", "start")) if (body.has(field)) full.add(field, body.get(field));
+            for (String field : List.of("eula", "user", "start", "backup")) if (body.has(field)) full.add(field, body.get(field));
             full.addProperty("software", one.software());
             full.addProperty("version", one.version());
             full.addProperty("internal", one.internal());
