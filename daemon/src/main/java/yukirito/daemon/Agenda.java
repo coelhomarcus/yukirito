@@ -118,6 +118,7 @@ final class Agenda {
                     case BACKUP -> backups.makeNow(server, task.text());
                 }
             } catch (IOException | IllegalArgumentException e) {
+                if (task.action() == Action.BACKUP && e instanceof IllegalArgumentException) servers.notices().backupFailed(server.name(), "Era a hora de " + schedule.name() + ", mas não começou: " + e.getMessage()); //one that began is told by who makes it
                 return e.getMessage();
             } catch (InterruptedException e) {
                 return "O daemon parou.";

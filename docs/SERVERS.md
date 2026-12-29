@@ -105,7 +105,9 @@ A proxy with nobody behind it, and servers without a proxy, stay in the list lik
 - **Backups** are a zip of the whole folder, made with the server on. Restoring one also brings back the version of the program, and of the modpack, that the server had. SQLite databases, which many plugins use, are copied whole even while the server writes to them; one of more than 1 GB goes as a common file, and the console says so. The oldest one leaves when there are more than 10, except the locked ones. They are on the same machine: download one from time to time.
 - **Erasing** a server erases its files and its backups, and asks to type its name.
 
-## History
+## Notices and history
+
+**Administração**, **Avisos** writes in a channel of your Discord when a server crashed and won't come back, a backup failed, less than 10% of the disk is free, or a repository has a new version. Each one can be turned off, and the disk is told once, until there is room again. The daemon sends them, so they arrive with the panel off too, but not with the machine off. Whoever has the address of the webhook can write in the channel, so it is only kept in the daemon and is never shown again.
 
 The RAM, the processor and the players of the last 7 days are in **Administração**, for all together, and in the chart button of the **Console**, for each server. They are kept in files, so they go on after the daemon restarts. A stretch without a line is when the daemon was off.
 
@@ -124,6 +126,7 @@ data/projects/<id>.json  a repository that has servers here, with the passwords 
 data/origins/<id>.json   what the repository put in a server, to know what changed since
 data/github.json         the key of the GitHub App, only if you connected GitHub
 data/backups/<id>/       its backups
+data/notices.json        the webhook of Discord and what is told there
 data/usage/<id>.txt      the RAM, the processor and the players of the last 7 days
 data/packs/<id>.mrpack   a modpack that you sent, while a server or a backup has it
 data/copies/             the databases being copied, only while a backup is made

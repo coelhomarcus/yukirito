@@ -97,6 +97,7 @@ final class Server {
 
             @Override
             public void ended() {
+                if (unit.problem() != null) servers.notices().crashed(name(), unit.problem());
                 try {
                     change(one -> one.wanted = false);
                 } catch (IOException e) {

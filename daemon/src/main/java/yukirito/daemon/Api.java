@@ -102,6 +102,11 @@ final class Api {
             github.forget();
             return github.status();
         });
+        json("/notices", body -> servers.notices().status());
+        json("/setnotices", body -> servers.notices().choose(body.getAsJsonArray("kinds")));
+        json("/connectdiscord", body -> discord(() -> servers.notices().connect(body.get("webhook").getAsString())));
+        json("/testdiscord", body -> discord(servers.notices()::test));
+        json("/dropdiscord", body -> servers.notices().forget());
         json("/repositories", body -> repositories(projects::repositories));
         json("/preview", body -> repositories(() -> projects.preview(body.get("repository").getAsString(), body.has("branch") ? body.get("branch").getAsString() : null, body.get("version").getAsString())));
         json("/createproject", body -> repositories(() -> projects.create(body)));
@@ -486,6 +491,14 @@ final class Api {
             return asked.answer();
         } catch (IOException e) {
             throw new IllegalArgumentException("Não deu para ver o GitHub: " + e.getMessage() + ".");
+        }
+    }
+
+    private static JsonObject discord(Asked asked) {
+        try {
+            return asked.answer();
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Não deu certo: " + e.getMessage() + ".");
         }
     }
 

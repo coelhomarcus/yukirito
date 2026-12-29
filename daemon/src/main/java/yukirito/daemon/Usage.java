@@ -145,6 +145,11 @@ final class Usage {
             try {
                 while (true) {
                     for (Server server : servers.all()) disk.put(server.id, (int) Math.ceilDiv(size(server.folder.root), 1L << 20));
+                    try {
+                        FileStore store = Files.getFileStore(servers.data());
+                        servers.notices().disk(store.getUsableSpace() >> 20, store.getTotalSpace() >> 20);
+                    } catch (IOException ignored) {
+                    }
                     Thread.sleep(DISK_PAUSE);
                 }
             } catch (InterruptedException ignored) {

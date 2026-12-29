@@ -286,9 +286,12 @@ final class Projects {
                 } catch (IllegalArgumentException ignored) { //told to who tries to go to it
                 }
             }
+            GitHub.Version next;
             synchronized (live) {
                 live.silent = "";
+                next = next(live);
             }
+            if (next != null) servers.notices().version(live.project.id, live.project.name, next.id(), next.label());
         } catch (IOException | RuntimeException e) {
             synchronized (live) {
                 live.silent = "Não deu para ver se há versão nova: " + sentence(e.getMessage());

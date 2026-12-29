@@ -1,4 +1,4 @@
-import {ChevronDown, FolderGit2, History, LayoutDashboard, Menu, type LucideIcon} from 'lucide-react'
+import {Bell, ChevronDown, FolderGit2, History, LayoutDashboard, Menu, type LucideIcon} from 'lucide-react'
 import {useRef, useState, type ReactNode} from 'react'
 import {Link, Navigate, Route, Routes, useLocation} from 'react-router'
 import {ADMIN} from '../address'
@@ -8,6 +8,7 @@ import {Safe} from '../shell/Safe'
 import {Heading} from '../ui'
 import {cx} from '../ui/looks'
 import {useOutside} from '../ui/outside'
+import {NoticesPage} from './Notices'
 import {Overview} from './Overview'
 
 interface Part { path: string, name: string, icon: LucideIcon, page: ReactNode }
@@ -16,6 +17,7 @@ interface Part { path: string, name: string, icon: LucideIcon, page: ReactNode }
 const PARTS: Part[] = [
   {path: '', name: 'Visão geral', icon: LayoutDashboard, page: <Overview/>},
   {path: 'github', name: 'GitHub', icon: FolderGit2, page: <GitHubPage/>},
+  {path: 'avisos', name: 'Avisos', icon: Bell, page: <NoticesPage/>},
   {path: 'atividade', name: 'Atividade', icon: History, page: <><Heading title="Atividade" about="Quem fez o quê no painel."/><Log/></>}
 ]
 const to = ({path}: Part) => ADMIN + (path && '/' + path)

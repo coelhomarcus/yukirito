@@ -89,7 +89,7 @@ final class Web {
         put("password", this::password);
         put("state", this::state);
         put("log", this::log);
-        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "textures", "icon", "players", "backups", "agenda", "github", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
+        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "textures", "icon", "players", "backups", "agenda", "github", "notices", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
         for (String path : List.of("versions", "addons", "search", "project", "news", "changes", "releases", "modpacks", "modpack", "upgrades", "targets", "fates", "repositories", "preview", "absentproject", "lookproject")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("playerpack", request -> daemon.ask("/playerpack", request.body, 180)); //with a modpack, it is downloaded again
         put("skin", this::skin);
@@ -102,6 +102,10 @@ final class Web {
             write(request, "acesso", "Conectou o GitHub", "como " + answer.get("owner").getAsString());
             return answer;
         });
+        put("connectdiscord", request -> notices(request, "/connectdiscord", "Conectou o Discord"));
+        put("dropdiscord", request -> notices(request, "/dropdiscord", "Desconectou o Discord"));
+        put("setnotices", request -> notices(request, "/setnotices", "Mudou o que é avisado no Discord"));
+        put("testdiscord", request -> daemon.ask("/testdiscord", request.body, 60));
         put("dropgithub", request -> {
             JsonObject answer = daemon.ask("/dropgithub", request.body);
             write(request, "acesso", "Desconectou o GitHub", "");
@@ -268,6 +272,12 @@ final class Web {
         if (origin == null) throw new Refusal(400, "Conecte o GitHub pelo navegador.");
         request.body.addProperty("origin", origin);
         return daemon.ask("/connectgithub", request.body);
+    }
+
+    private JsonObject notices(Request request, String path, String action) throws SQLException {
+        JsonObject answer = daemon.ask(path, request.body, 60);
+        write(request, "acesso", action, "");
+        return answer;
     }
 
     /** Creates several servers at once, and each one is written down as if it had been made alone. */

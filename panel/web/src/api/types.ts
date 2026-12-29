@@ -79,6 +79,10 @@ export interface State {
   panel: string
 }
 
+export type NoticeKind = 'CRASH' | 'BACKUP' | 'DISK' | 'VERSION'
+/** What is told to a channel of Discord. `name` is what the webhook is called there, and `error` why the last one didn't arrive. */
+export interface Notices { connected: boolean, name?: string, kinds?: NoticeKind[], error?: string }
+
 /** One for each minute of the last hour, or for each ten of the last seven days. Without `players` while nobody knows how many there were. */
 export interface Usage { points: {at: number, memory: number, processor: number, players?: number}[] }
 
@@ -408,6 +412,12 @@ export interface Calls {
   connectgithub: [{organization: string}, {url: string, manifest: string}]
   connectedgithub: [{code: string, state: string}, Connection]
   dropgithub: [None, Connection]
+  notices: [None, Notices]
+  setnotices: [{kinds: NoticeKind[]}, Notices]
+  /** The address of a webhook, which never comes back. */
+  connectdiscord: [{webhook: string}, Notices]
+  testdiscord: [None, Notices]
+  dropdiscord: [None, Notices]
   repositories: [None, {repositories: {name: string, description: string, private: boolean}[]}]
   /** Without `branch`, the releases if there are any. An empty `version` is the newest. */
   preview: [{repository: string, version: string, branch?: string}, Preview]

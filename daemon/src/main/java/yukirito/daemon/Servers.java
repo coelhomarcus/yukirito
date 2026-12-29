@@ -43,6 +43,7 @@ final class Servers {
     private final Usage usage;
     final Memory meter = new Memory();
     private final OwnPacks packs;
+    private final Notices notices;
     private volatile boolean closing;
     private volatile Projects projects;
 
@@ -55,6 +56,7 @@ final class Servers {
         this.software = software;
         this.memory = memory;
         packs = new OwnPacks(this);
+        notices = new Notices(this.data);
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
         Folder.erase(copies());
@@ -108,6 +110,7 @@ final class Servers {
                     for (int i = 0; i < 60 && server.unit.state() != Unit.State.ON && server.unit.isWanted(); i++) Thread.sleep(500);
                 } catch (IOException | IllegalArgumentException e) {
                     server.unit.say("Não ligou de novo: " + e.getMessage());
+                    notices.crashed(server.name(), "O daemon voltou, e ele não ligou de novo: " + e.getMessage());
                 } catch (InterruptedException e) {
                     return;
                 }
@@ -164,6 +167,10 @@ final class Servers {
 
     Usage usage() {
         return usage;
+    }
+
+    Notices notices() {
+        return notices;
     }
 
     Ports ports() {

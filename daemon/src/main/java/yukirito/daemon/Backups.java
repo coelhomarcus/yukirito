@@ -169,6 +169,7 @@ final class Backups {
             return name;
         } catch (IOException | IllegalStateException e) {
             errors.put(server.id, e instanceof IllegalStateException ? e.getMessage() : "O último backup falhou: " + e.getMessage());
+            servers.notices().backupFailed(server.name(), e.getMessage());
             throw e instanceof IOException io ? io : new IOException(e.getMessage());
         } finally {
             if (paused) server.unit.command("save-on");
