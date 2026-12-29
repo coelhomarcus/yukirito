@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /** What of server.properties the panel shows as a form. All the rest is of whoever edits the file. */
 final class Options {
@@ -19,12 +20,19 @@ final class Options {
      * @param most of a number, or how long a text can be
      * @param start what it is where there is no file yet, null for the ones that not every version has
      * @param command what changes it with the server on, with true and false as on and off, null if it only counts from the next start
+     * @param shape of a text that isn't the message, null for the others
      */
-    private record Rule(List<String> words, int least, int most, String start, String command) {
+    private record Rule(List<String> words, int least, int most, String start, String command, Pattern shape) {
+
+        Rule(List<String> words, int least, int most, String start, String command) {
+            this(words, least, most, start, command, null);
+        }
 
         String check(String name, String given) {
             String value = given.strip();
-            if (words != null) {
+            if (shape != null) {
+                if (!shape.matcher(value).matches()) throw new IllegalArgumentException("Valor inválido para " + name + ".");
+            } else if (words != null) {
                 if (!words.contains(value)) throw new IllegalArgumentException("Valor desconhecido para " + name + ".");
             } else if (most == LONGEST_MOTD) {
                 value = value.replace("\r\n", "\n");
@@ -59,6 +67,11 @@ final class Options {
         RULES.put("allow-nether", new Rule(SWITCH, 0, 0, null, null));
         RULES.put("spawn-monsters", new Rule(SWITCH, 0, 0, null, null));
         RULES.put("enable-command-block", new Rule(SWITCH, 0, 0, null, null));
+        //of the resource pack, which Textures writes together
+        RULES.put("resource-pack", new Rule(null, 0, 0, "", null, Pattern.compile("|https?://[^\\s\\p{Cntrl}]{1,1000}")));
+        for (String sum : List.of("resource-pack-sha1", "resource-pack-hash")) RULES.put(sum, new Rule(null, 0, 0, null, null, Pattern.compile("|[0-9a-fA-F]{40}")));
+        RULES.put("require-resource-pack", new Rule(SWITCH, 0, 0, null, null));
+        RULES.put("resource-pack-prompt", new Rule(null, 0, 0, null, null, Pattern.compile("[^\\p{Cntrl}]{0,2000}")));
     }
 
     private Options() {

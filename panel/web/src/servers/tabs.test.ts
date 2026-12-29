@@ -13,7 +13,7 @@ test('each program only has the tabs that make sense for it', () => {
   expect(partsOf(proxy).map(part => part.name)).toEqual(['Geral', 'Memória RAM', 'Programa', 'Endereço', 'Atividade'])
 })
 test('the search says which setting was found', () => {
-  expect(found('')).toHaveLength(7)
+  expect(found('')).toHaveLength(8)
   expect(found('porta')).toEqual([['Endereço', 'Porta']])
   expect(found('DISTANCIA')).toEqual([['Jogo', 'Distância em chunks']])
   expect(found('motd')).toEqual([['Mensagem e ícone', 'Mensagem (MOTD)']])

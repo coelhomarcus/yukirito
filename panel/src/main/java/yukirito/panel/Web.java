@@ -89,7 +89,7 @@ final class Web {
         put("password", this::password);
         put("state", this::state);
         put("log", this::log);
-        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda", "github", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
+        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "textures", "icon", "players", "backups", "agenda", "github", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
         for (String path : List.of("versions", "addons", "search", "project", "news", "changes", "releases", "modpacks", "modpack", "upgrades", "targets", "fates", "repositories", "preview", "absentproject", "lookproject")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("playerpack", request -> daemon.ask("/playerpack", request.body, 180)); //with a modpack, it is downloaded again
         put("skin", this::skin);
@@ -132,6 +132,7 @@ final class Web {
         act("zip", "arquivo", request -> "Compactou", Web::paths);
         act("unzip", "arquivo", request -> "Extraiu", request -> request.text("path"));
         act("setoptions", "servidor", request -> "Mudou as opções do Minecraft", Web::options);
+        act("settextures", "servidor", request -> request.text("link").isBlank() ? "Tirou o pacote de texturas" : "Mudou o pacote de texturas", request -> "");
         act("seticon", "servidor", request -> request.text("icon").isEmpty() ? "Tirou o ícone" : "Mudou o ícone", request -> "");
         act("player", "jogador", request -> PLAYERS.getOrDefault(request.text("action"), "Mudou"), request -> request.text("name").strip() + (request.body.has("reason") && !request.text("reason").isBlank() ? ", " + request.text("reason").strip() : ""));
         act("install", "arquivo", request -> "Instalou", request -> request.text("name"));

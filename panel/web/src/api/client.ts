@@ -3,7 +3,7 @@ import type {Calls, SentPack} from './types'
 /** The longest wait for an answer. A connection that dropped silently can't hold the page. */
 const PATIENCE = 45_000
 /** Creating asks the program's source for the versions, and a big folder takes long to become a .zip. */
-const SLOW: Partial<Record<keyof Calls, number>> = {create: 100_000, createproject: 100_000, moreproject: 100_000, preview: 70_000, absentproject: 70_000, repositories: 70_000, connectedgithub: 70_000, lookproject: 70_000, versions: 70_000, targets: 70_000, fates: 70_000, switch: 100_000, delete: 130_000, zip: 600_000, unzip: 600_000, copy: 600_000, erase: 120_000, changes: 70_000, playerpack: 190_000}
+const SLOW: Partial<Record<keyof Calls, number>> = {create: 100_000, createproject: 100_000, moreproject: 100_000, preview: 70_000, absentproject: 70_000, repositories: 70_000, connectedgithub: 70_000, lookproject: 70_000, versions: 70_000, targets: 70_000, fates: 70_000, switch: 100_000, delete: 130_000, zip: 600_000, unzip: 600_000, copy: 600_000, erase: 120_000, changes: 70_000, playerpack: 190_000, settextures: 300_000}
 /** An upload goes in pieces of this size: what is in front of the panel may refuse a huge request. */
 const PIECE = 8 << 20, TRIES = 3
 

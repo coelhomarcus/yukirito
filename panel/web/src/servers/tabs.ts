@@ -1,5 +1,5 @@
 // The parts of a server, with the icon of each one. `also` are other words it is searched by.
-import {Archive, Blocks, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, MemoryStick, MessageSquareText, Package, Settings, SlidersHorizontal, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
+import {Archive, Blocks, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, MemoryStick, MessageSquareText, Package, Palette, Settings, SlidersHorizontal, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
 import {plain} from '../shell/found'
 import type {Server} from '../api/types'
 
@@ -29,6 +29,7 @@ const PARTS = [
   {path: 'jogo', name: 'Jogo', icon: Gamepad2, about: 'Dificuldade, whitelist, limites', game: true, also: 'minecraft server.properties dimensão spawn pirata mundo',
     has: ['Dificuldade', 'Modo de jogo', 'Máximo de jogadores', 'Whitelist', 'Só contas originais', 'PvP', 'Voar', 'Nether', 'Monstros', 'Blocos de comando', 'Distância em chunks', 'Proteção de onde se nasce']},
   {path: 'mensagem', name: 'Mensagem e ícone', icon: MessageSquareText, about: 'Como aparece no Minecraft', game: true, has: ['Mensagem (MOTD)', 'Ícone', 'Cores'], also: 'server-icon imagem foto lista'},
+  {path: 'texturas', name: 'Pacote de texturas', icon: Palette, about: 'O que o jogador baixa ao entrar', game: true, has: ['Link do pacote de texturas', 'Obrigatório', 'Aviso ao entrar'], also: 'resource pack textura sha1 som'},
   {path: 'memoria', name: 'Memória RAM', icon: MemoryStick, about: 'Quanto ele pode usar', has: ['Memória RAM'], also: 'gb limite lag'},
   {path: 'programa', name: 'Programa', icon: Package, about: 'Versão, Java e reinstalar', has: ['Trocar a versão', 'Versão do Java', 'Reinstalar', 'Opções do Java', 'Quando ele desliga sozinho', 'Variáveis de ambiente', 'Comando que liga o servidor'], also: 'compilação atualizar flags inicialização religar minigame partida'},
   {path: 'endereco', name: 'Endereço', icon: EthernetPort, about: 'Porta e quem conecta', has: ['Endereço', 'Porta', 'Quem conecta nele'], also: 'ip rede dns domínio proxy'},

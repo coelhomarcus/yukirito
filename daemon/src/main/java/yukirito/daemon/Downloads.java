@@ -38,8 +38,11 @@ class Downloads {
         }
     }
 
-    /** @param length 0 if they do not tell it */
-    record Answer(InputStream body, long length) {
+    /** @param length 0 if they do not tell it @param next where the address leads instead of having the file, only from `once` */
+    record Answer(InputStream body, long length, String next) {
+        Answer(InputStream body, long length) {
+            this(body, length, null);
+        }
     }
 
     /** How much already came. */
@@ -54,7 +57,7 @@ class Downloads {
     private static final long FRESH = 30 * 60_000, LARGEST = 1L << 30;
     private static final int LARGEST_LIST = 32 << 20;
 
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
+    private final HttpClient http = client(HttpClient.Redirect.NORMAL), still = client(HttpClient.Redirect.NEVER);
     private final Map<String, Kept> kept = new ConcurrentHashMap<>();
     private final String agent;
 
@@ -84,7 +87,7 @@ class Downloads {
 
     /** An answer that changes, and is never kept. @param body null to only read */
     JsonElement now(String url, JsonObject body) throws IOException {
-        try (InputStream input = open(url, Duration.ofSeconds(20), body).body()) {
+        try (InputStream input = open(http, url, Duration.ofSeconds(20), body).body()) {
             byte[] bytes = input.readNBytes(LARGEST_LIST + 1);
             if (bytes.length > LARGEST_LIST) throw new IOException("a resposta de " + URI.create(url).getHost() + " é grande demais");
             return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
@@ -143,18 +146,29 @@ class Downloads {
     }
 
     Answer open(String url, Duration patience) throws IOException {
-        return open(url, patience, null);
+        return open(http, url, patience, null);
     }
 
-    private Answer open(String url, Duration patience, JsonObject body) throws IOException {
+    /** Doesn't go where the address leads, only says it: who asks looks at it first. */
+    Answer once(String url, Duration patience) throws IOException {
+        return open(still, url, patience, null);
+    }
+
+    private static HttpClient client(HttpClient.Redirect leads) {
+        return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(leads).build();
+    }
+
+    private Answer open(HttpClient client, String url, Duration patience, JsonObject body) throws IOException {
         URI address = URI.create(url);
         if (!"https".equals(address.getScheme())) throw new IOException("só se baixa por HTTPS: " + url);
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder(address).timeout(patience).header("User-Agent", agent);
             if (body != null) request.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString()));
-            HttpResponse<InputStream> response = http.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> response = client.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
             if (response.statusCode() == 200) return new Answer(response.body(), response.headers().firstValueAsLong("Content-Length").orElse(0));
             response.body().close();
+            String next = response.headers().firstValue("Location").orElse(null);
+            if (client == still && response.statusCode() / 100 == 3 && next != null) return new Answer(InputStream.nullInputStream(), 0, address.resolve(next).toString());
             if (response.statusCode() == 404) throw new Missing(url);
             throw new IOException(address.getHost() + " respondeu com o erro " + response.statusCode());
         } catch (InterruptedException e) {

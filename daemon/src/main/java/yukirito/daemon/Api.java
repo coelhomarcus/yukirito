@@ -50,7 +50,7 @@ final class Api {
     }
 
     /** Where somebody changes the files of a server. */
-    private static final Set<String> HANDS = Set.of("/save", "/move", "/erase", "/unzip", "/setoptions", "/seticon", "/player", "/command", "/install", "/uninstall", "/turnaddon");
+    private static final Set<String> HANDS = Set.of("/save", "/move", "/erase", "/unzip", "/setoptions", "/settextures", "/seticon", "/player", "/command", "/install", "/uninstall", "/turnaddon");
     private static final int LARGEST_REQUEST = 8 << 20, LARGEST_TEXT = 2 << 20, LONGEST_COMMAND = 1000, WAIT = 20_000;
     private static final long LARGEST_PACK = 2L << 30;
 
@@ -189,6 +189,15 @@ final class Api {
             checkGame(one);
             one.setOptions(values);
             return options(one);
+        });
+        own("/textures", (one, body) -> {
+            checkGame(one);
+            return Textures.tell(one);
+        });
+        own("/settextures", (one, body) -> {
+            checkGame(one);
+            Textures.set(one, servers.downloads(), body.get("link").getAsString(), body.has("needed") && body.get("needed").getAsBoolean(), body.has("prompt") ? body.get("prompt").getAsString() : "");
+            return Textures.tell(one);
         });
         own("/icon", (one, body) -> icon(one));
         own("/seticon", (one, body) -> {

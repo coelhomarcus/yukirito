@@ -15,10 +15,11 @@ import {GamePage} from './Game'
 import {GeneralPage} from './General'
 import {MemoryPage} from './Memory'
 import {MessagePage} from './Message'
+import {TexturesPage} from './Textures'
 import {ProgramPage} from './Program'
 
 const PAGES: Record<PartPath, (server: Server) => ReactNode> = {
-  '': server => <GeneralPage server={server}/>, jogo: server => <GamePage server={server}/>, mensagem: server => <MessagePage server={server}/>, memoria: server => <MemoryPage server={server}/>,
+  '': server => <GeneralPage server={server}/>, jogo: server => <GamePage server={server}/>, mensagem: server => <MessagePage server={server}/>, texturas: server => <TexturesPage server={server}/>, memoria: server => <MemoryPage server={server}/>,
   programa: server => <ProgramPage server={server}/>, endereco: server => <AddressPage server={server}/>, atividade: server => <Log server={server.id}/>
 }
 

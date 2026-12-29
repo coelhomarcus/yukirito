@@ -159,6 +159,9 @@ export interface OpenedFile {
 /** The options of server.properties that the panel shows. Only those that its version has come. */
 export type GameOptions = Record<string, string>
 
+/** The resource pack. `needed` and `prompt` are missing in the versions where the player always chooses, and `sum` is how the game knows it is the right one. */
+export interface Textures { link: string, sum: string, needed?: boolean, prompt?: string }
+
 export interface ServerIcon { icon?: string, wrong?: boolean }
 
 /** @see kind OWN has `code`, STANDARD uses one of the game's, NOBODY is no account with the name, SILENT is Mojang without an answer */
@@ -432,6 +435,9 @@ export interface Calls {
   unzip: [Of<{path: string}>, None]
   options: [Of, {values: GameOptions}]
   setoptions: [Of<{values: GameOptions}>, {values: GameOptions}]
+  textures: [Of, Textures]
+  /** An empty link takes it away. */
+  settextures: [Of<Omit<Textures, 'sum'>>, Textures]
   /** The server-icon.png in base64. `wrong` is one that is in the folder and the game doesn't accept. */
   icon: [Of, ServerIcon]
   /** Empty removes the one there was. */

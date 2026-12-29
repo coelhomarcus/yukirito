@@ -59,6 +59,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - A plugin or mod is off by the `.disabled` at the end of its name, and nowhere else (`Addons.isOff`). One that is off stays that way when it is updated, and doesn't count for what is missing.
 - A modpack that somebody sent (`OwnPacks`) is one like the others, whose address is `own:<id>` instead of a site: it goes through the same `Modpack.read`, and its file only leaves when no server and no backup has it.
 - What who plays has to install (`PlayerPack`) is made when asked and never kept. It is always the exact file that the server has, by its SHA-1. What the author of the modpack put for the players goes whole, and the person decides about the rest.
+- The resource pack (`Textures`) is only a link: the daemon never serves it. An address that the players can't reach is refused before anything is asked to it.
 - What a mod is and needs is read from its .jar, in `Needs`, for the program that will run it. When in doubt it is taken as nothing: a warning that isn't true is worse than a missing one.
   Everything arrives in a temporary folder first, and the program goes in after it, from its official source, in the build that the list asks for (`Definition.Pack.build`).
   The authors say that almost everything goes to the server: what the page of each mod says doesn't work there is left out, except what another mod needs (`Needs`), and the console says what was left out.
