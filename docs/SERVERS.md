@@ -58,6 +58,14 @@ Everything is downloaded first, and then a backup is made. If anything fails, or
 
 Some modpacks don't bring all their mods, because the author sends each person to download the rest from another site. **Mods** lists the ones that others ask for and aren't there, with who asks for each, and the console page warns about it. Look for them with **Buscar**, or download them from the site of the author and send them in **Arquivos**, to the `mods` folder. This is read from the mods themselves, so it works for any server with mods, not only for those of a modpack. It doesn't check versions.
 
+## From GitHub
+
+**Do GitHub**, in **Criar servidor**, creates all the servers of a repository at once, and updates them when it has a new version. The [GitHub guide](GITHUB.md) has the format of `yukirito.json`, an example to copy, an Action that builds plugins, and what an update does.
+
+- **The repository chooses** the program, its version and the files. So **Trocar a versão** isn't there for these servers: the new version comes from the repository.
+- **You choose** the name, the RAM and the port, and anything you change in the files stays after an update.
+- **Nothing updates by itself.** The daemon looks for a new version every 15 minutes, and only shows that there is one.
+
 ## Each server
 
 - **Address.** Each one has a port, the first free one in `PORTS`. With **Só o proxy** it only listens inside the daemon, to stay behind a proxy such as Velocity.
@@ -81,6 +89,9 @@ It isn't as strong as a container for each server: they share the network, the p
 ```
 data/servers/<id>.json   the name, the program, the memory, the port and the schedules
 data/files/<id>/         the folder of the server
+data/projects/<id>.json  a repository that has servers here, with the passwords made for them
+data/origins/<id>.json   what the repository put in a server, to know what changed since
+data/github.json         the key of the GitHub App, only if you connected GitHub
 data/backups/<id>/       its backups
 data/copies/             the databases being copied, only while a backup is made
 data/logs/<id>.log       the last lines of its console

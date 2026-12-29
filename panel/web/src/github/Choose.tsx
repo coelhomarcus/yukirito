@@ -7,7 +7,7 @@ import {Back, Block, Button, Empty, Heading, Input, Loading, SearchBox, Tag} fro
 import {buttonLook, DIVIDED, LINK} from '../ui/looks'
 import {Connect} from './Connect'
 
-const GUIDE = 'https://github.com/coelhomarcus/yukirito/tree/main/examples/network'
+const GUIDE = 'https://github.com/coelhomarcus/yukirito/blob/main/docs/GITHUB.md'
 
 /** Where the servers come from: one of the repositories that the panel reads, or the address of any public one. */
 export function Choose() {

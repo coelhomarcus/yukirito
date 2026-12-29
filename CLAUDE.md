@@ -19,7 +19,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - Portuguese is only for who uses the panel: the texts of the page, the errors and the messages of the daemon and of the panel, and the addresses of the page. In the documentation, a button, tab or message is quoted as it appears there.
 - A migration already applied never changes, not even a comment: `0001_accounts.sql` keeps its two lines in Portuguese, because the panel refuses to start if the file differs from the one it applied.
 
-- The README is short: what the project is, what it does and where to go next. The details are in the guides: `docs/SERVERS.md` (how the servers work), `docs/DEPLOY.md` and `docs/DEVELOPMENT.md`. A new variable also goes in `.env.example`.
+- The README is short: what the project is, what it does and where to go next. The details are in the guides: `docs/SERVERS.md` (how the servers work), `docs/GITHUB.md` (servers from a repository), `docs/DEPLOY.md` and `docs/DEVELOPMENT.md`. A new variable also goes in `.env.example`.
 - The documentation speaks of this project by itself: never compare it with other panels, nor say what inspired it.
 
 ## Commits
@@ -59,6 +59,10 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - What a mod is and needs is read from its .jar, in `Needs`, for the program that will run it. When in doubt it is taken as nothing: a warning that isn't true is worse than a missing one.
   Everything arrives in a temporary folder first, and the program goes in after it, from its official source, in the build that the list asks for (`Definition.Pack.build`).
   The authors say that almost everything goes to the server: what the page of each mod says doesn't work there is left out, except what another mod needs (`Needs`), and the console says what was left out.
+- A repository (`Projects`) is written by anyone: `Manifest` refuses a field it doesn't know, and nothing in it leads out of the folder of the server. A new field goes in `Manifest`, `docs/yukirito.schema.json` and `docs/GITHUB.md` together.
+  The daemon only reads GitHub, never writes there, and its key and tokens never go to the page, to a server, nor to where a download is redirected.
+- An update from a repository only happens when the person presses the button, and only stops the servers that change. What isn't as the repository brought it (`Placed`, `Merge`) belongs to the person: it stays, or the window asks. A server that left the file is never erased.
+- Whatever changes a file of a server for a person calls `Server.settle` before (`HANDS`, in `Api`), or their change is taken for one of the program.
 - No containers per server and no access to the Docker socket: it runs beside Dokploy.
 
 ## The page
@@ -69,6 +73,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - The tabs are what one does with a server: **Console**, **Jogadores**, **Plugins**, **Arquivos**, **Backups**, **Agenda** and **Configurações**. What is configured is never a tab of its own: it is a part of **Configurações** (`src/config`, `servers/tabs.ts`), in the menu
   on the side (`SideLink`, which the groups of **Jogadores** use too), with a line that says what is in it and its settings in `has`, which its search finds. A part is a single column of blocks.
 - The list of servers is in groups, those that are on first. A row only has what is needed to choose: the name, the program, the address, the RAM of one that is on and the button of one that is off.
+- What comes from GitHub (`src/github`) is created in `/github`, and followed and updated only in **Administração**, **GitHub**. The list of servers only says that there is a new version.
 - Creating a server goes in steps, from what the person wants (`home/kinds.ts`) to the address to give to the players. Nobody has to know the name of a program to choose: a new program goes in one of the kinds. A kind with `to` leads to a page of its own instead, as the modpacks do, which opens the same window with `openPack`.
 - The catalogue of plugins and mods (`src/addons`) has its filters on the side, on the phone in a window, and everything chosen is in the address (`filters.ts`). Its categories have their names in Portuguese there: a new one of Modrinth only shows after it goes in `CATEGORIES`. Each one that is found opens a page of its own, with its description, versions and pictures.
   A description is Markdown with HTML, written by anyone: `markdown.ts` turns it into data that React draws, and nothing of it is ever put in the page as HTML. Its links only lead to sites, and its pictures only come from Modrinth.

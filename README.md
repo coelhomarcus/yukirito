@@ -22,6 +22,7 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 - **Servers** with Paper, Purpur, Vanilla, Fabric, Forge, NeoForge, Velocity or your own jar, installed from the official source with the right Java.
 - **Modpacks** from Modrinth: choose one, and the server is created with its mods, its settings and the exact program it asks for. Later it goes to a newer version of the modpack, with a backup made just before.
 - **Another version of Minecraft** in one click: it says before which plugins and mods work there, updates the ones that need it, and makes a backup first.
+- **From GitHub**: a repository with a `yukirito.json` becomes a whole network of servers, and each new version of it arrives with one button. See [servers from GitHub](docs/GITHUB.md).
 - **Console** live, with colors, search, warnings and errors apart, and the RAM, processor and disk each server uses.
 - **Players** online with the head of their skin, which opens in 3D, and the whitelist, operators and bans.
 - **Server list** drawn as the game does it: edit the message with its colors and send any picture as the icon.
