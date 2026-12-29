@@ -5,7 +5,7 @@ import {FOLLOWED, GITHUB, HOME} from '../address'
 import {api} from '../api/client'
 import type {Calls, Edition, Offered, Question} from '../api/types'
 import {refresh, useWatch} from '../api/watch'
-import {EULA} from '../home/Create'
+import {DAILY, DAILY_IS, EULA} from '../home/Create'
 import {reserved, toGigabytes, toMegabytes} from '../home/memory'
 import {Mark} from '../marks/Mark'
 import {useServers} from '../state'
@@ -51,7 +51,7 @@ interface Kept { on: boolean, name: string, memory: string, port: string }
 function Form({servers, asked, send: create}: {servers: Offered[], asked: Question[], send: (chosen: Chosen) => Promise<unknown>}) {
   const navigate = useNavigate(), {state} = useServers(), room = state?.machine.room, {data: catalog} = useWatch('software', {}, 300_000)
   const [rows, setRows] = useState<Record<string, Kept>>(() => Object.fromEntries(servers.map(one => [one.key, {on: true, name: one.name, memory: toGigabytes(one.memory), port: String(one.port)}])))
-  const [answers, setAnswers] = useState<Record<string, string>>({}), [eula, setEula] = useState(false), [start, setStart] = useState(true), [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
+  const [answers, setAnswers] = useState<Record<string, string>>({}), [eula, setEula] = useState(false), [start, setStart] = useState(true), [backup, setBackup] = useState(true), [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
   const edit = (key: string, change: Partial<Kept>) => setRows({...rows, [key]: {...rows[key]!, ...change}}), chosen = servers.filter(one => rows[one.key]!.on), needs = chosen.some(one => !one.proxy)
   const total = chosen.reduce((sum, one) => sum + reserved(toMegabytes(rows[one.key]!.memory) || 0), 0), tight = room !== undefined && total > room
   async function send(event: FormEvent) {
@@ -59,7 +59,7 @@ function Form({servers, asked, send: create}: {servers: Offered[], asked: Questi
     setBusy(true)
     setFailed('')
     try {
-      await create({variables: answers, eula: needs && eula, start, servers: Object.fromEntries(chosen.map(one => { const {name, memory, port} = rows[one.key]!; return [one.key, {name: name.trim(), memory: toMegabytes(memory) || 0, port: Number(port)}] }))})
+      await create({variables: answers, eula: needs && eula, start, backup, servers: Object.fromEntries(chosen.map(one => { const {name, memory, port} = rows[one.key]!; return [one.key, {name: name.trim(), memory: toMegabytes(memory) || 0, port: Number(port)}] }))})
       await refresh('state', 'projects', 'preview', 'absentproject')
       tell(plural(chosen.length, 'servidor criado.', 'servidores criados.'), true)
       return navigate(HOME)
@@ -73,7 +73,7 @@ function Form({servers, asked, send: create}: {servers: Offered[], asked: Questi
       <div className="border-t border-line pt-4"><p className="flex flex-wrap justify-between gap-x-3">Memória RAM de todos<span className="text-soft tabular-nums"><b className={cx('font-medium', tight ? 'text-red' : 'text-ink')}>{size(total)}</b>{room !== undefined && ` de ${size(room)} livres na máquina`}</span></p><Meter className="mt-2.5 h-1.5" part={total} whole={room || total} label="Quanto da RAM livre eles pedem"/>
         <p className="mt-2.5 text-md text-faint">{tight ? 'Não cabe tudo: todos são criados, mas os últimos só ligam com menos RAM ou com outro servidor desligado.' : 'Conta também o que o Java usa além do que é dado ao jogo.'}{catalog && ` Portas abertas para fora: ${catalog.ports}.`}</p></div></Block>
     {asked.length > 0 && <Block title="O que falta preencher" note="o repositório pede, e fica só aqui"><div className="grid grid-cols-2 gap-5 max-md:grid-cols-1">{asked.map(one => <Field key={one.name} label={one.question}><Input required autoComplete="off" spellCheck={false} value={answers[one.name] || ''} onChange={event => setAnswers({...answers, [one.name]: event.target.value})}/></Field>)}</div></Block>}
-    <Block title="Antes de criar"><Toggle name="Ligar depois de instalar" on={start} change={() => setStart(!start)}>Cada um liga assim que fica pronto.</Toggle>
+    <Block title="Antes de criar"><Toggle name="Ligar depois de instalar" on={start} change={() => setStart(!start)}>Cada um liga assim que fica pronto.</Toggle><Toggle name={DAILY} on={backup} change={() => setBackup(!backup)}>{DAILY_IS}</Toggle>
       {needs && <label className="flex cursor-pointer items-start gap-3 pt-4 text-ink"><input className="mt-px size-5 flex-none accent-ink" type="checkbox" checked={eula} onChange={event => setEula(event.target.checked)}/><span>Li e aceito a <a className={LINK} href={EULA} target="_blank" rel="noreferrer">EULA do Minecraft</a>. Os servidores não ligam sem ela.</span></label>}</Block>
     <div className="flex items-center justify-end gap-4 max-md:flex-wrap">{failed && <p className="min-w-0 flex-1 text-red wrap-anywhere max-md:basis-full" role="alert">{failed}</p>}<Button className="min-h-11! max-md:w-full" type="submit" look="main" disabled={busy || !chosen.length || needs && !eula}>{busy ? 'Criando' : 'Criar ' + plural(chosen.length, 'servidor', 'servidores')}</Button></div>
   </form>

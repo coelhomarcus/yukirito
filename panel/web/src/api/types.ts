@@ -138,6 +138,8 @@ export interface NewServer {
   internal?: boolean
   eula: boolean
   start: boolean
+  /** Its agenda begins with a backup every day. */
+  backup?: boolean
 }
 
 export interface ConsolePage {
@@ -460,7 +462,7 @@ type Projects = {projects: Followed[]}
 /** The App on GitHub that reads the repositories, whose it is, and where its owner chooses which ones. */
 export interface Connection { connected: boolean, owner?: string, choose?: string, page?: string }
 /** What was chosen of each server, by its key, and the answers of what was asked. */
-interface Chosen { variables: Record<string, string>, eula: boolean, start: boolean, servers: Record<string, {name: string, memory: number, port: number}> }
+interface Chosen { variables: Record<string, string>, eula: boolean, start: boolean, backup: boolean, servers: Record<string, {name: string, memory: number, port: number}> }
 
 /** With `data`, it is about the datapacks, and not the plugins or mods. */
 interface Packs { data?: true }

@@ -25,6 +25,8 @@ import {fits, reserved, toGigabytes, toMegabytes} from './memory'
 /** Two fields next to each other. A single one takes the whole width. */
 const PAIR = 'grid grid-cols-2 items-start gap-4 *:only:col-span-full max-md:grid-cols-1'
 export const EULA = 'https://aka.ms/MinecraftEULA'
+/** What each new server begins with, unless the person doesn't want it. */
+export const DAILY = 'Backup todo dia', DAILY_IS = 'De madrugada, a partir das 05:00, com ele ligado ou não. Ficam os 10 últimos, e muda depois em Agenda.'
 const FORM = 'creating', open = store<{kind: string, pack?: Pack, sent?: SentPack} | undefined>(undefined)
 interface Pack { project: Project, release?: string, wanted?: Wanted }
 /** What was being filtered, which the version already chosen has to have too. Empty for any. */
@@ -81,7 +83,7 @@ const OTHER = 'other'
 function Form({catalog: {software, javas, ports}, kind, pack, sent, back, close, done}: {catalog: Catalog, kind: Kind, pack?: Pack, sent?: SentPack, back?: () => void, close: () => void, done: (id: string) => void}) {
   const {state} = useServers(), {room} = state?.machine || {}, most = room === undefined ? undefined : fits(room), programs = software.filter(one => sent ? one.id === sent.software : pack ? one.id in PROGRAMS : kind.programs.includes(one.id)).sort((a, b) => kind.programs.indexOf(a.id) - kind.programs.indexOf(b.id))
   const [name, setName] = useState((pack?.project.title || sent?.title || '').slice(0, 40).trim()), [program, setProgram] = useState(programs[0]!), [picked, pick] = useState(pack?.release || ''), [amount, setAmount] = useState(() => String(suggested(kind, most))), [typed, setTyped] = useState('')
-  const [eula, setEula] = useState(false), [start, setStart] = useState(true), [port, setPort] = useState(''), [java, setJava] = useState('0'), [internal, setInternal] = useState(false)
+  const [eula, setEula] = useState(false), [start, setStart] = useState(true), [backup, setBackup] = useState(true), [port, setPort] = useState(''), [java, setJava] = useState('0'), [internal, setInternal] = useState(false)
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
   const own = program.id === 'custom', {data: list, error, isPlaceholderData} = useWatch('versions', {software: program.id}, 600_000, !own && !pack && !sent), versions = isPlaceholderData ? undefined : list
   const {data: packs, error: silent} = useWatch('modpack', {project: pack?.project.project || ''}, 600_000, !!pack), release = packs && (packs.releases.find(one => one.id === picked) || usual(packs, pack?.wanted))
@@ -92,7 +94,7 @@ function Form({catalog: {software, javas, ports}, kind, pack, sent, back, close,
     setBusy(true)
     setFailed('')
     try {
-      const {id} = await api('create', {name: name.trim(), ...sent ? {own: sent.id} : pack ? {pack: release!.id} : {software: program.id, version: own ? '' : version}, memory: megabytes, eula: program.proxy || eula, start: !own && start, internal, ...port && {port: Number(port)}, ...java !== '0' && {java: Number(java)}})
+      const {id} = await api('create', {name: name.trim(), ...sent ? {own: sent.id} : pack ? {pack: release!.id} : {software: program.id, version: own ? '' : version}, memory: megabytes, eula: !program.proxy && eula, start: !own && start, backup, internal, ...port && {port: Number(port)}, ...java !== '0' && {java: Number(java)}})
       await refresh('state')
       return done(id)
     } catch (e) {
@@ -118,6 +120,7 @@ function Form({catalog: {software, javas, ports}, kind, pack, sent, back, close,
           <Field label="Versão do Java"><Select options={[['0', 'O que a versão pede'], ...javas.map(one => [String(one), 'Java ' + one] as const)]} value={java} change={setJava}/></Field></div>
         <Field group label="Quem conecta nele" hint={internal ? 'Só os servidores desta máquina, como um Velocity, que leva os jogadores até ele.' : 'Os jogadores entram direto pelo endereço dele.'}><Choices label="Quem conecta nele" options={[[false, 'Jogadores'], [true, 'Só o proxy']]} value={internal} change={setInternal}/></Field>
         {!own && <Toggle boxed name="Ligar depois de instalar" on={start} change={() => setStart(!start)}>A instalação aparece no console dele.</Toggle>}</div></details>
+      <Toggle boxed name={DAILY} on={backup} change={() => setBackup(!backup)}>{DAILY_IS}</Toggle>
       {!program.proxy && <label className="flex cursor-pointer items-start gap-3 text-ink"><input className="mt-px size-5 flex-none accent-ink" type="checkbox" checked={eula} onChange={event => setEula(event.target.checked)}/><span>Li e aceito a <a className={LINK} href={EULA} target="_blank" rel="noreferrer">EULA do Minecraft</a>. O servidor não liga sem ela.</span></label>}
     </form></Modal>
 }
