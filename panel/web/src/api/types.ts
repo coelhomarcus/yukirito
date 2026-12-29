@@ -131,7 +131,7 @@ export interface NewServer {
   /** Or the id of one that was sent. */
   own?: string
   /** Or a server from another place, with what was chosen of what came in it: the daemon refuses if any is missing. */
-  brought?: {id: string, /** The same build, instead of the newest. */ same: boolean, online: boolean, operators: string[], flags: boolean, voice: boolean}
+  brought?: {id: string, /** The same build, instead of the newest. */ same: boolean, online: boolean, operators: string[], flags: boolean, voice: boolean, /** Only for one that was exported from here, and that has them. */ schedules?: boolean, extra?: boolean, variables?: boolean}
   memory: number
   java?: number
   port?: number
@@ -315,7 +315,17 @@ export interface SentServer {
   port?: number
   /** The port of its voice chat. */
   voice?: number
+  /** It left a panel like this one, and brought what isn't in its folder. */
+  exported?: boolean
+  proxy?: boolean
+  internal?: boolean
+  schedules?: ScheduleDraft[]
+  extra?: Extra[]
+  /** Only their names. */
+  variables?: string[]
 }
+/** Everything of a server in a .zip, for another place. `making` is how much was already read, in MB, and `until` when the one that is ready goes away. */
+export interface Exported { making?: number, busy?: string, error?: string, at?: number, size?: number, until?: number }
 /** What the last piece of an upload is answered. */
 export interface Uploaded { whole?: boolean, pack?: SentPack, brought?: SentServer }
 /** What is in a modpack that was sent. */
@@ -343,8 +353,9 @@ export interface Backups {
   kept: number
   /** While one is being made: how much was already read, in MB. */
   making?: number
-  /** What is being made isn't a backup, but another server like it. */
+  /** What is being made isn't a backup, but another server like it, or its .zip for another place. */
   copying?: boolean
+  exporting?: boolean
   /** Why the last one failed. */
   error?: string
   busy?: string
@@ -516,6 +527,10 @@ export interface Calls {
   dropupload: [{id: string}, None]
   /** Another one like it, off. Without `backup`, as it is now. */
   duplicate: [Of<{name: string, backup?: string}>, {id: string}]
+  /** The .zip with everything of it. With `variables`, those of the environment go too. */
+  exported: [Of, Exported]
+  export: [Of<{variables: boolean}>, Exported]
+  dropexport: [Of, Exported]
   delete: [Of<{name: string}>, None]
   /** With `after`, stopping and restarting are told in the chat and only happen after so many seconds, until `cancel`. */
   power: [Of<{action: 'start' | 'stop' | 'restart' | 'kill' | 'cancel', after?: number}>, None]

@@ -30,7 +30,7 @@ export function tabsOf(server: Pick<Server, 'software' | 'proxy' | 'version'>) {
 
 /** The parts of Configurações. `has` are the names of what is in each one, which its search shows when it finds them. `game` is only for who has a world. */
 const PARTS = [
-  {path: '', name: 'Geral', icon: SlidersHorizontal, about: 'Nome, duplicar e apagar', has: ['Nome', 'Id', 'Data de criação', 'Quedas em 24 horas', 'Duplicar o servidor', 'Apagar o servidor'], also: 'copiar clonar testar renomear excluir deletar eula'},
+  {path: '', name: 'Geral', icon: SlidersHorizontal, about: 'Nome, exportar e apagar', has: ['Nome', 'Id', 'Data de criação', 'Quedas em 24 horas', 'Duplicar o servidor', 'Exportar o servidor', 'Apagar o servidor'], also: 'baixar levar migrar mudar máquina zip banco dados importar copiar clonar testar renomear excluir deletar eula'},
   {path: 'jogo', name: 'Jogo', icon: Gamepad2, about: 'Dificuldade, whitelist, limites', game: true, also: 'minecraft server.properties dimensão spawn pirata mundo',
     has: ['Dificuldade', 'Modo de jogo', 'Máximo de jogadores', 'Whitelist', 'Só contas originais', 'PvP', 'Voar', 'Nether', 'Monstros', 'Blocos de comando', 'Distância em chunks', 'Proteção de onde se nasce']},
   {path: 'mensagem', name: 'Mensagem e ícone', icon: MessageSquareText, about: 'Como aparece no Minecraft', game: true, has: ['Mensagem (MOTD)', 'Ícone', 'Cores'], also: 'server-icon imagem foto lista'},
@@ -47,7 +47,8 @@ export type Part = typeof PARTS[number]
 
 /** The parts with what is searched, each with a line about it: what was found in it, or what it is. */
 export function findParts(parts: readonly Part[], search: string) {
-  const words = plain(search).split(/\s+/).filter(Boolean), all = (text: string) => words.every(word => plain(text).includes(word))
+  //from the start of each word, or "porta" would find what exports
+  const cut = (text: string) => plain(text).split(/[^a-z0-9]+/).filter(Boolean), words = cut(search), all = (text: string) => { const own = cut(text); return words.every(word => own.some(one => one.startsWith(word))) }
   if (!words.length) return parts.map(part => ({part, line: part.about as string}))
   return parts.filter(({name, about, has, also}) => all([name, about, ...has, also].join(' '))).map(part => ({part, line: part.has.filter(all).join(', ') || part.about}))
 }

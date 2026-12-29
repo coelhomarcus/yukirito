@@ -192,7 +192,7 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
 
     state,
     skin: asked => skins.of(asked.text('name')),
-    usage: pass, software: pass, console: pass, commands: pass, details: pass, files: pass, file: pass, options: pass, textures: pass, icon: pass, players: pass, backups: pass, agenda: pass,
+    usage: pass, exported: pass, dropexport: pass, software: pass, console: pass, commands: pass, details: pass, files: pass, file: pass, options: pass, textures: pass, icon: pass, players: pass, backups: pass, agenda: pass,
     uploaded: pass, dropupload: pass,
     versions: slow, addons: slow, search: slow, project: slow, news: slow, changes: slow, releases: slow, modpacks: slow, modpack: slow, upgrades: slow, targets: slow, fates: slow,
     playerpack: ({path, body}) => daemon.ask(path, body, 180), //with a modpack, it is downloaded again
@@ -203,6 +203,7 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
       await log(asked, 'servidor', asked.has('brought') ? 'Importou o servidor' : 'Criou o servidor', what + (asked.is('eula') ? ', e aceitou a EULA' : ''), answer.id)
       return answer
     },
+    export: act('servidor', asked => ['Exportou o servidor', asked.is('variables') ? 'com as variáveis' : '']),
     duplicate: async asked => {
       const from = await nameOf(asked.text('server')), answer = await pass(asked)
       names.set(answer.id, asked.text('name').trim())

@@ -72,11 +72,14 @@ export function serve(page: Page, accounts: Accounts, store: Kept, daemon: Daemo
       const token = cookieOf(request), who = await accounts.of(token, {ip: ipOf(request), browser: browserOf(request.headers['user-agent'])})
       if (!who) throw new Refusal(401, 'Sua sessão acabou. Entre de novo no painel.')
       if (request.method !== 'GET') throw new Refusal(403, 'Pedido recusado.')
-      const query = queryOf(request), server = query.get('server'), kind = query.has('backup') ? 'backup' : query.has('players') ? 'players' : 'path', what = query.get(kind)
+      const query = queryOf(request), server = query.get('server'), kind = (['backup', 'players', 'export'] as const).find(one => query.has(one)) ?? 'path', what = query.get(kind)
       if (server === null || what === null) throw new Refusal(400, 'Pedido incompleto.')
       file = await daemon.open(only(query, 'server', kind), gone.signal)
-      const path = kind === 'backup' ? what + '.zip' : kind === 'players' ? (await nameOf(server)).replaceAll('/', ' ') + '.mrpack' : what
-      await log(new Asked('state', {}, ipOf(request), token, who), kind === 'backup' ? 'backup' : 'arquivo', kind === 'backup' ? 'Baixou o backup' : kind === 'players' ? 'Baixou o pacote para quem joga' : 'Baixou', kind === 'backup' ? what : path, server)
+      const named = async (end: string) => (await nameOf(server)).replaceAll('/', ' ') + end
+      const path = kind === 'backup' ? what + '.zip' : kind === 'players' ? await named('.mrpack') : kind === 'export' ? await named('.zip') : what
+      const [type, action, detail] = kind === 'backup' ? ['backup', 'Baixou o backup', what] as const : kind === 'players' ? ['arquivo', 'Baixou o pacote para quem joga', path] as const
+        : kind === 'export' ? ['servidor', 'Baixou o servidor exportado', ''] as const : ['arquivo', 'Baixou', path] as const
+      await log(new Asked('state', {}, ipOf(request), token, who), type, action, detail, server)
       response.writeHead(200, {
         'Content-Type': 'application/octet-stream', 'Content-Length': file.headers.get('content-length') ?? 0,
         'Content-Disposition': `attachment; filename*=UTF-8''${encode(path.slice(path.lastIndexOf('/') + 1))}`

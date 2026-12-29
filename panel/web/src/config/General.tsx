@@ -9,6 +9,7 @@ import {moment, plural} from '../words'
 import {useBusy} from '../servers/actions'
 import {Duplicate} from '../servers/Duplicate'
 import {change, useDetails, useDraft} from './changes'
+import {ExportBlock} from './Export'
 
 /** The name, what is known about it, and what can't be undone. */
 export function GeneralPage({server}: {server: Server}) {
@@ -19,6 +20,7 @@ export function GeneralPage({server}: {server: Server}) {
         <dl className="*:flex *:min-h-11.5 *:flex-wrap *:items-center *:justify-between *:gap-x-5 *:gap-y-0.5 *:border-line *:py-2.5 *:not-first:border-t [&_dd]:tabular-nums [&_dd]:wrap-anywhere [&_dt]:text-soft">{facts.map(([what, value]) => value && <div key={what}><dt>{what}</dt><dd>{value}</dd></div>)}
           <div><dt>Quedas em 24 horas</dt><dd className={crashes ? 'text-right text-red max-md:text-left' : undefined}>{crashes && crashed ? <>{plural(crashes, 'queda', 'quedas')}, a última <Since at={crashed}/>{crashedBy && <span className="block text-md text-soft">{crashedBy}</span>}</> : 'Nenhuma'}</dd></div></dl></Block>
     <Block title="Duplicar"><p className="max-w-[75ch] text-soft">Cria outro servidor igual, com o mundo e tudo, para testar um plugin ou uma versão nova sem mexer neste.</p><Button className="mt-3.5" icon={CopyPlus} disabled={server.install !== 'READY' || !!server.busy || server.state === 'LOST'} onClick={() => open(true)}>Duplicar o servidor</Button></Block>
+    <ExportBlock server={server}/>
     {opened && <Duplicate server={server} close={() => open(false)}/>}
     <Delete server={server}/></>
 }
@@ -34,5 +36,5 @@ function Delete({server}: {server: Server}) {
   async function wipe() {
     if (await ask(`Apagar ${name}?`, 'O mundo, os arquivos e os backups dele são apagados, e não voltam mais. Se ele está ligado, os jogadores caem.', 'Apagar para sempre', true, name) && await work(() => api('delete', {server: id, name}), 'Servidor apagado.')) navigate(HOME)
   }
-  return <Block title="Apagar"><p className="text-soft">Apaga o mundo, os arquivos e os backups. Não tem volta: baixe antes o que quiser guardar.</p><Button className="mt-3.5" look="risky" icon={Trash2} disabled={busy || !!server.busy || server.state === 'LOST'} onClick={wipe}>Apagar o servidor</Button></Block>
+  return <Block title="Apagar"><p className="text-soft">Apaga o mundo, os arquivos e os backups. Não tem volta: antes, exporte o que quiser guardar.</p><Button className="mt-3.5" look="risky" icon={Trash2} disabled={busy || !!server.busy || server.state === 'LOST'} onClick={wipe}>Apagar o servidor</Button></Block>
 }

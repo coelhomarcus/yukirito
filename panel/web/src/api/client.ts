@@ -79,6 +79,7 @@ const rest = (time: number, signal: AbortSignal) => new Promise<void>((done, fai
 /** The address a file, a backup or the pack of the players is downloaded from. */
 export const fileLink = (server: string, path: string) => '/download?' + new URLSearchParams({server, path})
 export const playersLink = (server: string, players: string) => '/download?' + new URLSearchParams({server, players})
+export const exportLink = (server: string) => '/download?' + new URLSearchParams({server, export: '1'})
 export const backupLink = (server: string, backup: string) => '/download?' + new URLSearchParams({server, backup})
 
 async function send<T>(path: string, type: string, body: BodyInit, cut: string, late?: AbortSignal, signal?: AbortSignal): Promise<T> {
