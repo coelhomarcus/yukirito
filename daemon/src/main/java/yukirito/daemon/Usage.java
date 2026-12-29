@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** What the servers take of the machine and how many play on them, now, minute by minute in the last hour and every ten minutes in the last seven days. */
 final class Usage {
 
-    private static final long PAUSE = 5_000, MINUTE = 60_000, DISK_PAUSE = 5 * MINUTE;
+    private static final long PAUSE = 5_000, PLAYERS_PAUSE = 10_000, MINUTE = 60_000, DISK_PAUSE = 5 * MINUTE;
 
     /** How finely it is kept, and for how long. */
     enum Span {
@@ -48,16 +48,16 @@ final class Usage {
     private record Reading(long pid, long spent, long at) {
     }
 
-    /** A minute, or ten: the most memory, the average of the processor, and the most players, or -1 if it is not known. */
-    private record Point(long at, int memory, double processor, int count, int players) {
+    /** A minute, or ten: the most memory, the average of the processor, the most players and the fewest ticks in a second. The last two are -1 if they are not known. */
+    private record Point(long at, int memory, double processor, int count, int players, double ticks) {
 
         /** In data/usage, one in each line, after the first letter of its Span. */
         String line() {
-            return " " + at / MINUTE + " " + memory + " " + round(processor) + " " + count + " " + players;
+            return " " + at / MINUTE + " " + memory + " " + round(processor) + " " + count + " " + players + " " + round(ticks);
         }
 
         static Point of(String[] line) {
-            return new Point(Long.parseLong(line[1]) * MINUTE, Integer.parseInt(line[2]), Double.parseDouble(line[3]), Integer.parseInt(line[4]), Integer.parseInt(line[5]));
+            return new Point(Long.parseLong(line[1]) * MINUTE, Integer.parseInt(line[2]), Double.parseDouble(line[3]), Integer.parseInt(line[4]), Integer.parseInt(line[5]), line.length > 6 ? Double.parseDouble(line[6]) : -1); //the first ones had no ticks
         }
     }
 
@@ -69,7 +69,7 @@ final class Usage {
     private final Map<String, Double> now = new HashMap<>();
     private final Map<Span, Map<String, Deque<Point>>> kept = new EnumMap<>(Span.class);
     /** How many play on each one that is on, as of the last time it was asked. */
-    private final Map<String, Integer> players = new ConcurrentHashMap<>();
+    private final Map<String, Query.Answer> players = new ConcurrentHashMap<>();
     private long saved = System.currentTimeMillis();
     /** How big the folder of each one is, in megabytes. */
     private final Map<String, Integer> disk = new ConcurrentHashMap<>();
@@ -136,7 +136,7 @@ final class Usage {
             try {
                 while (true) {
                     for (Server server : servers.all()) count(server);
-                    Thread.sleep(MINUTE / 2);
+                    Thread.sleep(PLAYERS_PAUSE);
                 }
             } catch (InterruptedException ignored) {
             }
@@ -160,12 +160,17 @@ final class Usage {
     private void count(Server server) {
         try {
             if (server.unit.state() == Unit.State.ON && !servers.software(server.read(one -> one.software)).isProxy()) {
-                players.put(server.id, Query.ask(server.query()).count());
+                players.put(server.id, Query.ask(server.query()));
                 return;
             }
         } catch (IOException ignored) { //its jar may not even be of Minecraft
         }
         players.remove(server.id);
+    }
+
+    /** Who was on a few seconds ago, null if it is not known. */
+    Query.Answer players(String id) {
+        return players.get(id);
     }
 
     /** In bytes. What goes away while it is counted does not count. */
@@ -226,13 +231,13 @@ final class Usage {
             long pid = server.unit.pid();
             Duration spent = pid == 0 ? null : spent(pid);
             int used = memory.of(pid);
-            Double own = note(server.id, spent == null ? 0 : pid, used, spent == null ? 0 : spent.toNanos(), at);
+            Double own = note(server.id, spent == null ? 0 : pid, used, spent == null ? 0 : spent.toNanos(), server.unit.tick(), at);
             total += used;
             if (own == null) continue;
             load += own;
             known = true;
         }
-        if (known) keep(ALL, at, total, Math.min(100, load));
+        if (known) keep(ALL, at, total, Math.min(100, load), -1);
         else forget(ALL);
         clean(at);
         if (at - saved < Span.WEEK.step) return;
@@ -259,26 +264,27 @@ final class Usage {
         return Duration.ofMillis(Math.round(seconds * 1000));
     }
 
-    /** One reading of a server, 0 as pid if it is off. @return how much of the processor it took since the one before, null if that is not known */
-    synchronized Double note(String name, long pid, int memory, long spent, long at) {
+    /** One reading of a server, 0 as pid if it is off. @param tick how long one takes, in milliseconds, or 0 @return how much of the processor it took since the one before, null if that is not known */
+    synchronized Double note(String name, long pid, int memory, long spent, double tick, long at) {
         Reading before = pid == 0 ? last.remove(name) : last.put(name, new Reading(pid, spent, at));
         if (pid == 0 || before == null || before.pid != pid || at <= before.at) {
             now.remove(name);
             return null;
         }
         double load = Math.clamp((spent - before.spent) / 1e4 / (at - before.at) / cores, 0, 100);
-        keep(name, at, memory, load);
+        keep(name, at, memory, load, tick > 0 ? Ticks.perSecond(tick) : -1);
         return load;
     }
 
-    private synchronized void keep(String name, long at, int memory, double load) {
+    private synchronized void keep(String name, long at, int memory, double load, double ticks) {
         now.put(name, load);
-        int playing = name.equals(ALL) ? players.isEmpty() ? -1 : players.values().stream().mapToInt(Integer::intValue).sum() : players.getOrDefault(name, -1);
+        Query.Answer own = players.get(name);
+        int playing = !name.equals(ALL) ? own == null ? -1 : own.count() : players.isEmpty() ? -1 : players.values().stream().mapToInt(Query.Answer::count).sum();
         kept.forEach((span, each) -> {
             Deque<Point> points = each.computeIfAbsent(name, key -> new ArrayDeque<>());
             long from = at - at % span.step;
-            Point same = points.isEmpty() || points.getLast().at != from ? new Point(from, 0, 0, 0, -1) : points.removeLast();
-            points.addLast(new Point(from, Math.max(same.memory, memory), (same.processor * same.count + load) / (same.count + 1), same.count + 1, Math.max(same.players, playing)));
+            Point same = points.isEmpty() || points.getLast().at != from ? new Point(from, 0, 0, 0, -1, -1) : points.removeLast();
+            points.addLast(new Point(from, Math.max(same.memory, memory), (same.processor * same.count + load) / (same.count + 1), same.count + 1, Math.max(same.players, playing), same.ticks < 0 || ticks >= 0 && ticks < same.ticks ? ticks : same.ticks));
         });
     }
 
@@ -311,6 +317,7 @@ final class Usage {
             json.addProperty("memory", point.memory);
             json.addProperty("processor", round(point.processor));
             if (point.players >= 0) json.addProperty("players", point.players);
+            if (point.ticks >= 0) json.addProperty("tps", round(point.ticks));
             points.add(json);
         }
         JsonObject answer = new JsonObject();

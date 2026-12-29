@@ -34,6 +34,7 @@ public final class Main {
         servers.start();
         agenda.start();
         projects.start();
+        addons.start();
         address.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.out.println("Desligando os servidores...");

@@ -32,7 +32,7 @@ record Merge(List<String> put, List<String> both, List<String> gone) {
 
     private static final int LARGEST_OPTIONS = 1 << 20;
     /** What Properties writes at each start. */
-    private static final Set<String> OF_THE_PANEL = Set.of("server-port", "server-ip", "query.port", "enable-query");
+    private static final Set<String> OF_THE_PANEL = Set.of("server-port", "server-ip", "query.port", "enable-query", "enable-jmx-monitoring");
 
     /** @param tree the new version, in a folder of the daemon @param before what the version before brought @param always what goes even if it was changed here */
     static Merge of(Folder folder, Path tree, Placed before, Predicate<String> always) throws IOException {

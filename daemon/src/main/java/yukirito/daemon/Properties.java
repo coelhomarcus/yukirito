@@ -66,6 +66,7 @@ final class Properties {
         wanted.put("server-ip", internal ? "127.0.0.1" : "");
         wanted.put("query.port", String.valueOf(query));
         wanted.put("enable-query", "true"); //how the daemon knows who is on
+        wanted.put("enable-jmx-monitoring", "true"); //and how long the ticks take, which only who is inside of it reads
         String next = with(text, wanted);
         if (!next.equals(text)) folder.write("server.properties", next.getBytes(StandardCharsets.UTF_8));
     }

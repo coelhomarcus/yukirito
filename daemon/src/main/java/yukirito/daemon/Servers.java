@@ -64,11 +64,16 @@ final class Servers {
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
         Folder.erase(copies());
-        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins", "packs", "imports", "usage"}) {
+        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins", "packs", "imports", "exports", "ticks", "usage"}) {
             Path folder = Files.createDirectories(this.data.resolve(name));
-            Identity.permit(folder, name.equals("files") || name.equals("copies") ? "rwx--x--x" : "rwx------");
+            Identity.permit(folder, Set.of("files", "copies", "ticks").contains(name) ? "rwx--x--x" : "rwx------");
         }
         Identity.permit(this.data, "rwx--x--x");
+        try {
+            Ticks.prepare(ticks());
+        } catch (IOException e) { //the servers go on without it
+            System.err.println("Os ticks dos servidores não vão ser medidos: " + e.getMessage());
+        }
         load();
         imports.sweep();
     }
@@ -158,6 +163,11 @@ final class Servers {
     /** Where the databases of a server that is on are copied. The user of each server goes through it, only to the folder that is of it. */
     Path copies() {
         return data.resolve("copies");
+    }
+
+    /** Where the .jar is that reads how long the ticks of a server take. */
+    Path ticks() {
+        return data.resolve("ticks");
     }
 
     Path backups(Server server) {

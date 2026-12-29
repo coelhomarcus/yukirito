@@ -48,13 +48,15 @@ class UsageTest {
     void itSurvivesTheDaemonAndEndsInAWeek() throws Exception {
         Usage usage = new Usage(servers, new Memory(), 1);
         long now = System.currentTimeMillis() / (10 * MINUTE) * 10 * MINUTE;
-        for (int ago = 60 * 24 * 8; ago > 0; ago--) usage.note(id, 5, ago == 30 ? 900 : 500, (60 * 24 * 8 - ago) * 30 * SECOND, now - ago * MINUTE); //half of a core
+        for (int ago = 60 * 24 * 8; ago > 0; ago--) usage.note(id, 5, ago == 30 ? 900 : 500, (60 * 24 * 8 - ago) * 30 * SECOND, ago == 40 ? 100 : 25, now - ago * MINUTE); //half of a core
         usage.clean(System.currentTimeMillis());
         assertTrue(points(usage, id, Usage.Span.HOUR).size() >= 49);
         JsonArray week = points(usage, id, Usage.Span.WEEK);
         assertTrue(week.size() >= 1006 && week.size() <= 1008, week.size() + "");
         assertEquals(50, week.get(500).getAsJsonObject().get("processor").getAsDouble());
         assertFalse(week.get(500).getAsJsonObject().has("players"));
+        assertEquals(20, week.get(500).getAsJsonObject().get("tps").getAsDouble());
+        assertTrue(week.asList().stream().anyMatch(one -> one.getAsJsonObject().get("tps").getAsDouble() == 10), "the worst of them");
         assertTrue(week.asList().stream().anyMatch(one -> one.getAsJsonObject().get("memory").getAsInt() == 900));
 
         usage.save();
@@ -66,10 +68,21 @@ class UsageTest {
     }
 
     @Test
+    void whatWasKeptBeforeTheTicksIsStillRead() throws Exception {
+        long minute = System.currentTimeMillis() / MINUTE - 2;
+        Files.writeString(data.resolve("usage/" + id + ".txt"), "H " + minute + " 700 12.5 3 4\n");
+        Usage usage = new Usage(servers, new Memory(), 1);
+        usage.recall();
+        JsonObject point = points(usage, id, Usage.Span.HOUR).get(0).getAsJsonObject();
+        assertEquals(4, point.get("players").getAsInt());
+        assertFalse(point.has("tps"));
+    }
+
+    @Test
     void itGoesAwayWithItsServer() throws Exception {
         Path file = data.resolve("usage/" + id + ".txt");
-        servers.usage().note(id, 5, 500, 0, System.currentTimeMillis() - 5_000);
-        servers.usage().note(id, 5, 500, SECOND, System.currentTimeMillis());
+        servers.usage().note(id, 5, 500, 0, 0, System.currentTimeMillis() - 5_000);
+        servers.usage().note(id, 5, 500, SECOND, 0, System.currentTimeMillis());
         servers.usage().save();
         assertTrue(Files.exists(file));
         servers.delete(servers.get(id));

@@ -67,6 +67,10 @@ final class Unit {
     private volatile Causes.Cause cause;
     /** When it ended by an error in the last day, oldest first. */
     private final Deque<Long> crashes = new ArrayDeque<>();
+    /** Why the last of them was, null if it isn't known. It stays after the server comes back. */
+    private volatile String crashedBy;
+    /** How long a tick of the game takes, in milliseconds, 0 while it isn't known. */
+    private volatile double tick;
 
     Unit(String name, Console console, Launch launch) {
         this.console = console;
@@ -109,6 +113,14 @@ final class Unit {
     synchronized List<Long> crashes() {
         crashes.removeIf(at -> at < System.currentTimeMillis() - DAY);
         return List.copyOf(crashes);
+    }
+
+    String crashedBy() {
+        return crashedBy;
+    }
+
+    double tick() {
+        return state == State.ON ? tick : 0;
     }
 
     synchronized boolean isWanted() {
@@ -230,7 +242,10 @@ final class Unit {
                     } else {
                         if (failure == null) crashes.add(System.currentTimeMillis());
                         if (steady) tries = 0;
-                        if (failure == null) cause = well && came ? null : Causes.of(printed());
+                        if (failure == null) {
+                            cause = well && came ? null : Causes.of(printed());
+                            crashedBy = cause == null ? null : cause.text();
+                        }
                         String why = failure != null ? failure : cause != null ? cause.text() : well ? "Desligou logo depois de ligar." : null;
                         if (failure != null || tries == PAUSES.length) {
                             wanted = false;
@@ -262,6 +277,7 @@ final class Unit {
         launched = System.currentTimeMillis();
         first = console.next();
         came = false;
+        tick = 0;
         try {
             ProcessBuilder builder = launch.prepare(); //without the lock: it reads and writes files
             synchronized (this) {
@@ -284,6 +300,7 @@ final class Unit {
             if (command.get(i).endsWith("/bin/java")) {
                 List<String> shown = new java.util.ArrayList<>(command.subList(i, command.size()));
                 shown.set(0, "java");
+                shown.removeIf(Ticks::isOption);
                 return shown;
             }
         }
@@ -298,6 +315,12 @@ final class Unit {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(current.getInputStream(), StandardCharsets.UTF_8))) {
             for (String line; (line = reader.readLine()) != null; ) {
                 String plain = CONTROLS.matcher(line).replaceAll("");
+                int told = plain.indexOf(Ticks.MARK);
+                if (told >= 0) { //only for the daemon. What was left of another line goes on
+                    tick = Ticks.read(plain.substring(told + Ticks.MARK.length()));
+                    plain = plain.substring(0, told);
+                    if (plain.isBlank()) continue;
+                }
                 if (plain.equals(">") || plain.equals("> ")) continue;
                 console.add(plain.startsWith("> ") ? plain.substring(2) : plain);
                 if (state == State.STARTING && READY.matcher(plain).find()) ready();

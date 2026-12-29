@@ -51,6 +51,7 @@ final class Server {
     /** If something in its files changed since it was started, which it only reads at the next one. */
     private volatile boolean touched;
     private volatile int missing;
+    private volatile int updates;
     /** What the program found in the first start with new files of a repository, until it is known how it left them. Null in the others. */
     private volatile Map<String, String> found;
 
@@ -222,6 +223,8 @@ final class Server {
         begin();
         Path java = servers.javas().program(one.java > 0 ? one.java : servers.javas().pick(one.needs));
         List<String> command = new ArrayList<>(List.of(java.toString(), "-Xms128M", "-Xmx" + one.memory + "M", "-Dlog4j2.formatMsgNoLookups=true", "-Dterminal.jline=false", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstdin.encoding=UTF-8"));
+        String reader = Ticks.isTold(software, one.version) ? Ticks.option(servers.ticks()) : null;
+        if (reader != null) command.add(reader);
         if (!one.flags.isBlank()) command.addAll(List.of(one.flags.strip().split("\\s+")));
         command.addAll(one.launch);
         started = read(Server::fingerprint);
@@ -499,6 +502,15 @@ final class Server {
 
     void missing(int count) {
         missing = count;
+    }
+
+    /** How many plugins or mods have a newer version, as of the last time somebody looked. */
+    int updates() {
+        return updates;
+    }
+
+    void updates(int count) {
+        updates = count;
     }
 
     private void runInstaller(int needs, String jar, String... arguments) throws IOException {

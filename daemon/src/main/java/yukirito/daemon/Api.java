@@ -371,7 +371,19 @@ final class Api {
         if (!crashes.isEmpty()) {
             json.addProperty("crashes", crashes.size());
             json.addProperty("crashed", crashes.getLast());
+            if (unit.crashedBy() != null) json.addProperty("crashedBy", unit.crashedBy());
         }
+        Query.Answer playing = unit.state() == Unit.State.ON ? servers.usage().players(one.id) : null;
+        if (playing != null) {
+            json.addProperty("players", playing.count());
+            json.addProperty("most", playing.most());
+        }
+        double tick = unit.tick();
+        if (tick > 0) {
+            json.addProperty("tps", Math.round(Ticks.perSecond(tick) * 10) / 10.0);
+            json.addProperty("tick", Math.round(tick * 10) / 10.0);
+        }
+        if (one.updates() > 0) json.addProperty("updates", one.updates());
         int used = servers.meter.of(unit.pid());
         json.addProperty("memory", used);
         Double processor = servers.usage().processor(one.id);
@@ -393,6 +405,7 @@ final class Api {
             json.addProperty("program", servers.software(definition.software).name());
             if (servers.software(definition.software).isProxy()) json.addProperty("proxy", true);
             json.addProperty("version", definition.version);
+            if (Ticks.isTold(servers.software(definition.software), definition.version)) json.addProperty("ticks", true);
             json.addProperty("install", definition.install.name());
             if (definition.copy != null) json.addProperty("copying", true);
             if (definition.brought != null) json.addProperty("bringing", true);

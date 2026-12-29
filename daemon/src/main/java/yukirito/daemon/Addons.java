@@ -53,6 +53,7 @@ final class Addons {
         }
     }
 
+    private static final long FIRST_LOOK = 60_000, NEXT_LOOK = 6 * 3_600_000;
     private static final int MOST_RELEASES = 30, MOST_TESTS = 10, DEEPEST = 30, MOST_NEEDS = 200, MOST_NEWS = 40, LONGEST_NEWS = 30_000;
     /** At the end of the name of one that the programs must not read. */
     private static final String OFF = ".disabled";
@@ -114,6 +115,26 @@ final class Addons {
 
     // ---- what is there
 
+    /** Looks from time to time for newer ones, so that who never opens the list knows of them too. */
+    void start() {
+        Thread.ofVirtual().name("novidades").start(() -> {
+            try {
+                for (long pause = FIRST_LOOK; !servers.isClosing(); pause = NEXT_LOOK) {
+                    Thread.sleep(pause);
+                    for (Server server : servers.all()) {
+                        if (server.read(one -> one.install) != Definition.Install.READY || server.read(one -> Modrinth.place(one.software, one.version)) == null) continue;
+                        try {
+                            list(server);
+                        } catch (IOException | RuntimeException e) {
+                            System.err.println("Não deu para ver se há plugins mais novos em " + server.id + ": " + e.getMessage());
+                        }
+                    }
+                }
+            } catch (InterruptedException ignored) {
+            }
+        });
+    }
+
     /** Each one of the folder, those that are off too. What the catalogue tells of them is missing if it does not answer. */
     JsonObject list(Server server) throws IOException {
         Modrinth.Place place = place(server);
@@ -134,6 +155,7 @@ final class Addons {
             answer.addProperty("silent", true);
         }
         JsonArray list = new JsonArray();
+        int updates = 0;
         for (Installed one : all) {
             JsonObject json = new JsonObject();
             json.addProperty("file", one.file.name());
@@ -151,11 +173,14 @@ final class Addons {
                     update.addProperty("id", next.get("id").getAsString());
                     update.addProperty("version", next.get("version_number").getAsString());
                     json.add("update", update);
+                    if (!one.isOff()) updates++;
                 }
             }
             list.add(json);
         }
         answer.add("installed", list);
+        //those of a modpack change with it
+        if (datapacks != null && !answer.has("silent")) server.updates(server.read(one -> one.pack) == null ? updates : 0);
         Map<String, List<String>> missing = datapacks == null ? Map.of() : missing(server, place);
         if (!missing.isEmpty()) {
             JsonArray those = new JsonArray();
