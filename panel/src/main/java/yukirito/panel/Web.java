@@ -143,7 +143,7 @@ final class Web {
         act("install", "arquivo", request -> "Instalou", request -> request.text("name"));
         act("uninstall", "arquivo", request -> "Removeu", request -> request.text("file"));
         act("turnaddon", "arquivo", request -> request.body.get("on").getAsBoolean() ? "Ligou o arquivo" : "Desligou o arquivo", request -> request.text("file"));
-        act("makebackup", "backup", request -> "Mandou fazer um backup", request -> request.text("title"));
+        act("makebackup", "backup", request -> request.body.has("world") ? "Mandou fazer um backup só do mundo" : "Mandou fazer um backup", request -> request.text("title"));
         act("labelbackup", "backup", request -> "Mudou o backup", request -> request.text("name") + (request.text("title").isBlank() ? "" : ", " + request.text("title").strip()) + (request.body.get("locked").getAsBoolean() ? ", protegido de apagar" : ""));
         act("dropbackup", "backup", request -> "Apagou o backup", request -> request.text("name"));
         act("restore", "backup", request -> "Mandou restaurar o backup", request -> request.text("name"));

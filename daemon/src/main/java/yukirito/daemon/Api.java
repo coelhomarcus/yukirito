@@ -249,7 +249,7 @@ final class Api {
         own("/playerpack", (one, body) -> catalogue(() -> players.make(one, body.has("files") ? Set.copyOf(Modrinth.words(body, "files")) : null)));
         own("/backups", (one, body) -> backups.list(one));
         own("/makebackup", (one, body) -> {
-            backups.begin(one, body.get("title").getAsString(), body.get("locked").getAsBoolean());
+            backups.begin(one, body.get("title").getAsString(), body.get("locked").getAsBoolean(), body.has("world") && body.get("world").getAsBoolean());
             return backups.list(one);
         });
         own("/labelbackup", (one, body) -> {

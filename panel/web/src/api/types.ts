@@ -276,10 +276,12 @@ export interface Backup {
   size: number
   title: string
   locked: boolean
+  /** It only has the worlds. */
+  world?: true
 }
 export interface Backups {
   backups: Backup[]
-  /** How many are kept, without counting the protected ones. */
+  /** How many of each kind are kept, without counting the protected ones. */
   kept: number
   /** While one is being made: how much was already read, in MB. */
   making?: number
@@ -290,7 +292,7 @@ export interface Backups {
   busy?: string
 }
 
-export type TaskAction = 'COMMAND' | 'START' | 'STOP' | 'RESTART' | 'BACKUP'
+export type TaskAction = 'COMMAND' | 'START' | 'STOP' | 'RESTART' | 'BACKUP' | 'WORLD'
 export interface Task {
   action: TaskAction
   /** The command, or the name of the backup. */
@@ -493,7 +495,8 @@ export interface Calls {
   changes: [Of<{file?: string, release: string}>, Changes]
   uninstall: [Of<{file: string}>, None]
   backups: [Of, Backups]
-  makebackup: [Of<{title: string, locked: boolean}>, None]
+  /** With `world`, only of the worlds. */
+  makebackup: [Of<{title: string, locked: boolean, world?: true}>, None]
   labelbackup: [Of<{name: string, title: string, locked: boolean}>, None]
   dropbackup: [Of<{name: string}>, None]
   restore: [Of<{name: string}>, None]

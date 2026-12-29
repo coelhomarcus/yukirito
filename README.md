@@ -34,7 +34,7 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 - **Files** in a code editor: the folders on the side, each file in a tab, what is left to save in sight, drag and drop, large uploads, and zip and unzip.
 - **Copies**: duplicate a server, or create one from a backup, to try something without touching the original.
 - **Extra ports**, in TCP and UDP, for voice chat, players of Bedrock or a map in the browser.
-- **Backups** to download, lock and restore, and **schedules** that run commands, restarts and backups by themselves.
+- **Backups** of the whole server or only of the world, to download, lock and restore, and **schedules** that run commands, restarts and backups by themselves.
 - **Safe by default**, with two-factor sign-in and, on Linux, a separate system user for each server.
 
 It is made for one person: a single account, with no sub-users. The interface is in Portuguese.

@@ -21,6 +21,8 @@ import java.util.function.BooleanSupplier;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -168,7 +170,7 @@ class ServersTest {
         Server server = ready("A");
         Backups backups = new Backups(servers);
         server.folder.write("mundo/a.txt", "antes".getBytes());
-        backups.makeNow(server, "bom");
+        backups.makeNow(server, "bom", false);
         String name = backups.list(server).getAsJsonArray("backups").get(0).getAsJsonObject().get("name").getAsString();
         backups.relabel(server, name, "bom", true);
         assertThrows(IllegalArgumentException.class, () -> backups.delete(server, name));
@@ -217,11 +219,43 @@ class ServersTest {
     }
 
     @Test
+    void theWorldGoesBackAlone() throws Exception {
+        Server server = ready("A");
+        Backups backups = new Backups(servers);
+        assertThrows(java.io.IOException.class, () -> backups.makeNow(server, "", true), "there is no world yet");
+        server.folder.write("server.properties", "level-name=mapa\n".getBytes());
+        for (String path : List.of("mapa/level.dat", "mapa_nether/a", "outro/level.dat", "plugins/a.yml")) server.folder.write(path, "antes".getBytes());
+        backups.makeNow(server, "só o mundo", true);
+        JsonObject made = backups.list(server).getAsJsonArray("backups").get(0).getAsJsonObject();
+        String name = made.get("name").getAsString();
+        assertTrue(made.get("world").getAsBoolean());
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(backups.file(server, name).toFile())) {
+            assertNull(zip.getEntry("plugins/a.yml"));
+            assertNotNull(zip.getEntry("mapa_nether/a"));
+            assertNotNull(zip.getEntry("outro/level.dat"));
+        }
+        for (String path : List.of("mapa/level.dat", "mapa/novo", "mapa_nether/a", "plugins/a.yml")) server.folder.write(path, "depois".getBytes());
+        backups.restore(server, name);
+        until(() -> server.busy() == null);
+        assertEquals("antes", Files.readString(server.folder.root.resolve("mapa/level.dat")));
+        assertEquals("antes", Files.readString(server.folder.root.resolve("mapa_nether/a")));
+        assertEquals("depois", Files.readString(server.folder.root.resolve("plugins/a.yml")));
+        assertFalse(server.folder.has("mapa/novo"));
+        assertThrows(IllegalArgumentException.class, () -> servers.duplicate(server, "B", name));
+        server.change(one -> one.version = "0.9");
+        assertThrows(IllegalArgumentException.class, () -> backups.restore(server, name), "a world doesn't go back to an older Minecraft");
+        for (String wrong : List.of("../fora", "a/../../b", "")) {
+            server.folder.write("server.properties", ("level-name=" + wrong + "\n").getBytes());
+            assertThrows(IllegalArgumentException.class, () -> Worlds.main(server.folder), wrong);
+        }
+    }
+
+    @Test
     void oneIsMadeFromAnotherAndEachGoesItsWay() throws Exception {
         Server server = ready("A");
         Backups backups = new Backups(servers);
         server.folder.write("mundo/a.txt", "antes".getBytes());
-        backups.makeNow(server, "bom");
+        backups.makeNow(server, "bom", false);
         String name = backups.list(server).getAsJsonArray("backups").get(0).getAsJsonObject().get("name").getAsString();
         server.folder.write("mundo/a.txt", "depois".getBytes());
         server.change(one -> {

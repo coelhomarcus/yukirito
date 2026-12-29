@@ -1,4 +1,4 @@
-import {Archive, CalendarClock, CircleAlert, Pause, Pencil, Play, Plus, Power, RotateCw, Square, TerminalSquare, Trash2, type LucideIcon} from 'lucide-react'
+import {Archive, CalendarClock, CircleAlert, Globe, Pause, Pencil, Play, Plus, Power, RotateCw, Square, TerminalSquare, Trash2, type LucideIcon} from 'lucide-react'
 import {useState, type FormEvent} from 'react'
 import {api} from '../api/client'
 import type {Schedule, ScheduleDraft, Server, Task, TaskAction} from '../api/types'
@@ -14,11 +14,12 @@ import {dayOf, DAYS, EVERY, fromCron, near, said, toCron, type Simple} from './p
 const ACTIONS: Record<TaskAction, {name: string, icon: LucideIcon, about: string}> = {
   COMMAND: {name: 'Mandar um comando', icon: TerminalSquare, about: 'O mesmo que digitar no console.'},
   BACKUP: {name: 'Fazer backup', icon: Archive, about: 'Com o nome que você der. Os mais velhos saem sozinhos, menos os protegidos.'},
+  WORLD: {name: 'Fazer backup só do mundo', icon: Globe, about: 'Menor que um de tudo: sem os plugins, os mods e as configurações.'},
   RESTART: {name: 'Reiniciar', icon: RotateCw, about: 'Quem estiver jogando sai. Para avisar antes, ponha um comando say numa tarefa de cima.'},
   STOP: {name: 'Desligar', icon: Square, about: 'Continua desligado até alguém ligar, ou até outra tarefa.'},
   START: {name: 'Ligar', icon: Power, about: 'Não faz nada se ele já estiver ligado.'}
 }
-const hasText = (action: TaskAction) => action === 'COMMAND' || action === 'BACKUP'
+const hasText = (action: TaskAction) => action === 'COMMAND' || action === 'BACKUP' || action === 'WORLD'
 const MOST_TASKS = 10, LONGEST_PAUSE = 900
 
 const to = (server: string, id?: number) => serverPath(server, 'agenda' + (id === undefined ? '' : '/' + id))
@@ -107,7 +108,7 @@ function Opened({server, schedule}: {server: Server, schedule: Schedule}) {
         <span className="flex flex-none"><Button look="quiet" icon={Pencil} title="Mudar a tarefa" disabled={busy} onClick={() => setOpen(i)}/><Button className={AT_END} look="quiet" icon={Trash2} title={tasks.length === 1 ? 'A única tarefa não sai: apague o agendamento' : 'Tirar a tarefa'} disabled={busy || tasks.length === 1} onClick={async () => { if (await ask('Tirar esta tarefa?', `“${name}” sai deste agendamento.`, 'Tirar')) await change(tasks.filter((_, at) => at !== i), 'Tarefa tirada.') }}/></span></li>
     })}</ol></Block>
     {open === 'edit' && <Form server={server} schedule={schedule} close={() => setOpen(undefined)}/>}
-    {typeof open === 'number' && <TaskForm first={open === 0} task={tasks[open]} busy={busy} close={() => setOpen(undefined)} send={task => change(open < tasks.length ? tasks.map((one, i) => i === open ? task : one) : [...tasks, task], open < tasks.length ? 'Tarefa mudada.' : 'Tarefa nova.')}/>}
+    {typeof open === 'number' && <TaskForm proxy={server.proxy} first={open === 0} task={tasks[open]} busy={busy} close={() => setOpen(undefined)} send={task => change(open < tasks.length ? tasks.map((one, i) => i === open ? task : one) : [...tasks, task], open < tasks.length ? 'Tarefa mudada.' : 'Tarefa nova.')}/>}
   </>
 }
 
@@ -142,7 +143,7 @@ function Form({server, schedule, idea, close}: {server: Server, schedule?: Sched
   }
   const called = <Field label="Nome" hint={schedule ? undefined : 'Pode ficar vazio.'}><Input required={!!schedule} maxLength={60} placeholder={ACTIONS[task.action].name} value={name} onChange={event => setName(event.target.value)}/></Field>
   return <Modal title={schedule ? 'Editar o agendamento' : 'Novo agendamento'} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="marking" look="main" disabled={busy || !schedule && !isReady(task)}>{schedule ? 'Salvar' : 'Criar'}</Button></>}><form id="marking" className="grid grid-cols-1 gap-5" onSubmit={send}>
-    {!schedule && <TaskFields first task={task} change={next => { setTask(next); if (next.action !== task.action && name === idea?.name) setName('') }}/>}
+    {!schedule && <TaskFields first proxy={server.proxy} task={task} change={next => { setTask(next); if (next.action !== task.action && name === idea?.name) setName('') }}/>}
     {schedule && called}
     <Field group label="Quando"><Choices label="Como marcar" options={[[false, 'Dia e hora'], [true, 'Avançado (cron)']]} value={raw} change={switchTo}/></Field>
     {raw ? <><div className="grid grid-cols-5 gap-2.5 max-md:grid-cols-2">{([['minute', 'Minuto'], ['hour', 'Hora'], ['day', 'Dia do mês'], ['month', 'Mês'], ['week', 'Dia da semana']] as const).map(([key, label]) => <Field key={key} className="text-md whitespace-nowrap" label={label}><Input required autoComplete="off" spellCheck={false} pattern="[0-9*,\/\-]{1,40}" title="*, um número, 1-5, 1,3 ou */10" value={cron[key]} onChange={event => setCron({...cron, [key]: event.target.value.replace(/\s/g, '')})}/></Field>)}</div>
@@ -158,16 +159,16 @@ function Form({server, schedule, idea, close}: {server: Server, schedule?: Sched
   </form></Modal>
 }
 
-function TaskForm({first, task, busy, send, close}: {first: boolean, task?: Task, busy: boolean, send: (task: Task) => Promise<boolean>, close: () => void}) {
+function TaskForm({first, proxy, task, busy, send, close}: {first: boolean, proxy?: boolean, task?: Task, busy: boolean, send: (task: Task) => Promise<boolean>, close: () => void}) {
   const [now, change] = useState(task || BLANK)
   return <Modal title={task ? 'Mudar a tarefa' : 'Nova tarefa'} close={close} foot={<><Button onClick={close}>Cancelar</Button><Button type="submit" form="tasking" look="main" disabled={busy || !isReady(now)}>{task ? 'Salvar' : 'Criar'}</Button></>}>
-    <form id="tasking" className="grid grid-cols-1 gap-5" onSubmit={async event => { event.preventDefault(); if (await send(now)) close() }}><TaskFields first={first} task={now} change={change}/></form></Modal>
+    <form id="tasking" className="grid grid-cols-1 gap-5" onSubmit={async event => { event.preventDefault(); if (await send(now)) close() }}><TaskFields first={first} proxy={proxy} task={now} change={change}/></form></Modal>
 }
 
-/** What happens, the text if it has one, and how long it waits. The first one has nothing to wait for. */
-function TaskFields({first, task: {action, text, pause}, change}: {first: boolean, task: Task, change: (task: Task) => void}) {
+/** What happens, the text if it has one, and how long it waits. A proxy has no world. The first one has nothing to wait for. */
+function TaskFields({first, proxy, task: {action, text, pause}, change}: {first: boolean, proxy?: boolean, task: Task, change: (task: Task) => void}) {
   return <>
-    <Field group label="O que acontece" hint={ACTIONS[action].about}><div className="grid grid-cols-2 gap-2 max-md:grid-cols-1" role="radiogroup" aria-label="O que acontece">{(Object.keys(ACTIONS) as TaskAction[]).map(one => { const {name, icon: Icon} = ACTIONS[one]; return <button key={one} type="button" role="radio" aria-checked={one === action} className="flex min-h-12 items-center gap-3 rounded-field bg-raised px-4 text-left font-medium text-soft outline-2 -outline-offset-2 outline-transparent transition hover:bg-hover hover:text-ink aria-checked:text-ink aria-checked:outline-ink" onClick={() => one === action || change({action: one, text: '', pause})}><Icon className="flex-none text-faint" size={18} aria-hidden/>{name}</button> })}</div></Field>
+    <Field group label="O que acontece" hint={ACTIONS[action].about}><div className="grid grid-cols-2 gap-2 max-md:grid-cols-1" role="radiogroup" aria-label="O que acontece">{(Object.keys(ACTIONS) as TaskAction[]).filter(one => one !== 'WORLD' || !proxy).map(one => { const {name, icon: Icon} = ACTIONS[one]; return <button key={one} type="button" role="radio" aria-checked={one === action} className="flex min-h-12 items-center gap-3 rounded-field bg-raised px-4 text-left font-medium text-soft outline-2 -outline-offset-2 outline-transparent transition hover:bg-hover hover:text-ink aria-checked:text-ink aria-checked:outline-ink" onClick={() => one === action || change({action: one, text: '', pause})}><Icon className="flex-none text-faint" size={18} aria-hidden/>{name}</button> })}</div></Field>
     {action === 'COMMAND' ? <Field label="Comando"><Input required maxLength={1000} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="say Oi" value={text} onChange={event => change({action, text: event.target.value, pause})}/></Field>
       : hasText(action) && <Field label="Nome do backup" hint="Pode ficar vazio."><Input maxLength={60} autoComplete="off" placeholder="Da madrugada" value={text} onChange={event => change({action, text: event.target.value, pause})}/></Field>}
     {!first && <Field label="Esperar antes, em segundos" hint="Conta do fim da tarefa de cima."><Input type="number" required min={0} max={LONGEST_PAUSE} value={pause} onChange={event => change({action, text, pause: event.target.valueAsNumber || 0})}/></Field>}

@@ -18,7 +18,9 @@ final class Agenda {
 
     enum Action {
         /** Types something on the console of the server. */
-        COMMAND, START, STOP, RESTART, BACKUP
+        COMMAND, START, STOP, RESTART, BACKUP,
+        /** A backup only of the worlds. */
+        WORLD
     }
 
     /** Later than this, because this program was off, it does not happen any more. */
@@ -115,10 +117,10 @@ final class Agenda {
                         if (!server.unit.command(task.text())) return "O servidor estava desligado.";
                     }
                     case START, STOP, RESTART -> server.turn(task.action().name().toLowerCase());
-                    case BACKUP -> backups.makeNow(server, task.text());
+                    case BACKUP, WORLD -> backups.makeNow(server, task.text(), task.action() == Action.WORLD);
                 }
             } catch (IOException | IllegalArgumentException e) {
-                if (task.action() == Action.BACKUP && e instanceof IllegalArgumentException) servers.notices().backupFailed(server.name(), "Era a hora de " + schedule.name() + ", mas não começou: " + e.getMessage()); //one that began is told by who makes it
+                if ((task.action() == Action.BACKUP || task.action() == Action.WORLD) && e instanceof IllegalArgumentException) servers.notices().backupFailed(server.name(), "Era a hora de " + schedule.name() + ", mas não começou: " + e.getMessage()); //one that began is told by who makes it
                 return e.getMessage();
             } catch (InterruptedException e) {
                 return "O daemon parou.";
@@ -202,7 +204,7 @@ final class Agenda {
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException("Escolha o que vai acontecer.");
             }
-            String text = action == Action.COMMAND || action == Action.BACKUP ? plain(json.get("text").getAsString()) : "";
+            String text = action == Action.COMMAND || action == Action.BACKUP || action == Action.WORLD ? plain(json.get("text").getAsString()) : "";
             if (action == Action.COMMAND) {
                 text = text.replaceFirst("^/", "");
                 if (text.isEmpty()) throw new IllegalArgumentException("Escreva o comando.");

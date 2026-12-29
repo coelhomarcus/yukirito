@@ -19,7 +19,7 @@ function free(name: string, servers: Server[]) {
 export function Duplicate({server, backup, close}: {server: Server, backup?: string, close: () => void}) {
   const {id, name: own, disk} = server, {state} = useServers(), {data} = useWatch('backups', {server: id}, 30_000), navigate = useNavigate()
   const [name, setName] = useState(() => free(own, state?.servers || [])), [from, setFrom] = useState(backup || NOW), [busy, setBusy] = useState(false), [failed, setFailed] = useState('')
-  const backups = data?.backups || [], left = state?.machine.diskFree, tight = from === NOW && disk !== undefined && left !== undefined && left < disk + 1024
+  const backups = data?.backups.filter(one => !one.world) || [], left = state?.machine.diskFree, tight = from === NOW && disk !== undefined && left !== undefined && left < disk + 1024
   async function send(event: FormEvent) {
     event.preventDefault()
     setBusy(true)

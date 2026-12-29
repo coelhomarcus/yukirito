@@ -12,6 +12,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
@@ -26,11 +27,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongConsumer;
 import java.util.regex.Pattern;
 
-/** Copies of the whole folder of a server, each one a .zip, with a .json next to it for its name and its lock. */
+/** Copies of the whole folder of a server, or only of its worlds, each one a .zip, with a .json next to it for its name and its lock. */
 final class Backups {
 
     /** @param at when it was made @param title what somebody called it, or empty */
     private record Backup(String name, long at, long size, String title, boolean locked) {
+        boolean world() {
+            return isWorld(name);
+        }
     }
 
     /** What the server ran when it was made, without which its files may not even start. */
@@ -41,10 +45,12 @@ final class Backups {
         }
     }
 
-    /** Those with a lock are not counted. */
+    /** Of each kind. Those with a lock are not counted. */
     static final int KEPT = 10;
     private static final int LONGEST_TITLE = 60;
-    private static final String NAME = "\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}";
+    /** At the end of the name of one that only has the worlds, so that it is never taken for the whole folder. */
+    private static final String WORLD = "_world";
+    private static final String NAME = "\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}(" + WORLD + ")?";
     private static final long LEAST_DISK = 1L << 30, SAVE_PATIENCE = 60_000;
     private static final Gson GSON = new Gson();
     private static final Pattern SAVED = Pattern.compile("Saved the (game|world)");
@@ -62,6 +68,10 @@ final class Backups {
         servers.backups(this);
     }
 
+    private static boolean isWorld(String name) {
+        return name.endsWith(WORLD);
+    }
+
     JsonObject list(Server server) throws IOException {
         JsonArray list = new JsonArray();
         for (Backup backup : all(server)) {
@@ -71,6 +81,7 @@ final class Backups {
             json.addProperty("size", backup.size);
             json.addProperty("title", backup.title);
             json.addProperty("locked", backup.locked);
+            if (backup.world()) json.addProperty("world", true);
             list.add(json);
         }
         JsonObject answer = new JsonObject();
@@ -115,12 +126,12 @@ final class Backups {
         return file;
     }
 
-    /** Begins one and answers at once. */
-    void begin(Server server, String title, boolean locked) {
+    /** Begins one and answers at once. @param world if it is only of the worlds */
+    void begin(Server server, String title, boolean locked, boolean world) {
         reserve(server);
         Thread.startVirtualThread(() -> {
             try {
-                make(server, title, locked);
+                make(server, title, locked, world);
             } catch (IOException e) {
                 System.err.println("O backup de " + server.id + " falhou: " + e.getMessage());
             }
@@ -128,16 +139,16 @@ final class Backups {
     }
 
     /** Makes one and waits for it. */
-    void makeNow(Server server, String title) throws IOException {
+    void makeNow(Server server, String title, boolean world) throws IOException {
         reserve(server);
-        make(server, title, false);
+        make(server, title, false, world);
     }
 
     /** For who already holds the server. @return its name */
     String makeHeld(Server server, String title) throws IOException {
         if (making.putIfAbsent(server.id, 0) != null) throw busy(server);
         errors.remove(server.id);
-        return make(server, title.length() > LONGEST_TITLE ? title.substring(0, LONGEST_TITLE) : title, false);
+        return make(server, title.length() > LONGEST_TITLE ? title.substring(0, LONGEST_TITLE) : title, false, false);
     }
 
     private void reserve(Server server) {
@@ -155,21 +166,23 @@ final class Backups {
         return new IllegalArgumentException(copying.contains(server.id) ? "Ele está sendo duplicado. Espere acabar." : "Já tem um backup sendo feito.");
     }
 
-    private String make(Server server, String title, boolean locked) throws IOException {
+    private String make(Server server, String title, boolean locked, boolean world) throws IOException {
         Path folder = servers.backups(server), file = null;
         boolean paused = false;
         try {
+            List<String> what = world ? Worlds.folders(server.folder) : List.of("");
+            if (what.isEmpty()) throw new IllegalStateException("Ainda não tem mundo: ele é feito na primeira vez que o servidor liga.");
             Files.createDirectories(folder);
             Identity.permit(folder, "rwx------");
             LocalDateTime now = LocalDateTime.now();
-            while (Files.exists(folder.resolve(called(now) + ".zip"))) now = now.plusSeconds(1); //two in the same second, or the clock went back
-            String name = called(now);
+            while (Files.exists(folder.resolve(called(now) + ".zip")) || Files.exists(folder.resolve(called(now) + WORLD + ".zip"))) now = now.plusSeconds(1); //two in the same second, or the clock went back
+            String name = called(now) + (world ? WORLD : "");
             file = folder.resolve(name + ".fazendo");
             paused = pause(server);
             try (Sqlite.Copies copies = databases(server);
                  OutputStream output = Files.newOutputStream(file)) {
                 long[] checked = {0};
-                Zips.make(server.folder, List.of(""), output, read -> {
+                Zips.make(server.folder, what, output, read -> {
                     int megabytes = (int) (read >> 20);
                     making.put(server.id, megabytes);
                     if (megabytes < checked[0] + 64) return;
@@ -179,10 +192,10 @@ final class Backups {
             }
             label(server, name, title, locked, Program.of(server));
             Files.move(file, folder.resolve(name + ".zip"), StandardCopyOption.ATOMIC_MOVE);
-            tidy(server);
+            tidy(server, world);
             return name;
-        } catch (IOException | IllegalStateException e) {
-            errors.put(server.id, e instanceof IllegalStateException ? e.getMessage() : "O último backup falhou: " + e.getMessage());
+        } catch (IOException | IllegalStateException | IllegalArgumentException e) {
+            errors.put(server.id, !(e instanceof IOException) ? e.getMessage() : "O último backup falhou: " + e.getMessage());
             servers.notices().backupFailed(server.name(), e.getMessage());
             throw e instanceof IOException io ? io : new IOException(e.getMessage());
         } finally {
@@ -223,8 +236,8 @@ final class Backups {
         }
     }
 
-    private void tidy(Server server) throws IOException {
-        List<Backup> free = all(server).stream().filter(backup -> !backup.locked).toList();
+    private void tidy(Server server, boolean world) throws IOException {
+        List<Backup> free = all(server).stream().filter(backup -> !backup.locked && backup.world() == world).toList();
         for (Backup old : free.subList(Math.min(KEPT, free.size()), free.size())) remove(server, old.name);
     }
 
@@ -270,13 +283,14 @@ final class Backups {
         Files.writeString(servers.backups(server).resolve(name + ".json"), label.toString());
     }
 
-    /** The folder becomes exactly what it was. The one of now only goes away when the other is whole. */
+    /** The folder becomes exactly what it was, or only the worlds in one of them. What there is now only goes away when the other is whole. */
     void restore(Server server, String name) throws IOException {
         restore(server, name, () -> { });
     }
 
     private void restore(Server server, String name, Runnable after) throws IOException {
         file(server, name);
+        if (isWorld(name)) checkWorld(server, name);
         if (making.containsKey(server.id)) throw busy(server);
         server.hold("Restaurando um backup");
         errors.remove(server.id);
@@ -300,6 +314,10 @@ final class Backups {
     void bring(Server server, String name) throws IOException {
         Path file = file(server, name), fresh = server.folder.temporary(), old = server.folder.temporary();
         Program program = program(server, name);
+        if (isWorld(name)) {
+            bringWorlds(server, file, fresh, old);
+            return;
+        }
         try {
             Files.createDirectory(fresh);
             open(Files.newInputStream(file), fresh);
@@ -337,6 +355,54 @@ final class Backups {
         }
     }
 
+    /** A world opened by a newer Minecraft doesn't go back to an older one. */
+    private void checkWorld(Server server, String name) {
+        Program program = program(server, name);
+        String now = server.read(one -> one.version);
+        if (program == null || program.version.isEmpty() || now.isEmpty() || Versions.ORDER.compare(program.version, now) <= 0) return;
+        throw new IllegalArgumentException("Este mundo é do Minecraft " + program.version + ", e o servidor está no " + now + ": um mundo não volta para um Minecraft mais velho.");
+    }
+
+    /** Only the worlds that are in it change place with those of now. The rest of the folder stays. */
+    private void bringWorlds(Server server, Path file, Path fresh, Path old) throws IOException {
+        List<String> placed = new ArrayList<>(), aside = new ArrayList<>();
+        Path root = server.folder.root;
+        try {
+            Files.createDirectory(fresh);
+            Files.createDirectory(old);
+            open(Files.newInputStream(file), fresh);
+            Identity.permit(fresh, "rwx------");
+            Identity.own(fresh, server.read(one -> one.user));
+            List<String> names = new ArrayList<>();
+            try (DirectoryStream<Path> all = Files.newDirectoryStream(fresh)) {
+                for (Path one : all) names.add(one.getFileName().toString());
+            }
+            try {
+                for (String name : names) {
+                    if (Files.exists(root.resolve(name), LinkOption.NOFOLLOW_LINKS)) {
+                        Files.move(root.resolve(name), old.resolve(name));
+                        aside.add(name);
+                    }
+                    Files.move(fresh.resolve(name), root.resolve(name));
+                    placed.add(name);
+                }
+            } catch (IOException e) {
+                for (String name : placed) Files.move(root.resolve(name), fresh.resolve(name));
+                for (String name : aside) Files.move(old.resolve(name), root.resolve(name));
+                throw e;
+            }
+            String main = Worlds.main(server.folder).split("/")[0];
+            if (!names.contains(main)) server.say("O servidor usa agora o mundo " + main + ", que não está neste backup. Para abrir o do backup, mude level-name no server.properties.");
+        } finally {
+            try {
+                Folder.erase(fresh);
+                Folder.erase(old);
+            } catch (IOException e) {
+                System.err.println("Sobrou uma pasta temporária: " + e.getMessage());
+            }
+        }
+    }
+
     /** One of ours, which has as much as the server had. */
     private void open(InputStream zip, Path target) throws IOException {
         Zips.Limits limits = Zips.Limits.of(servers.data());
@@ -351,6 +417,7 @@ final class Backups {
         if (making.containsKey(from.id)) throw busy(from);
         if (name.isEmpty()) return;
         file(from, name);
+        if (isWorld(name)) throw new IllegalArgumentException("Este backup só tem o mundo: para criar um servidor, escolha um de tudo.");
     }
 
     /** The files of one server into another that is being installed. The first may stay on. */
