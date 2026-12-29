@@ -174,6 +174,7 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
     state,
     skin: asked => skins.of(asked.text('name')),
     usage: pass, software: pass, console: pass, commands: pass, details: pass, files: pass, file: pass, options: pass, textures: pass, icon: pass, players: pass, backups: pass, agenda: pass,
+    uploaded: pass,
     versions: slow, addons: slow, search: slow, project: slow, news: slow, changes: slow, releases: slow, modpacks: slow, modpack: slow, upgrades: slow, targets: slow, fates: slow,
     playerpack: ({path, body}) => daemon.ask(path, body, 180), //with a modpack, it is downloaded again
     create: async asked => {

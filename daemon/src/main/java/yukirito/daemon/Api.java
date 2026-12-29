@@ -84,6 +84,7 @@ final class Api {
         json("/state", body -> state());
         json("/usage", body -> servers.usage().tell(body.has("server") ? servers.get(body.get("server").getAsString()).id : Usage.ALL, body.has("week") ? Usage.Span.WEEK : Usage.Span.HOUR));
         json("/software", body -> software());
+        json("/uploaded", body -> transfers.arrived(body.get("id").getAsString()));
         json("/versions", this::versions);
         json("/create", body -> {
             Modpacks.Choice pack = chosen(body, "pack");
@@ -702,6 +703,7 @@ final class Api {
             }
         }
         answer.addProperty("whole", whole);
+        if (whole) transfers.finish(id, answer);
         send(exchange, 200, answer);
     }
 

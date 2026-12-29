@@ -6,7 +6,7 @@ import {plural} from '../words'
 import {inside} from './place'
 
 /** What is being sent. It goes on when the page changes, and only one file goes at a time. */
-export interface Sending { name: string, sent: number, size: number, left: number }
+export interface Sending { name: string, sent: number, size: number, left: number, /** The connection dropped, and it is trying again. */ waiting?: boolean }
 export const sending = store<Sending | null>(null)
 guard(() => !!sending.get())
 
@@ -27,7 +27,7 @@ async function run() {
   control = new AbortController()
   try {
     for (let next; (next = queue.shift()); done++) {
-      const {server, folder, file} = next, show = (sent: number) => sending.set({name: file.name, sent, size: file.size, left: queue.length})
+      const {server, folder, file} = next, show = (sent: number, waiting?: boolean) => sending.set({name: file.name, sent, size: file.size, left: queue.length, waiting})
       show(0)
       await upload(server, inside(folder, file.name), file, show, control.signal)
       await refresh('files')

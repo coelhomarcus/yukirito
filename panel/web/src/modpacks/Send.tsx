@@ -9,12 +9,12 @@ import {bytes} from '../words'
 
 /** Chooses the file, sends it and gives back what is in it. */
 export function SendPack({done, className, children}: {done: (pack: SentPack) => void, className?: string, children: ReactNode}) {
-  const input = useRef<HTMLInputElement>(null), control = useRef<AbortController>(undefined), [sending, setSending] = useState<{file: File, sent: number}>()
+  const input = useRef<HTMLInputElement>(null), control = useRef<AbortController>(undefined), [sending, setSending] = useState<{file: File, sent: number, waiting?: boolean}>()
   async function send(file: File) {
     const own = control.current = new AbortController()
     setSending({file, sent: 0})
     try {
-      done(await uploadPack(file, sent => setSending({file, sent}), own.signal))
+      done(await uploadPack(file, (sent, waiting) => setSending({file, sent, waiting}), own.signal))
     } catch (e) {
       if (!own.signal.aborted) tell((e as Error).message)
     }
@@ -27,5 +27,5 @@ export function SendPack({done, className, children}: {done: (pack: SentPack) =>
       if (file) void send(file)
     }}/>
     {sending && <Modal size="slim" title="Enviando o modpack" about={sending.file.name} close={() => control.current?.abort()} foot={<Button onClick={() => control.current?.abort()}>Cancelar</Button>}>
-      <p className="mb-3 tabular-nums" role="status">{sending.sent < sending.file.size ? `${bytes(sending.sent)} de ${bytes(sending.file.size)}` : 'Lendo o que tem nele'}</p><Meter className="h-1.5" part={sending.sent} whole={sending.file.size} label="Quanto já foi enviado"/></Modal>}</>
+      <p className="mb-3 tabular-nums" role="status">{sending.waiting ? 'Sem conexão, tentando de novo' : sending.sent < sending.file.size ? `${bytes(sending.sent)} de ${bytes(sending.file.size)}` : 'Lendo o que tem nele'}</p><Meter className="h-1.5" part={sending.sent} whole={sending.file.size} label="Quanto já foi enviado"/></Modal>}</>
 }

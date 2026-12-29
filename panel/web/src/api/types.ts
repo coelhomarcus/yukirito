@@ -262,6 +262,8 @@ export interface PackRelease extends Release {
   minecraft: string
 }
 
+/** What the last piece of an upload is answered. */
+export interface Uploaded { whole?: boolean, pack?: SentPack }
 /** What is in a modpack that was sent. */
 export interface SentPack { id: string, title: string, version: string, software: string, minecraft: string, mods: number }
 /** What who plays has to install, already made. `why` is what is known of each mod, and `goes` those that are in it. With a modpack, it is the `base`, and only the others are in `mods`. */
@@ -444,6 +446,8 @@ export interface Calls {
   dropproject: [{project: string}, {name: string}]
   versions: [{software: string}, Versions]
   create: [NewServer, {id: string}]
+  /** How much of an upload already came, and what was answered if it came whole. Whoever was still sending it is cut. */
+  uploaded: [{id: string}, {size: number, done?: Uploaded}]
   /** Another one like it, off. Without `backup`, as it is now. */
   duplicate: [Of<{name: string, backup?: string}>, {id: string}]
   delete: [Of<{name: string}>, None]

@@ -194,5 +194,5 @@ function Split({side, filled, whole, refuse, children}: {side: ReactNode, filled
 function Progress() {
   const now = sending.use()
   return now && <div className="m-2 mt-0 flex flex-none items-center gap-2 rounded-field bg-raised py-2 pr-1.5 pl-3.5 text-md" role="status"><div className="min-w-0 flex-1"><p className="truncate">Enviando {now.name}</p><Meter className="my-1.5 h-1.5" part={now.sent} whole={now.size} label="Quanto já foi"/>
-    <p className="text-sm text-faint">{percent(now.sent, now.size)} de {bytes(now.size)}{now.left > 0 && `, faltam mais ${now.left}`}</p></div><Button small look="quiet" icon={X} title="Cancelar o envio" onClick={cancel}/></div>
+    <p className="text-sm text-faint">{now.waiting ? 'Sem conexão, tentando de novo' : <>{percent(now.sent, now.size)} de {bytes(now.size)}{now.left > 0 && `, faltam mais ${now.left}`}</>}</p></div><Button small look="quiet" icon={X} title="Cancelar o envio" onClick={cancel}/></div>
 }
