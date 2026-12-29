@@ -19,7 +19,7 @@ import java.util.Map;
 class Modrinth {
 
     private static final String API = "https://api.modrinth.com/v2/", FILES = "cdn.modrinth.com";
-    static final String MODPACK = "modpack";
+    static final String MODPACK = "modpack", DATAPACK = "datapack";
 
     /**
      * What a server takes from the catalogue.
@@ -30,6 +30,11 @@ class Modrinth {
      * @param version of Minecraft, empty if it does not matter, as in a proxy
      */
     record Place(String folder, String type, List<String> loaders, String version) {
+
+        /** How the names of the files end. */
+        String ending() {
+            return type.equals(DATAPACK) ? ".zip" : ".jar";
+        }
 
         boolean takes(JsonObject release) {
             return loaders.stream().anyMatch(words(release, "loaders")::contains) && (version.isEmpty() || words(release, "game_versions").contains(version));
@@ -51,6 +56,11 @@ class Modrinth {
             case "fabric", "forge", "neoforge" -> new Place("mods", "mod", List.of(software), version);
             default -> null;
         };
+    }
+
+    /** The datapacks, which are of the game itself and go inside of the world. Null where there are none. @param world the path of it */
+    static Place datapacks(String world, String version) {
+        return version.isEmpty() || Versions.ORDER.compare(version, "1.13") < 0 ? null : new Place(world + "/datapacks", DATAPACK, List.of(DATAPACK), version);
     }
 
     static List<String> words(JsonObject json, String key) {
@@ -177,13 +187,13 @@ class Modrinth {
         return new Downloads.File(url, "SHA-512", chosen.getAsJsonObject("hashes").get("sha512").getAsString(), chosen.get("size").getAsLong());
     }
 
-    /** What it is called: a .jar, and nothing that goes to another folder. */
-    static String name(JsonObject release) {
-        return jar(main(release).get("filename").getAsString());
+    /** What it is called: one of that place, and nothing that goes to another folder. */
+    static String name(JsonObject release, Place place) {
+        return named(main(release).get("filename").getAsString(), place);
     }
 
-    static String jar(String name) {
-        if (!name.toLowerCase().endsWith(".jar") || !Folder.parts(name).equals(List.of(name))) throw new IllegalArgumentException("Isto não é um .jar: " + name + ".");
+    static String named(String name, Place place) {
+        if (!name.toLowerCase().endsWith(place.ending()) || !Folder.parts(name).equals(List.of(name))) throw new IllegalArgumentException("Isto não é um " + place.ending() + ": " + name + ".");
         return name;
     }
 

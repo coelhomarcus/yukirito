@@ -7,19 +7,19 @@ import {kindOf} from '../state'
 import {Back, Button, Heading, Tag} from '../ui'
 import {Card, Catalogue, CategoryGroup, Group, Only, Sides, tagsOf, useFilters} from './Catalogue'
 import {asked, CATEGORIES} from './filters'
-import {called, Install, listPath, projectPath, useInstalled} from './parts'
+import {about, called, Install, listPath, projectPath, useInstalled} from './parts'
 
-/** Where to look for more plugins or mods, of those that serve in this server. */
-export function Search({server}: {server: Server}) {
-  const {id} = server, {few, many, one} = called(server), chosen = useFilters(CATEGORIES), {filters, set, back} = chosen, {data: mine} = useInstalled(id), have = mine?.installed.flatMap(one => one.project || []) || []
-  const result = useWatch('search', {server: id, ...asked(filters, have)}, 600_000, !!mine || !filters.fresh), [picked, pick] = useState<Found>()
+/** Where to look for more plugins, mods or datapacks, of those that serve in this server. */
+export function Search({server, packs}: {server: Server, packs?: boolean}) {
+  const {id} = server, {few, many, one} = called(server, packs), chosen = useFilters(CATEGORIES), {filters, set, back} = chosen, {data: mine} = useInstalled(id, packs), have = mine?.installed.flatMap(one => one.project || []) || []
+  const result = useWatch('search', {server: id, ...asked(filters, have), ...about(packs)}, 600_000, !!mine || !filters.fresh), [picked, pick] = useState<Found>()
   const side = <Sides>
     <Group title="Seu servidor" about={`Só aparecem os ${few} que servem nele.`}><p className="flex items-center gap-2.5 font-medium"><Mark software={server.software} size={26}/>{kindOf(server)}</p></Group>
     <Group title="Mostrar"><Only on={filters.fresh} change={fresh => set({fresh})}>Só os que não tenho</Only>{one === 'mod' && <Only on={filters.alone} change={alone => set({alone})}>Quem joga não precisa instalar</Only>}<Only on={filters.open} change={open => set({open})}>Só de código aberto</Only></Group>
     <CategoryGroup categories={CATEGORIES} filters={filters} set={set}/></Sides>
-  return <><Back to={listPath(id)}>{many}</Back><Heading part title={'Adicionar ' + few}/>
-    <Catalogue few={few} categories={CATEGORIES} chosen={chosen} result={result} where={` para o ${kindOf(server)}`} none=" para este servidor" side={side} card={found => <Card found={found} to={projectPath(id, found.slug)} back={back}
+  return <><Back to={listPath(id, packs)}>{many}</Back><Heading part title={'Adicionar ' + few}/>
+    <Catalogue few={few} categories={CATEGORIES} chosen={chosen} result={result} where={` para o ${kindOf(server)}`} none=" para este servidor" side={side} card={found => <Card found={found} to={projectPath(id, found.slug, packs)} back={back}
       tags={<>{found.client === 'required' && one === 'mod' && <Tag tone="busy">Quem joga precisa instalar</Tag>}{tagsOf(found.categories, CATEGORIES)}</>}
       act={have.includes(found.project) ? <Tag tone="on"><Check size={14} aria-hidden/>Instalado</Tag> : <Button small icon={Download} onClick={() => pick(found)}>Instalar</Button>}/>}/>
-    {picked && <Install server={server} project={picked} close={() => pick(undefined)}/>}</>
+    {picked && <Install packs={packs} server={server} project={picked} close={() => pick(undefined)}/>}</>
 }

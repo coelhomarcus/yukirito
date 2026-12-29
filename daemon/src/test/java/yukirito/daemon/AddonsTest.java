@@ -102,6 +102,33 @@ class AddonsTest {
         return one;
     }
 
+    @Test
+    void datapacksGoInsideOfTheWorld() throws Exception {
+        Addons packs = addons.datapacks();
+        release("packOld1", "packproj", "Pack 1.zip", "1.21", "2026-01-01T00:00:00Z", "nowhere1");
+        release("packNew1", "packproj", "Pack 2.zip", "1.21", "2026-02-01T00:00:00Z", "");
+        release("packOut1", "packoutp", "../../ops.zip", "1.21", "2026-02-01T00:00:00Z", "");
+        for (String id : List.of("packOld1", "packNew1", "packOut1")) releases.get(id).add("loaders", JsonParser.parseString("['datapack']"));
+        server.folder.write("server.properties", "level-name=mapa\n".getBytes());
+        assertThrows(IllegalArgumentException.class, () -> addons.install(server, "packOld1"), "it isn't a plugin");
+        assertThrows(IllegalArgumentException.class, () -> packs.install(server, "mainOld1"), "it isn't a datapack");
+        assertThrows(IllegalArgumentException.class, () -> packs.install(server, "packOut1"));
+        assertTrue(packs.install(server, "packOld1").has("left"), "what it asks for isn't a datapack, and doesn't stop it");
+        assertTrue(server.folder.has("mapa/datapacks/Pack 1.zip"));
+        JsonObject one = packs.list(server).getAsJsonArray("installed").get(0).getAsJsonObject();
+        assertEquals("packNew1", one.getAsJsonObject("update").get("id").getAsString());
+        packs.install(server, "packNew1");
+        assertFalse(server.folder.has("mapa/datapacks/Pack 1.zip"));
+        packs.turn(server, "Pack 2.zip", false);
+        assertTrue(server.folder.has("mapa/datapacks/Pack 2.zip.disabled"));
+        assertTrue(addons.list(server).getAsJsonArray("installed").isEmpty());
+        for (String file : List.of("../level.dat", "../../server.properties", "a.jar")) assertThrows(IllegalArgumentException.class, () -> packs.remove(server, file), file);
+        packs.remove(server, "Pack 2.zip.disabled");
+        assertTrue(packs.list(server).getAsJsonArray("installed").isEmpty());
+        server.change(definition -> definition.version = "1.12.2");
+        assertThrows(IllegalArgumentException.class, () -> packs.list(server));
+    }
+
     @AfterEach
     void close() throws InterruptedException {
         servers.close();
@@ -117,7 +144,7 @@ class AddonsTest {
             zip.putNextEntry(new ZipEntry("plugin.yml"));
             zip.write(id.getBytes());
         }
-        String url = "https://cdn.modrinth.com/" + id + ".jar";
+        String url = "https://cdn.modrinth.com/" + id + file.substring(file.lastIndexOf('.'));
         files.put(url, bytes.toByteArray());
         JsonObject release = JsonParser.parseString("{loaders: ['paper'], version_type: 'release', dependencies: [], files: [{primary: true, hashes: {}}]}").getAsJsonObject(), content = release.getAsJsonArray("files").get(0).getAsJsonObject();
         release.addProperty("id", id);

@@ -36,6 +36,9 @@ const Parts = ({server, has}: {server: Server, has: (tab: TabPath) => boolean}) 
   {has('plugins') && <Route path="plugins" element={<Installed server={server}/>}/>}
   {has('plugins') && <Route path="plugins/buscar" element={<Search server={server}/>}/>}
   {has('plugins') && <Route path="plugins/buscar/:project" element={<ProjectPage server={server}/>}/>}
+  {has('datapacks') && <Route path="datapacks" element={<Installed server={server} packs/>}/>}
+  {has('datapacks') && <Route path="datapacks/buscar" element={<Search server={server} packs/>}/>}
+  {has('datapacks') && <Route path="datapacks/buscar/:project" element={<ProjectPage server={server} packs/>}/>}
   <Route path="arquivos/*" element={<Files key={server.id} server={server}/>}/>
   <Route path="editar/*" element={<Edited server={server.id}/>}/>
   <Route path="backups" element={<BackupsPage server={server}/>}/>

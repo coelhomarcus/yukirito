@@ -1,12 +1,14 @@
 // The parts of a server, with the icon of each one. `also` are other words it is searched by.
-import {Archive, Blocks, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, MemoryStick, MessageSquareText, Package, Palette, Settings, SlidersHorizontal, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
+import {Archive, Blocks, CalendarClock, EthernetPort, FolderOpen, Gamepad2, History, MemoryStick, MessageSquareText, Package, Palette, Puzzle, Settings, SlidersHorizontal, SquareTerminal, Users, type LucideIcon} from 'lucide-react'
 import {plain} from '../shell/found'
+import {age} from './commands'
 import type {Server} from '../api/types'
 
 const TABS = [
   {path: '', name: 'Console', icon: SquareTerminal, also: 'comando log'},
   {path: 'jogadores', name: 'Jogadores', icon: Users, also: 'online op whitelist banir expulsar'},
   {path: 'plugins', name: 'Plugins', icon: Blocks, also: 'instalar modrinth adicionar'},
+  {path: 'datapacks', name: 'Datapacks', icon: Puzzle, also: 'instalar modrinth adicionar mundo'},
   {path: 'arquivos', name: 'Arquivos', icon: FolderOpen, also: 'pasta configuração plugins mods'},
   {path: 'backups', name: 'Backups', icon: Archive, also: 'cópia restaurar'},
   {path: 'agenda', name: 'Agenda', icon: CalendarClock, also: 'reinício horário'},
@@ -17,10 +19,13 @@ export type TabPath = typeof TABS[number]['path']
 /** What the things added to its program are called. Missing in Vanilla, which accepts none, and in a jar of one's own, which nothing is known about. */
 export const addonsOf = ({software}: Pick<Server, 'software'>) => ['paper', 'purpur', 'velocity'].includes(software) ? 'Plugins' : ['fabric', 'forge', 'neoforge'].includes(software) ? 'Mods' : undefined
 
+/** The datapacks are of the game itself, since the 1.13. The version of a jar of one's own isn't known. */
+export const hasDatapacks = ({proxy, version}: Pick<Server, 'proxy' | 'version'>) => !proxy && !!version && age(version) >= 13
+
 /** Only those that make sense for it. */
-export function tabsOf(server: Pick<Server, 'software' | 'proxy'>) {
+export function tabsOf(server: Pick<Server, 'software' | 'proxy' | 'version'>) {
   const addons = addonsOf(server)
-  return TABS.filter(({path}) => path === 'plugins' ? addons : path === 'jogadores' ? !server.proxy : true).map(tab => ({...tab, name: tab.path === 'plugins' ? addons! : tab.name}))
+  return TABS.filter(({path}) => path === 'plugins' ? addons : path === 'datapacks' ? hasDatapacks(server) : path === 'jogadores' ? !server.proxy : true).map(tab => ({...tab, name: tab.path === 'plugins' ? addons! : tab.name}))
 }
 
 /** The parts of Configurações. `has` are the names of what is in each one, which its search shows when it finds them. `game` is only for who has a world. */

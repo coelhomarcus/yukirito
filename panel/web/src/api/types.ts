@@ -403,6 +403,9 @@ export interface Connection { connected: boolean, owner?: string, choose?: strin
 /** What was chosen of each server, by its key, and the answers of what was asked. */
 interface Chosen { variables: Record<string, string>, eula: boolean, start: boolean, servers: Record<string, {name: string, memory: number, port: number}> }
 
+/** With `data`, it is about the datapacks, and not the plugins or mods. */
+interface Packs { data?: true }
+
 /** Each address of /api: what is sent and what comes back. */
 export interface Calls {
   session: [None, Session]
@@ -475,8 +478,8 @@ export interface Calls {
   players: [Of, Players]
   skin: [{name: string}, SkinOf]
   player: [Of<{action: PlayerAction, name: string, reason?: string}>, Players]
-  addons: [Of, Addons]
-  search: [Of<Asked>, {found: Found[], total: number}]
+  addons: [Of<Packs>, Addons]
+  search: [Of<Asked & Packs>, {found: Found[], total: number}]
   project: [{project: string}, Sheet]
   news: [{release: string}, {text: string}]
   /** `program` and `minecraft` are empty for any. */
@@ -493,13 +496,14 @@ export interface Calls {
   fates: [Of<{version: string}>, {addons: Fated[]}]
   /** `off` are the files that stop being read. */
   switch: [Of<{version: string, off: string[]}>, None]
-  releases: [Of<{project: string}>, {releases: Release[], choice?: string}]
+  releases: [Of<{project: string} & Packs>, {releases: Release[], choice?: string}]
   /** One that was off stays off. */
-  install: [Of<{release: string, name: string}>, {names: string[], off?: boolean}]
-  turnaddon: [Of<{file: string, on: boolean}>, None]
+  /** `left` are the names of what a datapack asks for and isn't one. */
+  install: [Of<{release: string, name: string} & Packs>, {names: string[], off?: boolean, left?: string}]
+  turnaddon: [Of<{file: string, on: boolean} & Packs>, None]
   /** Without `file`, of the modpack. */
-  changes: [Of<{file?: string, release: string}>, Changes]
-  uninstall: [Of<{file: string}>, None]
+  changes: [Of<{file?: string, release: string} & Packs>, Changes]
+  uninstall: [Of<{file: string} & Packs>, None]
   backups: [Of, Backups]
   /** With `world`, only of the worlds. */
   makebackup: [Of<{title: string, locked: boolean, world?: true}>, None]

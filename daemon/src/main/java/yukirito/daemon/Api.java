@@ -244,19 +244,19 @@ final class Api {
         });
         own("/upgrades", (one, body) -> catalogue(() -> upgrades.list(one)));
         own("/upgrade", (one, body) -> answer("name", upgrades.begin(one, chosen(body, "release"))));
-        own("/addons", (one, body) -> addons.list(one));
-        own("/search", (one, body) -> catalogue(() -> addons.search(one, asked(body))));
-        own("/releases", (one, body) -> catalogue(() -> addons.releases(one, body.get("project").getAsString())));
-        own("/install", (one, body) -> addons.install(one, body.get("release").getAsString()));
+        own("/addons", (one, body) -> of(body).list(one));
+        own("/search", (one, body) -> catalogue(() -> of(body).search(one, asked(body))));
+        own("/releases", (one, body) -> catalogue(() -> of(body).releases(one, body.get("project").getAsString())));
+        own("/install", (one, body) -> of(body).install(one, body.get("release").getAsString()));
         own("/uninstall", (one, body) -> {
-            addons.remove(one, body.get("file").getAsString());
+            of(body).remove(one, body.get("file").getAsString());
             return new JsonObject();
         });
         own("/turnaddon", (one, body) -> {
-            addons.turn(one, body.get("file").getAsString(), body.get("on").getAsBoolean());
+            of(body).turn(one, body.get("file").getAsString(), body.get("on").getAsBoolean());
             return new JsonObject();
         });
-        own("/changes", (one, body) -> catalogue(() -> body.has("file") ? addons.changes(one, body.get("file").getAsString(), body.get("release").getAsString()) : upgrades.changes(one, body.get("release").getAsString())));
+        own("/changes", (one, body) -> catalogue(() -> body.has("file") ? of(body).changes(one, body.get("file").getAsString(), body.get("release").getAsString()) : upgrades.changes(one, body.get("release").getAsString())));
         own("/playerpack", (one, body) -> catalogue(() -> players.make(one, body.has("files") ? Set.copyOf(Modrinth.words(body, "files")) : null)));
         own("/backups", (one, body) -> backups.list(one));
         own("/makebackup", (one, body) -> {
@@ -396,6 +396,11 @@ final class Api {
             return null;
         });
         return json;
+    }
+
+    /** With `data`, what is asked is about the datapacks. */
+    private Addons of(JsonObject body) {
+        return body.has("data") ? addons.datapacks() : addons;
     }
 
     private static JsonArray extra(Definition definition) {

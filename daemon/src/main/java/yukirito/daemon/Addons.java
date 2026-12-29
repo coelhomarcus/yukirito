@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** The plugins or mods of a server: which are in its folder, and those that come from the catalogue. */
+/** The plugins or mods of a server, or the datapacks of its world: which are in its folder, and those that come from the catalogue. */
 final class Addons {
 
     private record Sum(long size, long modified, String sha1) {
@@ -68,14 +68,35 @@ final class Addons {
     /** The commands of each plugin, by the server and the name of the file. */
     private final Map<String, Commands> commands = new ConcurrentHashMap<>();
     /** The servers where something is being installed or removed. */
-    private final Set<String> working = ConcurrentHashMap.newKeySet();
+    private final Set<String> working;
+    /** The same for the datapacks, null in the one that is already of them. */
+    private final Addons datapacks;
 
     Addons(Servers servers, Modrinth modrinth) {
         this.servers = servers;
         this.modrinth = modrinth;
+        working = ConcurrentHashMap.newKeySet();
+        datapacks = new Addons(this);
     }
 
-    private static Modrinth.Place place(Server server) {
+    private Addons(Addons others) {
+        servers = others.servers;
+        modrinth = others.modrinth;
+        working = others.working;
+        datapacks = null;
+    }
+
+    Addons datapacks() {
+        return datapacks;
+    }
+
+    private Modrinth.Place place(Server server) throws IOException {
+        if (datapacks == null) {
+            String version = server.read(one -> one.version);
+            Modrinth.Place place = servers.software(server.read(one -> one.software)).isProxy() ? null : Modrinth.datapacks(Worlds.main(server.folder), version);
+            if (place == null) throw new IllegalArgumentException("Este servidor não usa datapacks: eles existem a partir do Minecraft 1.13.");
+            return place;
+        }
         Modrinth.Place place = server.read(one -> Modrinth.place(one.software, one.version));
         if (place == null) throw new IllegalArgumentException("Este programa não usa plugins nem mods.");
         return place;
@@ -85,15 +106,15 @@ final class Addons {
         return name.endsWith(OFF);
     }
 
-    /** The name of one of the folder, which is only a .jar, on or off. */
-    private static String checked(String file) {
-        Modrinth.jar(isOff(file) ? file.substring(0, file.length() - OFF.length()) : file);
+    /** The name of one of the folder, on or off. */
+    private static String checked(String file, Modrinth.Place place) {
+        Modrinth.named(isOff(file) ? file.substring(0, file.length() - OFF.length()) : file, place);
         return file;
     }
 
     // ---- what is there
 
-    /** Each .jar of the folder, those that are off too. What the catalogue tells of them is missing if it does not answer. */
+    /** Each one of the folder, those that are off too. What the catalogue tells of them is missing if it does not answer. */
     JsonObject list(Server server) throws IOException {
         Modrinth.Place place = place(server);
         JsonObject answer = new JsonObject();
@@ -118,7 +139,7 @@ final class Addons {
             json.addProperty("file", one.file.name());
             json.addProperty("size", one.file.size());
             if (one.isOff()) json.addProperty("off", true);
-            String settings = settings(server, place, one.file);
+            String settings = datapacks == null ? null : settings(server, place, one.file);
             if (settings != null) json.addProperty("settings", settings);
             JsonObject project = one.release == null ? null : projects.get(one.project());
             if (project != null) {
@@ -135,7 +156,7 @@ final class Addons {
             list.add(json);
         }
         answer.add("installed", list);
-        Map<String, List<String>> missing = missing(server, place);
+        Map<String, List<String>> missing = datapacks == null ? Map.of() : missing(server, place);
         if (!missing.isEmpty()) {
             JsonArray those = new JsonArray();
             missing.forEach((id, by) -> {
@@ -233,7 +254,7 @@ final class Addons {
     /** @param off if those that are off come too */
     private static List<Folder.Entry> files(Server server, Modrinth.Place place, boolean off) throws IOException {
         try {
-            return server.folder.list(place.folder()).stream().filter(one -> !one.folder() && !one.link() && (one.name().toLowerCase().endsWith(".jar") || off && one.name().toLowerCase().endsWith(".jar" + OFF) && isOff(one.name()))).toList();
+            return server.folder.list(place.folder()).stream().filter(one -> !one.folder() && !one.link() && (one.name().toLowerCase().endsWith(place.ending()) || off && one.name().toLowerCase().endsWith(place.ending() + OFF) && isOff(one.name()))).toList();
         } catch (NoSuchFileException | NotDirectoryException e) { //it is made at the first start
             return List.of();
         }
@@ -388,7 +409,7 @@ final class Addons {
                     if (found == null || !place.takes(found)) found = choose(modrinth.releases(place, project));
                     if (found == null) {
                         JsonObject named = modrinth.projects(List.of(project)).get(project);
-                        workshop.say(Modrinth.name(release) + " precisa de " + (named == null ? "outro" : named.get("title").getAsString()) + ", que não tem versão para a " + version + ".");
+                        workshop.say(Modrinth.name(release, place) + " precisa de " + (named == null ? "outro" : named.get("title").getAsString()) + ", que não tem versão para a " + version + ".");
                         continue;
                     }
                     plan.put(project, found);
@@ -406,7 +427,7 @@ final class Addons {
             Files.createDirectory(opened);
         }
         for (JsonObject release : plan.values()) {
-            String name = Modrinth.name(release);
+            String name = Modrinth.name(release, place);
             if (stay.stream().anyMatch(each -> each.next == null && each.one.file.name().equalsIgnoreCase(name)) || fresh.keySet().stream().anyMatch(name::equalsIgnoreCase)) {
                 throw new IllegalArgumentException("Já existe outro arquivo com o nome " + name + " na pasta " + place.folder() + ".");
             }
@@ -505,7 +526,7 @@ final class Addons {
     /** What changed since the version that is in the folder. @param id of the release it would go to */
     JsonObject changes(Server server, String file, String id) throws IOException {
         Modrinth.Place place = place(server);
-        String path = place.folder() + "/" + checked(file);
+        String path = place.folder() + "/" + checked(file, place);
         Folder.Entry entry = server.folder.find(path);
         if (entry == null || entry.folder() || entry.link()) throw new IllegalArgumentException("Este arquivo não está mais na pasta " + place.folder() + ".");
         String sha1 = sum(server, path, entry);
@@ -613,10 +634,11 @@ final class Addons {
             List<Installed> here = installed(server, place, true), same = here.stream().filter(one -> release.get("project_id").getAsString().equals(one.project())).toList();
             boolean off = !same.isEmpty() && same.stream().allMatch(Installed::isOff); //one that is off stays off, and needs nothing
             Map<String, JsonObject> plan = new LinkedHashMap<>();
+            List<String> left = new ArrayList<>();
             if (off) plan.put(release.get("project_id").getAsString(), release);
-            else gather(place, release, here.stream().filter(one -> !one.isOff()).toList(), plan);
+            else gather(place, release, here.stream().filter(one -> !one.isOff()).toList(), plan, left);
             for (JsonObject each : plan.values()) {
-                String name = Modrinth.name(each) + (off ? OFF : "");
+                String name = Modrinth.name(each, place) + (off ? OFF : "");
                 if (here.stream().anyMatch(one -> one.file.name().equalsIgnoreCase(name) && !each.get("project_id").getAsString().equals(one.project()))) {
                     throw new IllegalArgumentException("Já existe outro arquivo com o nome " + name + " na pasta " + place.folder() + ".");
                 }
@@ -631,7 +653,7 @@ final class Addons {
             JsonArray names = new JsonArray();
             Map<String, JsonObject> projects = modrinth.projects(plan.keySet());
             for (Map.Entry<JsonObject, Path> each : ready.entrySet()) {
-                String project = each.getKey().get("project_id").getAsString(), name = Modrinth.name(each.getKey()) + (off ? OFF : "");
+                String project = each.getKey().get("project_id").getAsString(), name = Modrinth.name(each.getKey(), place) + (off ? OFF : "");
                 server.folder.take(each.getValue(), place.folder() + "/" + name);
                 for (Installed old : here) if (project.equals(old.project()) && !old.file.name().equals(name) && server.folder.has(place.folder() + "/" + old.file.name())) server.folder.delete(place.folder() + "/" + old.file.name());
                 names.add((projects.containsKey(project) ? projects.get(project).get("title").getAsString() : name) + " " + each.getKey().get("version_number").getAsString());
@@ -639,6 +661,7 @@ final class Addons {
             server.touch();
             JsonObject answer = new JsonObject();
             answer.add("names", names);
+            if (!left.isEmpty()) answer.addProperty("left", String.join(", ", left));
             if (off) answer.addProperty("off", true);
             return answer;
         } catch (IOException e) {
@@ -650,8 +673,8 @@ final class Addons {
         }
     }
 
-    /** What it needs comes first, so that it is told if it does not exist for this server. */
-    private void gather(Modrinth.Place place, JsonObject release, List<Installed> here, Map<String, JsonObject> plan) throws IOException {
+    /** What it needs comes first, so that it is told if it does not exist for this server. @param left what a datapack asks for and isn't one */
+    private void gather(Modrinth.Place place, JsonObject release, List<Installed> here, Map<String, JsonObject> plan, List<String> left) throws IOException {
         plan.put(release.get("project_id").getAsString(), release);
         if (plan.size() > DEEPEST) throw new IllegalArgumentException("Ele precisa de coisas demais: instale à mão.");
         for (Map.Entry<String, String> need : needs(release).entrySet()) {
@@ -660,18 +683,22 @@ final class Addons {
             if (found == null || !place.takes(found)) found = choose(modrinth.releases(place, need.getKey()));
             if (found == null) {
                 JsonObject project = modrinth.projects(List.of(need.getKey())).get(need.getKey());
+                if (datapacks == null) { //it may be something for who plays, like textures
+                    if (project != null) left.add(project.get("title").getAsString());
+                    continue;
+                }
                 throw new IllegalArgumentException("Ele precisa de " + (project == null ? "outro" : project.get("title").getAsString()) + ", que não tem versão para este servidor.");
             }
-            gather(place, found, here, plan);
+            gather(place, found, here, plan, left);
         }
     }
 
-    /** Only the .jar: its settings stay, for if it comes back. */
+    /** Only the file: its settings stay, for if it comes back. */
     void remove(Server server, String file) throws IOException {
         Modrinth.Place place = place(server);
         begin(server);
         try {
-            server.folder.delete(place.folder() + "/" + checked(file));
+            server.folder.delete(place.folder() + "/" + checked(file, place));
             sums.remove(server.id + "/" + place.folder() + "/" + file);
             server.touch();
         } finally {
@@ -683,7 +710,7 @@ final class Addons {
     /** One that is off stays in the folder, with a name that the programs don't read. */
     void turn(Server server, String file, boolean on) throws IOException {
         Modrinth.Place place = place(server);
-        String from = place.folder() + "/" + checked(file), to = on ? from.substring(0, from.length() - (isOff(from) ? OFF.length() : 0)) : isOff(from) ? from : from + OFF;
+        String from = place.folder() + "/" + checked(file, place), to = on ? from.substring(0, from.length() - (isOff(from) ? OFF.length() : 0)) : isOff(from) ? from : from + OFF;
         if (from.equals(to)) return;
         begin(server);
         try {
