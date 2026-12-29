@@ -89,7 +89,7 @@ final class Web {
         put("password", this::password);
         put("state", this::state);
         put("log", this::log);
-        for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "textures", "icon", "players", "backups", "agenda", "github", "notices", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
+        for (String path : List.of("usage", "software", "console", "commands", "details", "files", "file", "options", "textures", "icon", "players", "backups", "agenda", "github", "notices", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
         for (String path : List.of("versions", "addons", "search", "project", "news", "changes", "releases", "modpacks", "modpack", "upgrades", "targets", "fates", "repositories", "preview", "absentproject", "lookproject")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
         put("playerpack", request -> daemon.ask("/playerpack", request.body, 180)); //with a modpack, it is downloaded again
         put("skin", this::skin);

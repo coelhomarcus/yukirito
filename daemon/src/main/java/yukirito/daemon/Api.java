@@ -149,6 +149,11 @@ final class Api {
         });
         own("/console", this::console);
         own("/command", this::command);
+        own("/commands", (one, body) -> {
+            JsonObject answer = new JsonObject();
+            answer.add("commands", addons.commands(one));
+            return answer;
+        });
         own("/power", (one, body) -> {
             one.turn(body.get("action").getAsString());
             return new JsonObject();

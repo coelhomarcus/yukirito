@@ -52,6 +52,14 @@ class SoftwareTest {
     }
 
     @Test
+    void aPluginSaysItsCommands() {
+        String yaml = "name: X\ncommands:\n  # one\n  home:\n    description: Goes home\n    aliases: [h]\n  \"set-home\":\n    usage: /<command>\npermissions:\n  x.home:\n    default: true\n";
+        assertEquals(List.of("home", "set-home"), Descriptor.commands(yaml));
+        assertEquals(List.of("a"), Descriptor.commands("commands:\r\n    a:\r\n        b: c"));
+        assertEquals(List.of(), Descriptor.commands("name: X\n"));
+    }
+
+    @Test
     void theUsualErrorsHaveWords() {
         assertEquals(new Causes.Cause("A porta já está em uso.", Causes.Fix.PORT, 0, 0), Causes.of(List.of("x", "**** FAILED TO BIND TO PORT!", "java.net.BindException: Address already in use", "y")));
         assertNull(Causes.of(List.of("java.net.BindException: Address already in use")).fix(), "it may be the one of a plugin");

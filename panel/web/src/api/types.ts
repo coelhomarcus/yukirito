@@ -446,6 +446,8 @@ export interface Calls {
   delete: [Of<{name: string}>, None]
   power: [Of<{action: 'start' | 'stop' | 'restart' | 'kill'}>, None]
   command: [Of<{text: string}>, None]
+  /** Those that its plugins say they have. */
+  commands: [Of, {commands: string[]}]
   console: [Of<{start?: string, after?: number}>, ConsolePage]
   details: [Of, Details]
   change: [Of<Change>, Details]

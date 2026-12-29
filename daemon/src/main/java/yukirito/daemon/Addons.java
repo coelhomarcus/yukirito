@@ -36,6 +36,9 @@ final class Addons {
     private record Called(long size, long modified, String name) {
     }
 
+    private record Commands(long size, long modified, List<String> names) {
+    }
+
     private record Asks(long size, long modified, Needs needs) {
     }
 
@@ -62,6 +65,8 @@ final class Addons {
     private final Map<String, Called> names = new ConcurrentHashMap<>();
     /** What each mod needs, by the server and the name of the file. */
     private final Map<String, Asks> needs = new ConcurrentHashMap<>();
+    /** The commands of each plugin, by the server and the name of the file. */
+    private final Map<String, Commands> commands = new ConcurrentHashMap<>();
     /** The servers where something is being installed or removed. */
     private final Set<String> working = ConcurrentHashMap.newKeySet();
 
@@ -148,6 +153,30 @@ final class Addons {
             answer.add("missing", those);
         }
         return answer;
+    }
+
+    /** What its plugins let one type on the console, as they say. */
+    JsonArray commands(Server server) throws IOException {
+        Modrinth.Place place = server.read(one -> Modrinth.place(one.software, one.version));
+        Set<String> all = new java.util.TreeSet<>();
+        if (place != null && place.folder().equals("plugins") && !servers.software(server.read(one -> one.software)).isProxy()) {
+            for (Folder.Entry file : files(server, place, false)) {
+                String path = place.folder() + "/" + file.name(), key = server.id + "/" + path;
+                Commands known = commands.get(key);
+                if (known == null || known.size != file.size() || known.modified != file.modified()) {
+                    List<String> names = List.of();
+                    try (InputStream input = Channels.newInputStream(server.folder.read(path))) {
+                        names = Descriptor.commands(input);
+                    } catch (IOException ignored) { //it isn't a whole .jar, or went away in the meantime
+                    }
+                    commands.put(key, known = new Commands(file.size(), file.modified(), names));
+                }
+                all.addAll(known.names);
+            }
+        }
+        JsonArray list = new JsonArray();
+        all.forEach(list::add);
+        return list;
     }
 
     boolean isWorking(Server server) {

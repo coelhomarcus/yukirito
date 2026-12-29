@@ -96,6 +96,8 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
   list of a `select` and the elements that CodeMirror writes. Colors, corners and sizes of text come from the theme, and `max-md` is the phone.
 - There is a single kind of account, without permissions or sub-users.
 - Text of the page in Portuguese, short.
+- An effect that calls `scrollIntoView` goes in braces: new browsers answer a promise, and React takes what an effect returns for what undoes it.
+- The commands that Tab completes are written in `servers/commands.ts`, with the version each one came in.
 - Almost black, with line icons (lucide). The colors are those of the theme, in `src/styles.css`, and the buttons, rows and windows are those of `src/ui`. Flat colors, never a gradient.
 - Each subject is a `Block`: a round surface without an outline, a step lighter than the page. A `Block` never goes inside another. Inside it everything starts and ends on the same column, `pad` from the edge.
 - What opens to change one thing is a `Modal`: name on top, buttons at the bottom, closes on the X, on Esc and by clicking outside, and on the phone it comes up from the bottom. Its button says exactly what will happen.
