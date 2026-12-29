@@ -40,6 +40,8 @@ export interface Server {
   missing?: number
   /** Why it didn't start, or gave up starting. */
   problem?: string
+  /** What a button can do about it, with what it changes to. Without `memory`, no more RAM fits. */
+  fix?: {kind: 'JAVA', java: number} | {kind: 'MEMORY', memory?: number} | {kind: 'PORT', port: number} | {kind: 'EULA' | 'PROGRAM' | 'FLAGS'}
   /** How many times it crashed in 24 hours, and when the last one was. */
   crashes?: number
   crashed?: number
@@ -447,7 +449,9 @@ export interface Calls {
   console: [Of<{start?: string, after?: number}>, ConsolePage]
   details: [Of, Details]
   change: [Of<Change>, Details]
-  reinstall: [Of, None]
+  /** With `start`, it turns on when it is ready. */
+  reinstall: [Of<{start?: true}>, None]
+  eula: [Of, None]
   files: [Of<{path: string}>, {files: Entry[]}]
   file: [Of<{path: string}>, OpenedFile]
   save: [Of<{path: string, text: string, version?: string}>, OpenedFile]

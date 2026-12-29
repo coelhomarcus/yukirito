@@ -53,7 +53,21 @@ class SoftwareTest {
 
     @Test
     void theUsualErrorsHaveWords() {
-        assertEquals("A porta já está em uso.", Causes.of(List.of("x", "**** FAILED TO BIND TO PORT!", "y")));
+        assertEquals(new Causes.Cause("A porta já está em uso.", Causes.Fix.PORT, 0, 0), Causes.of(List.of("x", "**** FAILED TO BIND TO PORT!", "java.net.BindException: Address already in use", "y")));
+        assertNull(Causes.of(List.of("java.net.BindException: Address already in use")).fix(), "it may be the one of a plugin");
         assertNull(Causes.of(List.of("Done (1.2s)!")));
+        Causes.Cause newer = Causes.of(List.of("java.lang.UnsupportedClassVersionError: a/B has been compiled by a more recent version of the Java Runtime (class file version 65.0), this version of the Java Runtime only recognizes class file versions up to 61.0"));
+        assertEquals(List.of(21, 0), List.of(newer.least(), newer.most()));
+        Causes.Cause older = Causes.of(List.of("Unsupported Java detected (65.0). Only up to Java 17 is supported."));
+        assertEquals(List.of(0, 17), List.of(older.least(), older.most()));
+        assertEquals(25, Causes.of(List.of("Minecraft 26.1 requires running the server with Java 25 or above.")).least());
+        assertEquals(Causes.Fix.MEMORY, Causes.of(List.of("java.lang.OutOfMemoryError: Java heap space")).fix());
+        assertNull(Causes.of(List.of("java.lang.OutOfMemoryError: unable to create native thread")).fix(), "more RAM for it doesn't help");
+        java.nio.file.Path any = java.nio.file.Path.of("java");
+        Javas javas = new Javas(new java.util.TreeMap<>(Map.of(8, any, 17, any, 21, any)));
+        assertEquals(21, javas.between(18, 0));
+        assertEquals(17, javas.between(0, 20));
+        assertNull(javas.between(25, 0));
+        assertNull(javas.between(18, 20));
     }
 }

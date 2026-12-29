@@ -47,7 +47,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - A program is always downloaded from its official source and checked against its hash. A version that doesn't exist is refused, never replaced by another.
 - A server never receives the `DAEMON_TOKEN` or anything else of the daemon's environment.
 - Every path of a file goes through `Folder`, which refuses `..` and symbolic links. Something new that touches files comes with a test that tries to get out of the folder.
-- The console only shows. Nothing is decided by what a server prints, except if it is ready.
+- The console only shows. Nothing is decided by what a server prints, except if it is ready. The reason of a crash (`Causes`) is read from there, but it only suggests: what solves it (`Fix`) is done when the person presses the button.
 - Who is on comes from `Query`, and the lists of players from the files of the game, which only the game writes: the daemon types the command and waits for the file to change.
   A name or a reason that goes in a command is always checked first: it can't become another command.
 - An option of the game (`Options`) is written in `server.properties` and kept in `Definition.options` until the next start, because the server writes its old values over the file. A new option goes in `Options.RULES` in `config/Game.tsx` and in the `has` of its part, in `servers/tabs.ts`.

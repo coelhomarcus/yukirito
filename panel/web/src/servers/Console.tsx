@@ -9,6 +9,7 @@ import {HOUR, Meter, MINUTE, Trend} from '../ui/Gauge'
 import {cx, SURFACE} from '../ui/looks'
 import {decimal, size} from '../words'
 import {MissingNote} from '../addons/Missing'
+import {FixIt} from './FixIt'
 import {HistoryWindow} from './History'
 import {Terminal} from './Terminal'
 
@@ -19,7 +20,7 @@ const HIGH = .9
 export function ConsolePage({server}: {server: Server}) {
   const {install, error, problem, state, busy, progress} = server
   return <>
-    {install === 'FAILED' ? <Note tone="bad" icon={CircleAlert}>{server.copying ? 'Não copiou' : 'Não instalou'}: {error}</Note> : problem && state === 'OFF' && <Note tone="bad" icon={CircleAlert} role="status">{problem}</Note>}
+    {install === 'FAILED' ? <Note tone="bad" icon={CircleAlert}>{server.copying ? 'Não copiou' : 'Não instalou'}: {error}</Note> : problem && state === 'OFF' && <Note tone="bad" icon={CircleAlert} role="status" act={server.fix && <FixIt server={server} fix={server.fix}/>}>{problem}</Note>}
     <MissingNote server={server}/>
     {install === 'INSTALLING' || busy && progress ? <Installing server={server}/> : <Stats server={server}/>}
     <Terminal server={server}/>

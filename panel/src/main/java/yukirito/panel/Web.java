@@ -128,6 +128,12 @@ final class Web {
         put("power", this::power);
         put("delete", this::delete);
         act("change", "servidor", request -> request.body.has("name") ? "Mudou o nome" : "Mudou a configuração", this::changed);
+        put("eula", request -> {
+            request.body.addProperty("user", request.account.username());
+            daemon.ask("/eula", request.body);
+            log(request, "servidor", "Aceitou a EULA", "");
+            return new JsonObject();
+        });
         act("reinstall", "servidor", request -> "Mandou reinstalar", request -> "");
         act("save", "arquivo", request -> request.body.has("version") ? "Editou" : "Criou", request -> request.text("path"));
         act("folder", "arquivo", request -> "Criou a pasta", request -> request.text("path"));

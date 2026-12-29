@@ -204,12 +204,13 @@ final class Server {
         Software software = servers.software(one.software);
         int port = one.port;
         if (one.launch.contains("-jar") && !folder.has(one.launch.get(one.launch.indexOf("-jar") + 1))) {
-            throw new IllegalArgumentException(one.software.equals("custom") ? "Falta o programa: envie o server.jar em Arquivos." : "O programa do servidor não está mais na pasta: reinstale em Configurações, Programa.");
+            if (one.software.equals("custom")) throw new IllegalArgumentException("Falta o programa: envie o server.jar em Arquivos.");
+            throw new Refused("O programa do servidor não está mais na pasta: reinstale em Configurações, Programa.", Causes.Fix.PROGRAM);
         }
         try (ServerSocket socket = new ServerSocket()) {
             socket.bind(one.internal ? new InetSocketAddress(InetAddress.getLoopbackAddress(), port) : new InetSocketAddress(port));
         } catch (IOException e) {
-            throw new IllegalArgumentException("A porta " + port + " já está em uso por outro programa.");
+            throw new Refused("A porta " + port + " já está em uso por outro programa.", Causes.Fix.PORT);
         }
         touched = false; //before it reads anything: what changes from here on may be late
         if (!read(definition -> definition.options).isEmpty()) {
@@ -244,6 +245,16 @@ final class Server {
     /** Its files changed, and it only sees it when it starts again. */
     void touch() {
         if (unit.state() != Unit.State.OFF) touched = true;
+    }
+
+    /** Somebody read it and agreed. */
+    synchronized void acceptEula(String who) throws IOException {
+        if (busy != null) throw new IllegalArgumentException(busy + ". Espere acabar.");
+        Properties.acceptEula(folder);
+        change(one -> {
+            one.eulaBy = who;
+            one.eulaAt = System.currentTimeMillis();
+        });
     }
 
     // ---- the options of the game

@@ -62,6 +62,12 @@ final class Javas {
         return enough;
     }
 
+    /** The one closest to what the program said that it takes, null if there is none here. @param least and @param most 0 for what wasn't said */
+    Integer between(int least, int most) {
+        Integer one = least > 0 ? found.ceilingKey(least) : most > 0 ? found.floorKey(most) : null;
+        return one == null || most > 0 && one > most ? null : one;
+    }
+
     Path program(int number) {
         Path program = found.get(number);
         if (program == null) throw new IllegalArgumentException("O Java " + number + " não está nesta máquina. Escolha outro em Configurações, Programa.");

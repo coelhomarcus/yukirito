@@ -313,6 +313,14 @@ class ServersTest {
             assertTrue(fine.crashes().isEmpty(), "somebody typed stop: it stays off");
             assertEquals(null, fine.problem());
             fine.close();
+            ended.clear();
+            Unit eula = unit("echo 'You need to agree to the EULA in order to run the server.'; exit 0", false, ended);
+            eula.start();
+            until(() -> !ended.isEmpty());
+            assertEquals(Causes.Fix.EULA, eula.cause().fix());
+            assertEquals(eula.problem(), eula.why());
+            assertTrue(eula.crashes().isEmpty());
+            eula.close();
         } finally {
             System.arraycopy(before, 0, Unit.PAUSES, 0, before.length);
         }

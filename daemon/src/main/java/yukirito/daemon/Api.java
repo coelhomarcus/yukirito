@@ -158,8 +158,14 @@ final class Api {
             servers.change(one, body);
             return details(one);
         });
+        own("/eula", (one, body) -> {
+            one.acceptEula(body.has("user") ? body.get("user").getAsString() : "");
+            return new JsonObject();
+        });
         own("/reinstall", (one, body) -> {
-            one.install(false);
+            boolean start = body.has("start") && body.get("start").getAsBoolean();
+            if (start && one.unit.state() == Unit.State.OFF) one.turn("stop"); //it may be waiting to try again
+            one.install(start);
             return new JsonObject();
         });
         own("/delete", (one, body) -> {
@@ -334,7 +340,9 @@ final class Api {
         if (one.isOutdated()) json.addProperty("outdated", true);
         if (one.busy() != null) json.addProperty("busy", one.busy());
         if (one.missing() > 0 && unit.state() != Unit.State.ON) json.addProperty("missing", one.missing());
-        if (unit.problem() != null) json.addProperty("problem", unit.problem());
+        if (unit.why() != null) json.addProperty("problem", unit.why());
+        JsonObject fix = one.read(definition -> definition.install) == Definition.Install.READY ? servers.fix(one, unit.cause()) : null;
+        if (fix != null) json.add("fix", fix);
         List<Long> crashes = unit.crashes();
         if (!crashes.isEmpty()) {
             json.addProperty("crashes", crashes.size());

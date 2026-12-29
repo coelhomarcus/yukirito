@@ -26,6 +26,7 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 - **From GitHub**: a repository with a `yukirito.json` becomes a whole network of servers, and each new version of it arrives with one button. See [servers from GitHub](docs/GITHUB.md).
 - **Console** live, with colors, search, warnings and errors apart, and the RAM, processor and disk each server uses.
 - **History** of the RAM, the processor and the players, for the last 7 days.
+- **The reason of a crash** in plain words, with a button that solves it, such as changing the Java or giving more RAM.
 - **Notices on Discord** when a server crashes and doesn't come back, a backup fails, the disk is filling or GitHub has a new version.
 - **Players** online with the head of their skin, which opens in 3D, and the whitelist, operators and bans.
 - **Server list** drawn as the game does it: edit the message with its colors and send any picture as the icon.

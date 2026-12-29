@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
 import java.io.IOException;
+import java.net.ServerSocket;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -395,6 +396,51 @@ final class Servers {
         int port = Math.max(wanted, 25601);
         while (taken.contains(port) || others.contains(port) || port == ports.own() || ports.all().contains(port)) port++;
         return port;
+    }
+
+    /** What the button does about why it doesn't start, with what it changes to. Null if there is nothing to press. */
+    synchronized JsonObject fix(Server server, Causes.Cause cause) {
+        if (cause == null || cause.fix() == null) return null;
+        JsonObject json = new JsonObject();
+        json.addProperty("kind", cause.fix().name());
+        Definition one = server.read(definition -> definition);
+        switch (cause.fix()) {
+            case JAVA -> {
+                Integer java = cause.least() + cause.most() > 0 ? javas.between(cause.least(), cause.most()) : one.needs > 0 ? javas.between(one.needs, 0) : null;
+                if (java == null || java == one.java || one.java == 0 && java.equals(javas.between(Math.max(one.needs, 1), 0))) return null;
+                json.addProperty("java", java);
+            }
+            case MEMORY -> {
+                int more = (one.memory * 3 / 2 + 511) / 512 * 512, room = room(server);
+                while (room >= 0 && more > one.memory && Server.reserve(more, one.needs) > room) more -= 512;
+                if (more > one.memory) json.addProperty("memory", more);
+            }
+            case PORT -> {
+                List<Integer> taken = taken(null);
+                Stream<Integer> all = one.internal ? Stream.iterate(25601, port -> port < 26000, port -> port + 1).filter(port -> !ports.all().contains(port) && port != ports.own()) : ports.all().stream();
+                Integer port = all.filter(each -> !taken.contains(each) && isFree(each)).findFirst().orElse(null);
+                if (port == null) return null;
+                json.addProperty("port", port);
+            }
+            case PROGRAM -> {
+                if (one.software.equals("custom")) return null;
+            }
+            case FLAGS -> {
+                if (one.flags.isBlank()) return null;
+            }
+            default -> {
+            }
+        }
+        return json;
+    }
+
+    /** If no program of the machine is on it. */
+    private static boolean isFree(int port) {
+        try (ServerSocket socket = new ServerSocket(port)) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /** The one asked for, or with a number after it. */

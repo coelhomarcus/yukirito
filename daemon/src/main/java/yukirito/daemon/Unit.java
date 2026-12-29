@@ -54,11 +54,17 @@ final class Unit {
     private final Launch launch;
     private boolean wanted, closed, restarting, pausing;
     private int tries;
+    /** The number of the first line it printed since the last start. */
+    private long first;
+    /** If it got to be ready since then. */
+    private volatile boolean came;
     private Process process;
     private volatile State state = State.OFF;
     private volatile long since = System.currentTimeMillis(), launched;
     /** Why it is off without anybody having asked, null if it was asked. */
     private volatile String problem;
+    /** The last known reason for it to end, until it is started again. */
+    private volatile Causes.Cause cause;
     /** When it ended by an error in the last day, oldest first. */
     private final Deque<Long> crashes = new ArrayDeque<>();
 
@@ -85,6 +91,17 @@ final class Unit {
         return problem;
     }
 
+    /** Why it is off, also while it waits to try again. */
+    String why() {
+        Causes.Cause known = cause;
+        return problem != null || known == null || state != State.OFF ? problem : known.text();
+    }
+
+    /** Null if it isn't known, or it is up. */
+    Causes.Cause cause() {
+        return state == State.OFF ? cause : null;
+    }
+
     synchronized long pid() {
         return process != null && process.isAlive() ? process.pid() : 0;
     }
@@ -102,6 +119,7 @@ final class Unit {
         wanted = true;
         tries = 0;
         problem = null;
+        cause = null;
         pausing = false;
         if (state == State.STOPPING) restarting = true;
         notifyAll();
@@ -111,6 +129,7 @@ final class Unit {
         wanted = false;
         restarting = false;
         problem = null;
+        cause = null;
         end();
         notifyAll();
     }
@@ -128,6 +147,7 @@ final class Unit {
         wanted = false;
         restarting = false;
         problem = null;
+        cause = null;
         if (process != null && process.isAlive()) {
             set(State.STOPPING);
             process.destroyForcibly();
@@ -202,21 +222,24 @@ final class Unit {
                     } else if (again && lived >= SHORT[0]) {
                         tries = 0;
                         say("Desligou sozinho. Ligando de novo.");
-                    } else if (well && !again) { //somebody typed stop
+                    } else if (well && !again) { //somebody typed stop, or it says why it can't go on, as without the EULA
                         wanted = false;
                         over = true;
+                        cause = came ? null : Causes.of(printed());
+                        if (cause != null) say("Ficou desligado. " + (problem = cause.text()));
                     } else {
                         if (failure == null) crashes.add(System.currentTimeMillis());
                         if (steady) tries = 0;
-                        String cause = failure != null ? failure : well ? "Desligou logo depois de ligar." : Causes.of(console.last(200));
+                        if (failure == null) cause = well && came ? null : Causes.of(printed());
+                        String why = failure != null ? failure : cause != null ? cause.text() : well ? "Desligou logo depois de ligar." : null;
                         if (failure != null || tries == PAUSES.length) {
                             wanted = false;
                             over = true;
-                            problem = cause != null ? cause : "Caiu " + (tries + 1) + " vezes seguidas. O motivo está no console.";
+                            problem = why != null ? why : "Caiu " + (tries + 1) + " vezes seguidas. O motivo está no console.";
                             say("Ficou desligado. " + problem);
                         } else {
                             long pause = PAUSES[tries++];
-                            say("Caiu (código " + code + ")." + (cause == null ? "" : " " + cause) + " Tentativa " + tries + " de " + PAUSES.length + " em " + pause / 1000 + " segundos.");
+                            say("Caiu (código " + code + ")." + (why == null ? "" : " " + why) + " Tentativa " + tries + " de " + PAUSES.length + " em " + pause / 1000 + " segundos.");
                             pausing = true;
                             for (long end = System.currentTimeMillis() + pause, left = pause; wanted && !closed && pausing && left > 0; left = end - System.currentTimeMillis()) wait(left);
                         }
@@ -228,9 +251,17 @@ final class Unit {
         }
     }
 
+    /** The last lines of this time only: what was wrong before may already be right. */
+    private List<String> printed() throws InterruptedException {
+        List<String> lines = console.after(first, 0).lines();
+        return lines.subList(Math.max(0, lines.size() - 200), lines.size());
+    }
+
     /** @return why it did not even start, null if it did */
     private String launch() {
         launched = System.currentTimeMillis();
+        first = console.next();
+        came = false;
         try {
             ProcessBuilder builder = launch.prepare(); //without the lock: it reads and writes files
             synchronized (this) {
@@ -242,6 +273,7 @@ final class Unit {
             }
             return null;
         } catch (IOException | IllegalArgumentException e) {
+            cause = e instanceof Refused refused ? new Causes.Cause(e.getMessage(), refused.fix, 0, 0) : null;
             return e instanceof IllegalArgumentException ? e.getMessage() : "Não deu para ligar: " + e.getMessage();
         }
     }
@@ -279,6 +311,7 @@ final class Unit {
     private void ready() {
         synchronized (this) {
             if (state != State.STARTING) return;
+            came = true;
             set(State.ON);
         }
         launch.ready();
