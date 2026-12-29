@@ -106,7 +106,8 @@ final class Api {
         json("/versions", this::versions);
         json("/create", body -> {
             Modpacks.Choice pack = chosen(body, "pack");
-            JsonObject made = answer("id", servers.create(body, pack).id);
+            JsonObject brought = body.has("brought") ? body.getAsJsonObject("brought") : null;
+            JsonObject made = answer("id", servers.create(body, brought == null ? pack : servers.imports().pack(brought.get("id").getAsString(), modpacks)).id);
             if (pack != null) made.addProperty("pack", pack.pack().title() + " " + pack.pack().version());
             return made;
         });
@@ -296,6 +297,15 @@ final class Api {
         own("/restore", (one, body) -> {
             backups.restore(one, body.get("name").getAsString());
             return backups.list(one);
+        });
+        own("/exported", (one, body) -> servers.exports().status(one));
+        own("/export", (one, body) -> {
+            servers.exports().begin(one, body.get("variables").getAsBoolean());
+            return servers.exports().status(one);
+        });
+        own("/dropexport", (one, body) -> {
+            servers.exports().drop(one);
+            return servers.exports().status(one);
         });
         own("/agenda", (one, body) -> agenda.list(one));
         own("/setagenda", agenda::save);
@@ -763,7 +773,7 @@ final class Api {
     /** A file of the server, one of its backups or what who plays has to install. */
     private void download(HttpExchange exchange, Map<String, String> asked) throws IOException {
         Server one = servers.get(asked.get("server"));
-        try (SeekableByteChannel channel = asked.containsKey("backup") ? Files.newByteChannel(backups.file(one, asked.get("backup"))) : asked.containsKey("players") ? Files.newByteChannel(players.file(one, asked.get("players"))) : one.folder.read(asked.get("path"))) {
+        try (SeekableByteChannel channel = asked.containsKey("backup") ? Files.newByteChannel(backups.file(one, asked.get("backup"))) : asked.containsKey("export") ? Files.newByteChannel(servers.exports().file(one)) : asked.containsKey("players") ? Files.newByteChannel(players.file(one, asked.get("players"))) : one.folder.read(asked.get("path"))) {
             long size = channel.size();
             exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
             exchange.sendResponseHeaders(200, size == 0 ? -1 : size);

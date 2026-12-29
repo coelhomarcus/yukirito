@@ -455,7 +455,7 @@ final class Server {
             }
             Definition.Brought came = read(one -> one.brought);
             if (came != null) {
-                say("Trazendo os arquivos do servidor que você enviou.");
+                say("Importando os arquivos do servidor que você enviou.");
                 servers.imports().place(this, came, workshop);
             }
             Definition.Pack pack = read(one -> one.pack);

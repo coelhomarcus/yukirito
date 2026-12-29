@@ -45,6 +45,7 @@ final class Servers {
     final Memory meter = new Memory();
     private final OwnPacks packs;
     private final Imports imports;
+    private final Exports exports;
     private final Notices notices;
     private volatile boolean closing;
     private volatile Projects projects;
@@ -60,6 +61,7 @@ final class Servers {
         this.memory = memory;
         packs = new OwnPacks(this);
         imports = new Imports(this);
+        exports = new Exports(this);
         notices = new Notices(this.data);
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
@@ -76,6 +78,7 @@ final class Servers {
         }
         load();
         imports.sweep();
+        exports.sweep(true);
     }
 
     private void load() throws IOException {
@@ -116,6 +119,7 @@ final class Servers {
                 try {
                     Thread.sleep(3_600_000);
                     imports.sweep();
+                    exports.sweep(false);
                 } catch (InterruptedException e) {
                     return;
                 } catch (IOException e) {
@@ -206,6 +210,11 @@ final class Servers {
         return imports;
     }
 
+    /** The servers that somebody is taking to another place. */
+    Exports exports() {
+        return exports;
+    }
+
     Usage usage() {
         return usage;
     }
@@ -286,7 +295,7 @@ final class Servers {
         return create(body, null);
     }
 
-    /** @param chosen the modpack that says the program and the version, null for none */
+    /** @param chosen the modpack that says the program and the version, or that one from another place already has. Null for none */
     synchronized Server create(JsonObject body, Modpacks.Choice chosen) throws IOException {
         Server server = add(body, chosen, null);
         try {
@@ -341,7 +350,9 @@ final class Servers {
         Files.deleteIfExists(data.resolve("servers").resolve(server.id + ".json"));
     }
 
-    private Server add(JsonObject body, Modpacks.Choice chosen, Definition.Origin origin) throws IOException {
+    private Server add(JsonObject body, Modpacks.Choice pack, Definition.Origin origin) throws IOException {
+        Modpacks.Choice chosen = body.has("brought") ? null : pack;
+        List<String> notes = List.of();
         if (closing) throw new IllegalArgumentException("O daemon está desligando.");
         Definition one = new Definition();
         one.name = checkName(body.get("name").getAsString(), null);
@@ -362,14 +373,16 @@ final class Servers {
             one.eulaAt = System.currentTimeMillis();
         }
         if (body.has("brought")) {
-            imports.choose(one, body, use -> {
-                JsonObject port = new JsonObject();
-                port.addProperty("port", 0);
-                port.addProperty("use", use);
+            notes = imports.choose(one, body, pack, wanted -> {
+                List<Integer> taken = taken(null);
                 JsonArray extra = new JsonArray();
-                extra.add(port);
-                one.extra = checkExtra(extra, one.port, null);
-                return one.extra.getFirst().port();
+                for (Definition.Extra each : wanted) {
+                    JsonObject port = new JsonObject();
+                    port.addProperty("port", each.port() != one.port && ports.all().contains(each.port()) && !taken.contains(each.port()) ? each.port() : 0);
+                    port.addProperty("use", each.use());
+                    extra.add(port);
+                }
+                return one.extra = checkExtra(extra, one.port, null);
             });
         }
         if (body.has("backup") && body.get("backup").getAsBoolean()) one.schedules.add(Agenda.daily(one.schedules, all.values()));
@@ -379,7 +392,9 @@ final class Servers {
             one.again = origin.wish().again();
             one.environment = new LinkedHashMap<>(origin.wish().variables());
         }
-        return add(one);
+        Server server = add(one);
+        notes.forEach(server::say);
+        return server;
     }
 
     /** With an id, a user and a folder of its own. */
@@ -559,7 +574,7 @@ final class Servers {
         return flags;
     }
 
-    private static Map<String, String> checkEnvironment(JsonObject given) {
+    static Map<String, String> checkEnvironment(JsonObject given) {
         Map<String, String> environment = new LinkedHashMap<>();
         if (given.size() > MOST_VARIABLES) throw new IllegalArgumentException("São variáveis demais.");
         given.asMap().forEach((name, value) -> {
@@ -581,6 +596,7 @@ final class Servers {
         Folder.erase(backups(server));
         Files.deleteIfExists(data.resolve("logs").resolve(server.id + ".log"));
         Files.deleteIfExists(placed(server.id));
+        exports.drop(server);
         Files.deleteIfExists(data.resolve("servers").resolve(server.id + ".json")); //last, so that it can be tried again if something fails before
         usage.forgetAll(server.id);
         try {

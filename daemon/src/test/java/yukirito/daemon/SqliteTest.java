@@ -65,7 +65,7 @@ class SqliteTest {
         ByteArrayOutputStream zip = new ByteArrayOutputStream();
         try (Sqlite.Copies copies = Sqlite.copy(server, servers.copies(), 0)) {
             Zips.make(server.folder, List.of(""), zip, read -> {
-            }, copies);
+            }, copies, java.util.Map.of());
         }
         try (Stream<Path> left = Files.list(servers.copies())) {
             assertEquals(0, left.count(), "the copies go away");

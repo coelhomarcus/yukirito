@@ -60,6 +60,8 @@ final class Backups {
     private final Map<String, Integer> making = new ConcurrentHashMap<>();
     /** Those another server is being made from. */
     private final Set<String> copying = ConcurrentHashMap.newKeySet();
+    /** Those that are being exported. */
+    private final Set<String> exporting = ConcurrentHashMap.newKeySet();
     /** Why the last one failed. */
     private final Map<String, String> errors = new ConcurrentHashMap<>();
 
@@ -90,6 +92,7 @@ final class Backups {
         Integer read = making.get(server.id);
         if (read != null) answer.addProperty("making", read);
         if (copying.contains(server.id)) answer.addProperty("copying", true);
+        if (exporting.contains(server.id)) answer.addProperty("exporting", true);
         if (errors.containsKey(server.id)) answer.addProperty("error", errors.get(server.id));
         if (server.busy() != null) answer.addProperty("busy", server.busy());
         return answer;
@@ -163,7 +166,7 @@ final class Backups {
     }
 
     private IllegalArgumentException busy(Server server) {
-        return new IllegalArgumentException(copying.contains(server.id) ? "Ele está sendo duplicado. Espere acabar." : "Já tem um backup sendo feito.");
+        return new IllegalArgumentException(copying.contains(server.id) ? "Ele está sendo duplicado. Espere acabar." : exporting.contains(server.id) ? "Ele está sendo exportado. Espere acabar." : "Já tem um backup sendo feito.");
     }
 
     private String make(Server server, String title, boolean locked, boolean world) throws IOException {
@@ -181,14 +184,7 @@ final class Backups {
             paused = pause(server);
             try (Sqlite.Copies copies = databases(server);
                  OutputStream output = Files.newOutputStream(file)) {
-                long[] checked = {0};
-                Zips.make(server.folder, what, output, read -> {
-                    int megabytes = (int) (read >> 20);
-                    making.put(server.id, megabytes);
-                    if (megabytes < checked[0] + 64) return;
-                    checked[0] = megabytes;
-                    if (folder.toFile().getUsableSpace() < LEAST_DISK) throw new IllegalStateException("O disco está cheio.");
-                }, copies);
+                Zips.make(server.folder, what, output, watch(server, folder), copies, Map.of());
             }
             label(server, name, title, locked, Program.of(server));
             Files.move(file, folder.resolve(name + ".zip"), StandardCopyOption.ATOMIC_MOVE);
@@ -202,6 +198,46 @@ final class Backups {
             if (paused) server.unit.command("save-on");
             if (file != null) Files.deleteIfExists(file);
             making.remove(server.id);
+        }
+    }
+
+    /** Keeps how much was already read, and stops before the disk is full. */
+    private LongConsumer watch(Server server, Path folder) {
+        long[] checked = {0};
+        return read -> {
+            int megabytes = (int) (read >> 20);
+            making.put(server.id, megabytes);
+            if (megabytes < checked[0] + 64) return;
+            checked[0] = megabytes;
+            if (folder.toFile().getUsableSpace() < LEAST_DISK) throw new IllegalStateException("O disco está cheio.");
+        };
+    }
+
+    // ---- everything of a server, for the Exports
+
+    /** Nothing else is made of it until releaseExport. */
+    void reserveExport(Server server) {
+        reserve(server);
+        exporting.add(server.id);
+    }
+
+    void releaseExport(Server server) {
+        exporting.remove(server.id);
+        making.remove(server.id);
+    }
+
+    /** How much was already read, in megabytes, null if it isn't being exported. */
+    Integer exporting(Server server) {
+        return exporting.contains(server.id) ? making.get(server.id) : null;
+    }
+
+    /** The same as in a backup of everything. @param more what goes with it at the root, by its name */
+    void export(Server server, Path file, Map<String, Path> more) throws IOException {
+        boolean paused = pause(server);
+        try (Sqlite.Copies copies = databases(server); OutputStream output = Files.newOutputStream(file)) {
+            Zips.make(server.folder, List.of(""), output, watch(server, file.getParent()), copies, more);
+        } finally {
+            if (paused) server.unit.command("save-on");
         }
     }
 

@@ -37,15 +37,20 @@ final class Zips {
 
     /** @param paths each one with all that is inside of it; an empty one is the whole folder @param progress hears how many bytes were read */
     static void make(Folder folder, List<String> paths, OutputStream output, LongConsumer progress) throws IOException {
-        make(folder, paths, output, progress, Sqlite.Copies.NONE);
+        make(folder, paths, output, progress, Sqlite.Copies.NONE, Map.of());
     }
 
-    /** @param copies what goes in place of the databases of the server, by their path in it */
-    static void make(Folder folder, List<String> paths, OutputStream output, LongConsumer progress, Sqlite.Copies copies) throws IOException {
+    /** @param copies what goes in place of the databases of the server, by their path in it @param more files of the daemon that go at the root, by their name, in place of those of the server */
+    static void make(Folder folder, List<String> paths, OutputStream output, LongConsumer progress, Sqlite.Copies copies, Map<String, Path> more) throws IOException {
         ZipOutputStream zip = new ZipOutputStream(output, StandardCharsets.UTF_8);
         zip.setLevel(Deflater.BEST_SPEED);
         long[] total = {0};
         byte[] buffer = new byte[1 << 16];
+        for (Map.Entry<String, Path> each : more.entrySet()) {
+            zip.putNextEntry(new ZipEntry(each.getKey()));
+            Files.copy(each.getValue(), zip);
+            zip.closeEntry();
+        }
         for (String path : paths) {
             List<String> parts = Folder.parts(path);
             String name = parts.isEmpty() ? "" : parts.getLast();
@@ -58,7 +63,7 @@ final class Zips {
                     add(zip, full + "/", entry);
                     return;
                 }
-                if (copies.leavesOut(full)) return;
+                if (copies.leavesOut(full) || more.containsKey(full)) return;
                 ZipEntry one = new ZipEntry(full);
                 one.setTime(entry.modified());
                 zip.putNextEntry(one);
