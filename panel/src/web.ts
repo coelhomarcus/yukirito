@@ -4,6 +4,7 @@ import type {AddressInfo} from 'node:net'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 import type {Accounts} from './accounts'
+import {browserOf} from './browsers'
 import type {Daemon} from './daemon'
 import {nameOf as fileOf, PAGE, type Page, policy} from './page'
 import {Refusal} from './refusal'
@@ -38,9 +39,9 @@ export function serve(page: Page, accounts: Accounts, store: Kept, daemon: Daemo
       if (!upload && !Object.hasOwn(routes, path)) throw new Refusal(404, 'Endereço desconhecido.')
       //other sites can neither send this header nor this method without being asked first, and nobody answers them
       if (request.method !== 'POST' || request.headers['x-yukirito'] === undefined || !isSameOrigin(request)) throw new Refusal(403, 'Pedido recusado.')
-      const token = cookieOf(request), who = await accounts.of(token)
+      const token = cookieOf(request), browser = browserOf(request.headers['user-agent']), who = await accounts.of(token, {ip: ipOf(request), browser})
       if (!who && !OPEN.has(path)) throw new Refusal(401, 'Sua sessão acabou. Entre de novo.')
-      const asked = new Asked(path as Path, upload ? {} : await bodyOf(request, who ? LARGEST_FILE : LARGEST), ipOf(request), token, who, request.headers.origin)
+      const asked = new Asked(path as Path, upload ? {} : await bodyOf(request, who ? LARGEST_FILE : LARGEST), ipOf(request), token, who, request.headers.origin, browser)
       const answer = upload ? await receive(asked, request) : await (routes[path as Path] as (asked: Asked) => Promise<object>)(asked)
       if (asked.session !== undefined) response.setHeader('Set-Cookie', `${COOKIE}=${asked.session}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${asked.session ? WEEK : 0}${local ? '' : '; Secure'}`)
       send(response, 200, JSON_TYPE, JSON.stringify(answer))
@@ -68,7 +69,7 @@ export function serve(page: Page, accounts: Accounts, store: Kept, daemon: Daemo
     const gone = new AbortController()
     response.on('close', () => gone.abort())
     try {
-      const token = cookieOf(request), who = await accounts.of(token)
+      const token = cookieOf(request), who = await accounts.of(token, {ip: ipOf(request), browser: browserOf(request.headers['user-agent'])})
       if (!who) throw new Refusal(401, 'Sua sessão acabou. Entre de novo no painel.')
       if (request.method !== 'GET') throw new Refusal(403, 'Pedido recusado.')
       const query = queryOf(request), server = query.get('server'), kind = query.has('backup') ? 'backup' : query.has('players') ? 'players' : 'path', what = query.get(kind)

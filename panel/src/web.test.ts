@@ -2,7 +2,7 @@ import {afterAll, beforeAll, beforeEach, expect, spyOn, test} from 'bun:test'
 import {Accounts} from './accounts'
 import {Daemon} from './daemon'
 import {PAGE, type Page} from './page'
-import type {Account, Done, Kept, Search} from './store'
+import type {Account, Done, From, Kept, Search} from './store'
 import {StoreError} from './store'
 import {code} from './totp'
 import {serve} from './web'
@@ -12,7 +12,7 @@ const PASSWORD = 'uma senha de teste', FILE = new Uint8Array(3 << 20).map((_, i)
 /** The same as the tables, in memory. */
 class Memory implements Kept {
   accounts: Account[] = []
-  sessions = new Map<string, number>()
+  open = new Map<string, From & {account: number, id: number, seen: number}>()
   done: Done[] = []
   down = false
 
@@ -26,7 +26,12 @@ class Memory implements Kept {
     return true
   }
   account = async (username: string) => this.accounts.find(one => one.username.toLowerCase() === username.toLowerCase())
-  ofSession = async (hash: string) => this.accounts.find(one => one.id === this.sessions.get(hash))
+  async ofSession(hash: string) {
+    const session = this.open.get(hash), account = this.accounts.find(one => one.id === session?.account)
+    return account && {account, seen: session!.seen}
+  }
+  async see(hash: string, from: From) { Object.assign(this.open.get(hash)!, from, {seen: Date.now()}) }
+  sessions = async (account: number, hash: string) => [...this.open].filter(([, one]) => one.account === account).map(([key, {id, seen, ip, browser}]) => ({id, since: 0, seen, ip, browser, own: key === hash}))
   async useCode(id: number, step: number) {
     const account = this.accounts.find(one => one.id === id)!
     if (account.totpStep >= step) return false
@@ -34,9 +39,14 @@ class Memory implements Kept {
     return true
   }
   async setPassword(id: number, password: string) { this.accounts.find(one => one.id === id)!.password = password }
-  async addSession(hash: string, id: number) { this.sessions.set(hash, id) }
-  async endSession(hash: string) { this.sessions.delete(hash) }
-  async endOtherSessions(_: number, hash: string) { for (const other of this.sessions.keys()) if (other !== hash) this.sessions.delete(other) }
+  async setSecret(id: number, secret: string, totpStep: number) { Object.assign(this.accounts.find(one => one.id === id)!, {secret, totpStep}) }
+  async addSession(hash: string, account: number, from: From) { this.open.set(hash, {...from, account, id: this.open.size + 1, seen: Date.now()}) }
+  async endSession(hash: string) { this.open.delete(hash) }
+  async endSessionOf(account: number, id: number) {
+    const found = [...this.open].find(([, one]) => one.account === account && one.id === id)
+    return !!found && this.open.delete(found[0])
+  }
+  async endOtherSessions(_: number, hash: string) { for (const other of this.open.keys()) if (other !== hash) this.open.delete(other) }
   async removeAccounts() { this.accounts = [] }
   async log(entry: Done) { this.done.push(entry) }
   entries = async ({kind}: Search, count: number) => this.done.map((one, i) => ({...one, id: i + 1, at: 0})).filter(one => !kind || one.kind === kind).reverse().slice(0, count)
@@ -98,7 +108,7 @@ test('the first account is made with the code of the log, and only once', async 
   expect(await (await post('session')).json()).toEqual({stage: 'login'})
   expect((await post('setup', {code: 'AAAA-AAAA-AAAA', user: 'outra', password: PASSWORD})).status).toBe(409)
   expect(store.accounts[0]!.password).not.toContain(PASSWORD)
-  expect([...store.sessions.keys()].join()).not.toContain(cookie.split('=')[1]!)
+  expect([...store.open.keys()].join()).not.toContain(cookie.split('=')[1]!)
 })
 test('coming in takes the password and a code that was never used', async () => {
   const {secret} = await enter(), login = (password: string, totp: string) => post('login', {user: 'Maria', password, totp})
@@ -127,6 +137,35 @@ test('another password puts the others out, and leaving ends the session', async
   expect([(await post('state', {}, {Cookie: other})).status, (await post('state', {}, {Cookie: cookie})).status]).toEqual([401, 200])
   expect((await post('logout', {}, {Cookie: cookie})).headers.get('set-cookie')).toContain('Max-Age=0')
   expect((await post('state', {}, {Cookie: cookie})).status).toBe(401)
+})
+
+test('the sessions are shown without what opens them, and each one can be ended', async () => {
+  const {cookie, secret} = await enter(), as = {Cookie: cookie}
+  const phone = {'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'}
+  const other = (await post('login', {user: 'maria', password: PASSWORD, totp: code(secret, step())}, phone)).headers.get('set-cookie')!.split(';')[0]!
+  const answer = await (await post('sessions', {}, as)).json()
+  expect(answer.sessions.map((one: any) => [one.id, one.own, Object.keys(one).sort().join()])).toEqual([[1, true, 'browser,id,ip,own,seen,since'], [2, false, 'browser,id,ip,own,seen,since']])
+  expect(answer.sessions[1].browser).toBe('Safari no iPhone')
+  for (const [id, status] of [['a', 400], [9, 404], [2, 200]] as const) expect((await post('endsession', {id}, as)).status).toBe(status)
+  expect([(await post('state', {}, {Cookie: other})).status, (await post('state', {}, as)).status]).toEqual([401, 200])
+  store.open.values().next().value!.seen = 0
+  await post('state', {}, {...as, ...phone})
+  expect(store.open.values().next().value!.browser).toBe('Safari no iPhone')
+})
+test('the app is changed with the password, and only after its first code', async () => {
+  const {cookie, secret} = await enter(), as = {Cookie: cookie}
+  expect((await post('confirmapp', {totp: '000000'}, as)).status).toBe(409)
+  expect((await post('newapp', {current: 'errada'}, as)).status).toBe(403)
+  expect((await post('newapp', {current: PASSWORD})).status).toBe(401)
+  const fresh = await (await post('newapp', {current: PASSWORD}, as)).json()
+  expect(fresh.qr).toStartWith('<svg')
+  expect((await post('confirmapp', {totp: code(secret, step())}, as)).status).toBe(403)
+  const other = (await post('login', {user: 'maria', password: PASSWORD, totp: code(secret, step())})).headers.get('set-cookie')!.split(';')[0]!
+  expect((await post('confirmapp', {totp: code(fresh.secret, step() - 1)}, as)).status).toBe(200)
+  expect([(await post('state', {}, {Cookie: other})).status, (await post('state', {}, as)).status]).toEqual([401, 200])
+  expect((await post('confirmapp', {totp: code(fresh.secret, step())}, as)).status).toBe(409)
+  expect((await post('login', {user: 'maria', password: PASSWORD, totp: code(secret, step() + 1)})).status).toBe(403)
+  expect((await post('login', {user: 'maria', password: PASSWORD, totp: code(fresh.secret, step())})).status).toBe(200)
 })
 
 test('nobody gets in without a session, nor from another site', async () => {

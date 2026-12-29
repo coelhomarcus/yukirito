@@ -1,8 +1,10 @@
 import type {SQL} from 'bun'
-import type {LogEntry} from '../web/src/api/types'
+import type {LogEntry, OpenSession} from '../web/src/api/types'
 
 /** @property totpStep the last code that was accepted */
 export interface Account { id: number, username: string, password: string, secret: string, totpStep: number }
+/** From where somebody is in. @property browser in words */
+export interface From { ip: string, browser: string }
 /** What somebody did. `server` is the id of the one it was done to, empty for none, and `name` what that one was called then. */
 export type Done = Omit<LogEntry, 'id' | 'at'>
 /**
@@ -43,8 +45,20 @@ export class Store {
     return accountOf(await this.#ask(sql => sql`SELECT * FROM accounts WHERE lower(username) = lower(${username}::text)`))
   }
 
+  /** @return with when it was last seen, 0 for one that never said from which browser it is */
   async ofSession(tokenHash: string) {
-    return accountOf(await this.#ask(sql => sql`SELECT a.* FROM accounts a JOIN sessions s ON s.account_id = a.id WHERE s.token_hash = ${tokenHash} AND s.expires_at > now()`))
+    const rows = await this.#ask<Rows>(sql => sql`SELECT a.*, s.seen_at, s.browser FROM accounts a JOIN sessions s ON s.account_id = a.id WHERE s.token_hash = ${tokenHash} AND s.expires_at > now()`), account = accountOf(rows)
+    return account && {account, seen: rows[0]!.browser ? rows[0]!.seen_at.getTime() as number : 0}
+  }
+
+  async see(tokenHash: string, {ip, browser}: From) {
+    await this.#ask(sql => sql`UPDATE sessions SET seen_at = now(), ip = ${ip}, browser = ${browser} WHERE token_hash = ${tokenHash}`)
+  }
+
+  /** The last used first. @param tokenHash of the one that asks */
+  async sessions(account: number, tokenHash: string): Promise<OpenSession[]> {
+    const rows = await this.#ask<Rows>(sql => sql`SELECT id, created_at, seen_at, ip, browser, token_hash = ${tokenHash}::text AS own FROM sessions WHERE account_id = ${account}::bigint AND expires_at > now() ORDER BY own DESC, seen_at DESC`)
+    return rows.map(row => ({id: Number(row.id), since: row.created_at.getTime(), seen: row.seen_at.getTime(), ip: row.ip, browser: row.browser, own: row.own}))
   }
 
   /** @return false if the code was used in the meantime */
@@ -56,13 +70,23 @@ export class Store {
     await this.#ask(sql => sql`UPDATE accounts SET password = ${password} WHERE id = ${account}::bigint`)
   }
 
-  async addSession(tokenHash: string, account: number) {
+  /** @param totpStep of the code that proved that the app has it */
+  async setSecret(account: number, secret: string, totpStep: number) {
+    await this.#ask(sql => sql`UPDATE accounts SET totp_secret = ${secret}, totp_step = ${totpStep}::bigint WHERE id = ${account}::bigint`)
+  }
+
+  async addSession(tokenHash: string, account: number, {ip, browser}: From) {
     await this.#ask(sql => sql`DELETE FROM sessions WHERE expires_at < now()`)
-    await this.#ask(sql => sql`INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (${tokenHash}, ${account}::bigint, now() + make_interval(days => ${DAYS}::int))`)
+    await this.#ask(sql => sql`INSERT INTO sessions (token_hash, account_id, expires_at, ip, browser) VALUES (${tokenHash}, ${account}::bigint, now() + make_interval(days => ${DAYS}::int), ${ip}, ${browser})`)
   }
 
   async endSession(tokenHash: string) {
     await this.#ask(sql => sql`DELETE FROM sessions WHERE token_hash = ${tokenHash}`)
+  }
+
+  /** @return false if there is no such one in this account */
+  async endSessionOf(account: number, id: number) {
+    return (await this.#ask(sql => sql`DELETE FROM sessions WHERE account_id = ${account}::bigint AND id = ${id}::bigint`)).count === 1
   }
 
   async endOtherSessions(account: number, tokenHash: string) {

@@ -18,7 +18,7 @@ export class Asked<P extends Path = Path> {
   session?: string
 
   /** @param who nobody, while not in yet */
-  constructor(readonly path: P, readonly body: Sent<P>, readonly ip: string, readonly token = '', readonly who?: Account, readonly origin?: string) {}
+  constructor(readonly path: P, readonly body: Sent<P>, readonly ip: string, readonly token = '', readonly who?: Account, readonly origin?: string, readonly browser = '') {}
 
   get account() {
     if (!this.who) throw new Refusal(401, 'Sua sessão acabou. Entre de novo.')
@@ -141,11 +141,11 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
       const {username, secret} = await accounts.setup(asked.text('code'), asked.text('user'), asked.text('password'), asked.ip)
       return {secret, qr: svg(link(username, secret))}
     },
-    confirm: async asked => enter(asked, await accounts.confirm(asked.text('totp'), asked.ip), 'Criou a conta'),
+    confirm: async asked => enter(asked, await accounts.confirm(asked.text('totp'), asked), 'Criou a conta'),
     login: async asked => {
       const user = asked.text('user')
       try {
-        return await enter(asked, await accounts.login(user, asked.text('password'), asked.text('totp'), asked.ip), 'Entrou')
+        return await enter(asked, await accounts.login(user, asked.text('password'), asked.text('totp'), asked), 'Entrou')
       } catch (e) {
         if (e instanceof Refusal) await store.log({user: /^[A-Za-z0-9_.-]{1,20}$/.test(user) ? user : '?', kind: 'acesso', action: 'Não conseguiu entrar', detail: '', server: '', name: '', ip: asked.ip})
         throw e
@@ -159,6 +159,23 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
     password: async asked => {
       await accounts.changePassword(asked.account, asked.token, asked.text('current'), asked.text('next'), asked.ip)
       await write(asked, 'acesso', 'Trocou a senha')
+      return {}
+    },
+    sessions: async asked => ({sessions: await accounts.sessions(asked.account, asked.token)}),
+    endsession: async asked => {
+      const id = asked.has('id') ? Number(asked.text('id')) : undefined
+      if (id !== undefined && !Number.isSafeInteger(id)) throw new Refusal(400, 'Pedido inválido.')
+      await accounts.end(asked.account, asked.token, id)
+      await write(asked, 'acesso', id === undefined ? 'Encerrou as outras sessões' : 'Encerrou uma sessão')
+      return {}
+    },
+    newapp: async asked => {
+      const secret = await accounts.newApp(asked.account, asked.text('current'), asked.ip)
+      return {secret, qr: svg(link(asked.account.username, secret))}
+    },
+    confirmapp: async asked => {
+      await accounts.confirmApp(asked.account, asked.token, asked.text('totp'), asked.ip)
+      await write(asked, 'acesso', 'Trocou o aplicativo autenticador')
       return {}
     },
     log: async asked => {

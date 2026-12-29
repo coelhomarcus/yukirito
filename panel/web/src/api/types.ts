@@ -373,6 +373,9 @@ export interface LogEntry {
 }
 export interface LogPage { entries: LogEntry[], more: boolean }
 
+/** Where somebody is in with the account. `own` is the one that asks. */
+export interface OpenSession { id: number, since: number, seen: number, ip: string, /** Like "Chrome no Windows". Empty for an old one, until it is used again. */ browser: string, own: boolean }
+
 export interface Session { stage: 'in' | 'setup' | 'login', user?: string }
 
 type None = Record<string, never>
@@ -454,6 +457,12 @@ export interface Calls {
   login: [{user: string, password: string, totp: string}, {user: string}]
   logout: [None, None]
   password: [{current: string, next: string}, None]
+  sessions: [None, {sessions: OpenSession[]}]
+  /** Without `id`, all but this one. */
+  endsession: [{id?: number}, None]
+  /** The secret of another authenticator app, which only counts after its first code goes in `confirmapp`. */
+  newapp: [{current: string}, {secret: string, qr: string}]
+  confirmapp: [{totp: string}, None]
   state: [None, State]
   log: [{before: number, search: string, kind: string, server: string}, LogPage]
   usage: [{server?: string, week?: true}, Usage]

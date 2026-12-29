@@ -2,11 +2,9 @@ import {useEffect, useState} from 'react'
 import {api} from '../api/client'
 import {Brand} from '../shell/Brand'
 import {Field, Input, Password, Sheet} from '../ui'
+import {Code, Scan} from './Code'
 
 const User = ({first}: {first?: boolean}) => <Field label="Usuário"><Input name="user" required autoFocus={first} autoComplete="username" autoCapitalize="none" spellCheck={false}/></Field>
-const Code = ({hint, first}: {hint?: string, first?: boolean}) => <Field label="Código de 6 números" hint={hint || 'Aparece no seu aplicativo autenticador, como o Google Authenticator.'}>
-  <Input className="tracking-[.25em]" name="totp" required autoFocus={first} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7}/></Field>
-
 /** The screen to sign in, or the one to create the first account. */
 export function Door({stage, entered}: {stage: 'login' | 'setup' | 'in', entered: () => void}) {
   const [pending, setPending] = useState<{secret: string, qr: string}>()
@@ -19,7 +17,7 @@ export function Door({stage, entered}: {stage: 'login' | 'setup' | 'in', entered
       <Field label="Código de instalação"><Input name="code" required autoFocus autoComplete="off" spellCheck={false} placeholder="ABCD-EFGH-IJKL"/></Field><User/>
       <Field label="Senha" hint="Pelo menos 8 caracteres. Quem tem esta senha controla todos os servidores."><Password name="password" required autoComplete="new-password" minLength={8}/></Field></Sheet>
     : <Sheet<'totp'> key="confirm" text="Leia o código abaixo com um aplicativo autenticador, como o Google Authenticator. Ele vai pedir um número a cada entrada." verb="Criar conta" send={values => api('confirm', values).then(entered)}>
-      <img className="mx-auto w-[190px] rounded-[18px] bg-white p-2.5" alt="Código QR para o aplicativo autenticador" src={'data:image/svg+xml,' + encodeURIComponent(pending.qr)}/><p className="text-soft">Não consegue ler? Digite esta chave no aplicativo:</p><code className="text-center text-base wrap-anywhere">{pending.secret.replace(/(.{4})(?=.)/g, '$1 ')}</code>
+      <Scan {...pending}/>
       <Code first hint="Os 6 números que o aplicativo mostra agora."/></Sheet>}</div>
   </div>
 }
