@@ -45,6 +45,14 @@ Everything is downloaded first, and then a backup is made. If anything fails, or
 - **Reinstalar** keeps the build that the modpack asked for, and doesn't touch the mods.
 - **What it doesn't do**: Quilt, and going to an older version of the modpack, except by a backup.
 
+### A modpack of your own
+
+**Enviar um .mrpack meu**, in the same page, takes a modpack that isn't on Modrinth, such as one exported by a launcher. It goes through the same checks as the others, and the program and the version come from it.
+
+- **The file is kept** in the daemon while a server or a backup has it, since **Reinstalar** and a restored backup need it.
+- **Another version** is sent by you, in **Mods**, **Enviar outra versão**. What changes and what stays is the same as below.
+- **The limit** is 2 GB. A modpack from CurseForge, which is a `.zip` with a `manifest.json`, isn't read.
+
 ### A newer version of the modpack
 
 **Mods** shows the modpack of the server and, when there is a newer version for the same program, **Atualizar o modpack**. The server has to be off. It suggests the newest one for the same Minecraft, and says so when the Minecraft changes too: the world is converted when the server starts, and only goes back by the backup. **O que mudou** has what the author wrote about each version between yours and the new one.
@@ -53,6 +61,14 @@ Everything is downloaded first, and then a backup is made. If anything fails, or
 - **What changes**: the mods of the modpack, and its files that are still as it brought them. What the new version no longer has is erased.
 - **What stays**: the world, the mods you added, and the files that changed here. Mods rewrite their own settings, so some of those stay too: the console lists every one that the new version wanted to change.
 - **What stays out**: the mods of the modpack that you had removed, unless another one needs them.
+
+### The pack for the players
+
+**Pacote para quem joga**, in **Mods**, makes a `.mrpack` with the program, the version of Minecraft and the mods that the server has now. Whoever will play opens it in a launcher that reads this format, such as the Modrinth App or Prism Launcher, and it downloads the rest.
+
+- **What goes**: the mods whose page on Modrinth says that the players need them, or doesn't say, and those that another one that goes asks for. One that isn't on Modrinth goes inside the file. The optional ones and those that only work in the server stay out. The window lists them all with the reason, and you change what you want.
+- **With a modpack**, it begins with everything the modpack has for the players, such as shaders and settings, without the mods that you removed or turned off, and with those you updated in the version the server has.
+- **It is a picture of now**: after changing the mods, download it and send it again.
 
 ### Mods that are missing
 
@@ -102,6 +118,7 @@ data/projects/<id>.json  a repository that has servers here, with the passwords 
 data/origins/<id>.json   what the repository put in a server, to know what changed since
 data/github.json         the key of the GitHub App, only if you connected GitHub
 data/backups/<id>/       its backups
+data/packs/<id>.mrpack   a modpack that you sent, while a server or a backup has it
 data/copies/             the databases being copied, only while a backup is made
 data/logs/<id>.log       the last lines of its console
 ```

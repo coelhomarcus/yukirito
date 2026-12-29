@@ -20,6 +20,9 @@ interface Software {
 
         Downloads downloads();
 
+        /** The file of a modpack that somebody sent. */
+        Path sent(Definition.Pack pack);
+
         /** On the console of the server. */
         void say(String text);
 

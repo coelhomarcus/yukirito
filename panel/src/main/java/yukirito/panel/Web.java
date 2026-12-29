@@ -91,6 +91,7 @@ final class Web {
         put("log", this::log);
         for (String path : List.of("usage", "software", "console", "details", "files", "file", "options", "icon", "players", "backups", "agenda", "github", "projects", "planproject", "dismissproject")) put(path, request -> daemon.ask("/" + path, request.body));
         for (String path : List.of("versions", "addons", "search", "project", "news", "changes", "releases", "modpacks", "modpack", "upgrades", "targets", "fates", "repositories", "preview", "absentproject", "lookproject")) put(path, request -> daemon.ask("/" + path, request.body, 60)); //these ask others
+        put("playerpack", request -> daemon.ask("/playerpack", request.body, 180)); //with a modpack, it is downloaded again
         put("skin", this::skin);
         put("create", this::create);
         put("upgrade", request -> version(request, "/upgrade", "Mandou atualizar o modpack"));
@@ -353,8 +354,9 @@ final class Web {
         Map<String, String> asked = query(request.exchange);
         String size = request.exchange.getRequestHeaders().getFirst("Content-Length");
         if (size == null) throw new Refusal(411, "Falta o tamanho do arquivo.");
-        JsonObject answer = daemon.send(only(asked, "server", "path", "id", "from", "total"), request.exchange.getRequestBody(), Long.parseLong(size));
-        if (answer.get("whole").getAsBoolean()) log(request, asked.get("server"), "arquivo", "Enviou", asked.get("path"));
+        boolean pack = !asked.containsKey("server"); //to create a server with, which is what is written down
+        JsonObject answer = daemon.send(pack ? only(asked, "id", "from", "total") : only(asked, "server", "path", "id", "from", "total"), request.exchange.getRequestBody(), Long.parseLong(size));
+        if (!pack && answer.get("whole").getAsBoolean()) log(request, asked.get("server"), "arquivo", "Enviou", asked.get("path"));
         return answer;
     }
 
@@ -366,13 +368,14 @@ final class Web {
             if (account == null) throw new Refusal(401, "Sua sessão acabou. Entre de novo no painel.");
             if (!exchange.getRequestMethod().equals("GET")) throw new Refusal(403, "Pedido recusado.");
             Map<String, String> asked = query(exchange);
-            boolean backup = asked.containsKey("backup");
+            String kind = asked.containsKey("backup") ? "backup" : asked.containsKey("players") ? "players" : "path";
+            boolean backup = kind.equals("backup"), players = kind.equals("players");
             Request request = new Request(exchange, new JsonObject(), ip(exchange), token, account);
-            if (!asked.containsKey("server") || !backup && !asked.containsKey("path")) throw new Refusal(400, "Pedido incompleto.");
-            HttpResponse<InputStream> response = daemon.open(only(asked, "server", backup ? "backup" : "path"));
+            if (!asked.containsKey("server") || !asked.containsKey(kind)) throw new Refusal(400, "Pedido incompleto.");
+            HttpResponse<InputStream> response = daemon.open(only(asked, "server", kind));
             try (InputStream body = response.body()) {
-                String path = backup ? asked.get("backup") + ".zip" : asked.get("path"), name = path.substring(path.lastIndexOf('/') + 1);
-                log(request, asked.get("server"), backup ? "backup" : "arquivo", backup ? "Baixou o backup" : "Baixou", backup ? asked.get("backup") : path);
+                String path = backup ? asked.get("backup") + ".zip" : players ? nameOf(request, asked.get("server")).replace('/', ' ') + ".mrpack" : asked.get("path"), name = path.substring(path.lastIndexOf('/') + 1);
+                log(request, asked.get("server"), backup ? "backup" : "arquivo", backup ? "Baixou o backup" : players ? "Baixou o pacote para quem joga" : "Baixou", backup ? asked.get("backup") : path);
                 exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
                 exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename*=UTF-8''" + encode(name));
                 long size = response.headers().firstValueAsLong("Content-Length").orElse(0);

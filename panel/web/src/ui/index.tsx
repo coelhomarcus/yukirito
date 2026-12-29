@@ -60,7 +60,7 @@ export const Choice = ({icon: Icon, bad, href, children, ...props}: {icon: Lucid
 /** The start of a page. @param about a phrase, only when the name isn't enough @param part when it is a tab of a server, whose name is already the title of the page */
 export const Heading = ({title, about, part, children}: {title: ReactNode, about?: ReactNode, part?: boolean, children?: ReactNode}) =>
   <header className="mb-5.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:mb-4">{/* the name has the height of a button, and stays in the same place with or without one next to it */}{part ? <h2 className="min-h-10 content-center text-xl tracking-title wrap-anywhere">{title}</h2> : <h1 className="min-h-10 content-center wrap-anywhere">{title}</h1>}
-    {children && <div className="ml-auto flex flex-wrap items-center gap-2.5 max-md:has-[button+button]:w-full max-md:has-[button+button]:*:flex-1">{children}</div>}{about && <p className="order-1 shrink-0 grow basis-full pr-[max(0px,100%-75ch)] text-pretty text-soft">{about}</p>}</header>
+    {children && <div className={cx('ml-auto flex flex-wrap items-center gap-2.5 max-md:has-[button+button]:w-full max-md:has-[button+button]:*:flex-1', !!about && 'max-md:order-2 max-md:mt-1.5 max-md:w-full max-md:*:flex-1')}>{children}</div>}{about && <p className="order-1 shrink-0 grow basis-full pr-[max(0px,100%-75ch)] text-pretty text-soft">{about}</p>}</header>
 
 /** Leads to the page above this one. */
 export const Back = ({to, children}: {to: string, children: ReactNode}) => <Link className={cx(buttonLook({look: 'quiet'}), '-mt-2 mb-2.5 -ml-4.5 w-fit')} to={to}><ArrowLeft size={18} aria-hidden/>{children}</Link>

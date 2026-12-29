@@ -30,7 +30,7 @@ public final class Main {
         Upgrades upgrades = new Upgrades(servers, backups, addons, modpacks, modrinth);
         GitHub github = new GitHub(servers.data());
         Projects projects = new Projects(servers, backups, upgrades, github);
-        Api api = new Api(servers, backups, agenda, addons, modpacks, upgrades, projects, github, address, env("DAEMON_HOST", "127.0.0.1"), port, token);
+        Api api = new Api(servers, backups, agenda, addons, modpacks, upgrades, new PlayerPack(servers, addons, modrinth), projects, github, address, env("DAEMON_HOST", "127.0.0.1"), port, token);
         servers.start();
         agenda.start();
         projects.start();

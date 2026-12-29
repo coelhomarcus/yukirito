@@ -141,7 +141,9 @@ final class Upgrades {
     }
 
     JsonObject list(Server server) throws IOException {
-        JsonObject answer = modpacks.newer(pack(server), server.read(one -> one.software), server.read(one -> one.version));
+        Definition.Pack pack = pack(server);
+        JsonObject answer = OwnPacks.isOwn(pack) ? new JsonObject() : modpacks.newer(pack, server.read(one -> one.software), server.read(one -> one.version));
+        if (!answer.has("releases")) answer.add("releases", new JsonArray()); //the next one is sent by a person
         if (errors.containsKey(server.id)) answer.addProperty("error", errors.get(server.id));
         return answer;
     }
@@ -153,7 +155,7 @@ final class Upgrades {
     /** Begins and answers at once. @return the name of what comes */
     String begin(Server server, Modpacks.Choice choice) {
         Definition.Pack now = pack(server), next = choice.pack();
-        if (!next.project().equals(now.project())) throw new IllegalArgumentException("Este servidor é de outro modpack.");
+        if (!next.project().equals(now.project()) || OwnPacks.isOwn(next) != OwnPacks.isOwn(now)) throw new IllegalArgumentException("Este servidor é de outro modpack.");
         if (next.file().url().equals(now.file().url())) throw new IllegalArgumentException("O servidor já está nesta versão.");
         Modpack.Update[] update = {null};
         begin(server, new Words("Atualizando o modpack", "Atualizando o modpack " + now.title() + ", da versão " + now.version() + " para a " + next.version() + ".", "Antes do modpack " + next.version(),

@@ -164,11 +164,16 @@ class Modrinth {
         return body;
     }
 
+    static boolean isOurs(String url) {
+        URI address = URI.create(url);
+        return "https".equals(address.getScheme()) && FILES.equals(address.getHost());
+    }
+
     /** The file of a release, which is only taken from them. */
     static Downloads.File file(JsonObject release) {
         JsonObject chosen = main(release);
         String url = chosen.get("url").getAsString();
-        if (!FILES.equals(URI.create(url).getHost())) throw new IllegalArgumentException("O arquivo está fora do Modrinth.");
+        if (!isOurs(url)) throw new IllegalArgumentException("O arquivo está fora do Modrinth.");
         return new Downloads.File(url, "SHA-512", chosen.getAsJsonObject("hashes").get("sha512").getAsString(), chosen.get("size").getAsLong());
     }
 

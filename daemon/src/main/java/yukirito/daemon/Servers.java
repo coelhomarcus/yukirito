@@ -38,6 +38,7 @@ final class Servers {
     private final int memory;
     private final Usage usage;
     final Memory meter = new Memory();
+    private final OwnPacks packs;
     private volatile boolean closing;
     private volatile Projects projects;
 
@@ -49,10 +50,11 @@ final class Servers {
         this.downloads = downloads;
         this.software = software;
         this.memory = memory;
+        packs = new OwnPacks(this);
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
         Folder.erase(copies());
-        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins"}) {
+        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins", "packs"}) {
             Path folder = Files.createDirectories(this.data.resolve(name));
             Identity.permit(folder, name.equals("files") || name.equals("copies") ? "rwx--x--x" : "rwx------");
         }
@@ -147,6 +149,11 @@ final class Servers {
 
     void projects(Projects projects) {
         this.projects = projects;
+    }
+
+    /** The modpacks that somebody sent. */
+    OwnPacks packs() {
+        return packs;
     }
 
     Usage usage() {
@@ -422,5 +429,10 @@ final class Servers {
         Files.deleteIfExists(placed(server.id));
         Files.deleteIfExists(data.resolve("servers").resolve(server.id + ".json")); //last, so that it can be tried again if something fails before
         usage.forgetAll(server.id);
+        try {
+            packs.sweep();
+        } catch (IOException e) { //the server is already gone, and they are looked at again when another one is sent
+            System.err.println("Sobrou um modpack sem servidor: " + e.getMessage());
+        }
     }
 }

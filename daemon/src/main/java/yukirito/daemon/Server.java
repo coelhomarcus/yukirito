@@ -323,6 +323,11 @@ final class Server {
             }
 
             @Override
+            public Path sent(Definition.Pack pack) {
+                return servers.packs().file(pack.file().url());
+            }
+
+            @Override
             public void say(String text) {
                 Server.this.say(text);
             }
@@ -336,6 +341,40 @@ final class Server {
             public void run(int java, String jar, String... arguments) throws IOException {
                 progress = new Progress(0, 0, true);
                 runInstaller(java, jar, arguments);
+            }
+        };
+    }
+
+    /** For who only looks: it says nothing on the console of a server that may be on, and can run nothing. */
+    Software.Workshop quiet() {
+        Software.Workshop workshop = workshop();
+        return new Software.Workshop() {
+            @Override
+            public Folder folder() {
+                return workshop.folder();
+            }
+
+            @Override
+            public Downloads downloads() {
+                return workshop.downloads();
+            }
+
+            @Override
+            public Path sent(Definition.Pack pack) {
+                return workshop.sent(pack);
+            }
+
+            @Override
+            public void say(String text) {
+            }
+
+            @Override
+            public void downloading(long done, long total) {
+            }
+
+            @Override
+            public void run(int java, String jar, String... arguments) {
+                throw new IllegalStateException();
             }
         };
     }

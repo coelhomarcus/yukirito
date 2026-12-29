@@ -17,7 +17,7 @@ export interface Server {
   /** Empty in a jar of one's own. */
   version: string
   /** The modpack it has. With `needed`, who plays has to have the same one. */
-  pack?: {title: string, version: string, slug: string, needed?: boolean}
+  pack?: {title: string, version: string, slug: string, needed?: boolean, /** Sent by a person, and not of the catalogue. */ own?: boolean}
   /** The repository it came from, and the version of it that it has. */
   origin?: {project: string, name: string, version: string}
   install: 'INSTALLING' | 'FAILED' | 'READY'
@@ -97,6 +97,8 @@ export interface NewServer {
   version?: string
   /** A release of a modpack, which says the program and the version by itself. */
   pack?: string
+  /** Or the id of one that was sent. */
+  own?: string
   memory: number
   java?: number
   port?: number
@@ -241,6 +243,16 @@ export interface PackRelease extends Release {
   /** The id of a program, and the version of Minecraft. */
   software: string
   minecraft: string
+}
+
+/** What is in a modpack that was sent. */
+export interface SentPack { id: string, title: string, version: string, software: string, minecraft: string, mods: number }
+/** What who plays has to install, already made. `why` is what is known of each mod, and `goes` those that are in it. With a modpack, it is the `base`, and only the others are in `mods`. */
+export interface PlayerPack {
+  id: string
+  size: number
+  mods: (Partial<Project> & {file: string, why: 'required' | 'optional' | 'unsupported' | 'unknown' | 'own' | 'needed', goes?: boolean})[]
+  base?: {title: string, version: string, removed: string[]}
 }
 
 export interface Backup {
@@ -436,7 +448,10 @@ export interface Calls {
   modpack: [{project: string}, {releases: PackRelease[], choice?: string}]
   /** The versions that the modpack of a server can go to. `error` is why the last time didn't work. */
   upgrades: [Of, {releases: PackRelease[], choice?: string, error?: string}]
-  upgrade: [Of<{release: string}>, None]
+  /** To a release, or to the id of one that was sent. */
+  upgrade: [Of<{release: string} | {own: string}>, None]
+  /** Without `files`, those that their pages say. */
+  playerpack: [Of<{files?: string[]}>, PlayerPack]
   /** The versions of its program that a server can go to, newest first. With a `world`, only newer ones. The first `early` ones are newer than the recommended one. */
   targets: [Of, Versions & {early?: number, world: boolean, error?: string}]
   fates: [Of<{version: string}>, {addons: Fated[]}]

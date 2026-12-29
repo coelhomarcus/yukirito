@@ -1,4 +1,4 @@
-import {Blocks, FileBox, History, Info, Plus, RefreshCw, Settings2, Trash2} from 'lucide-react'
+import {Blocks, FileBox, History, Info, Plus, RefreshCw, Settings2, Trash2, Users} from 'lucide-react'
 import {useState} from 'react'
 import {useNavigate} from 'react-router'
 import {fileAt} from '../address'
@@ -12,6 +12,7 @@ import {ask, Block, Button, Choice, Empty, Failed, Heading, Loading, More, Note,
 import {AT_END, LINE} from '../ui/looks'
 import {bytes, plural} from '../words'
 import {OwnPack} from '../modpacks/Own'
+import {ForPlayers} from '../modpacks/Players'
 import {MissingMods} from './Missing'
 import {called, later, Picture, projectPath, searchPath, useInstalled, useTurn} from './parts'
 import {UpdateAddons} from './Update'
@@ -21,7 +22,7 @@ const MANY = 8
 
 /** The plugins or mods of a server: those with something newer first. */
 export function Installed({server}: {server: Server}) {
-  const {id} = server, {many, few, one} = called(server), {data, error} = useInstalled(id), [working, work] = useBusy(), [turning, turn] = useTurn(server), [text, find] = useState(''), [updating, setUpdating] = useState<Addon[]>(), busy = working || turning, navigate = useNavigate(), on = isRunning(server) && !server.outdated
+  const {id} = server, {many, few, one} = called(server), {data, error} = useInstalled(id), [working, work] = useBusy(), [turning, turn] = useTurn(server), [text, find] = useState(''), [updating, setUpdating] = useState<Addon[]>(), [players, setPlayers] = useState(false), busy = working || turning, navigate = useNavigate(), on = isRunning(server) && !server.outdated
   const all = data?.installed || [], old = all.filter(each => each.update), found = all.filter(each => plain(`${each.title || ''} ${each.file}`).includes(plain(text)))
   async function update(those: Addon[]) {
     const good = await work(async () => { for (const {title, update} of those) await api('install', {server: id, release: update!.id, name: `${title} ${update!.version}`}) }, (those.length === 1 ? `${those[0]!.title} atualizado.` : 'Tudo atualizado.') + later(server))
@@ -35,7 +36,7 @@ export function Installed({server}: {server: Server}) {
   }
   const list = (those: Addon[]) => <ul>{those.map(each => <Item key={each.file} addon={each} busy={busy} off={!isRunning(server)} turn={() => turn(each, !!each.off)} settings={() => navigate(fileAt(id, each.settings!))} on={on} open={part => navigate(projectPath(id, each.slug!) + (part ? '?parte=versoes' : ''))} update={() => setUpdating([each])} remove={() => remove(each)}/>)}</ul>
   const newer = found.filter(each => each.update), same = found.filter(each => !each.update)
-  return <><Heading part title={many} about={!data || all.length ? undefined : `Coisas novas para o ${kindOf(server)}, do catálogo do Modrinth.`}>{all.length >= MANY && <SearchBox className="w-72 max-md:basis-full!" label={`Procurar nos ${plural(all.length, 'instalado', 'instalados')}`} value="" find={find}/>}<Button look="main" icon={Plus} onClick={() => navigate(searchPath(id))}>Adicionar {few}</Button></Heading>
+  return <><Heading part title={many} about={!data || all.length ? undefined : `Coisas novas para o ${kindOf(server)}, do catálogo do Modrinth.`}>{all.length >= MANY && <SearchBox className="w-72 max-md:basis-full!" label={`Procurar nos ${plural(all.length, 'instalado', 'instalados')}`} value="" find={find}/>}{one === 'mod' && server.install === 'READY' && <Button icon={Users} onClick={() => setPlayers(true)}>Pacote para quem joga</Button>}<Button look="main" icon={Plus} onClick={() => navigate(searchPath(id))}>Adicionar {few}</Button></Heading>
     {server.outdated && <Note tone="warn">Algo mudou e só vale depois de reiniciar.</Note>}
     {(data || error) && (server.pack || data?.missing) && <div className="mb-gap grid grid-cols-1 gap-gap">{data?.missing && <MissingMods server={server} missing={data.missing} all={all}/>}{server.pack && <OwnPack server={server}/>}</div>}
     {server.pack?.needed && newer.length > 0 && <Note>Estes mods são do modpack {server.pack.title} {server.pack.version}. Ao atualizar um deles, quem joga pode precisar da mesma versão.</Note>}
@@ -44,7 +45,8 @@ export function Installed({server}: {server: Server}) {
       {newer.length > 0 && <Block title="Com versão nova" note={newer.length} aside={old.length > 1 && !text && <Button small icon={RefreshCw} disabled={busy} onClick={() => setUpdating(old)}>Atualizar os {old.length}</Button>} flush>{list(newer)}</Block>}
       {same.length > 0 && <Block title={old.length ? 'Em dia' : 'Instalados'} note={same.length} flush>{list(same)}</Block>}
       {!found.length && <Empty icon={Blocks}>Nenhum instalado com “{text}”.</Empty>}</div>}
-    {updating && <UpdateAddons server={server} those={updating} busy={busy} go={() => update(updating)} close={() => setUpdating(undefined)}/>}</>
+    {updating && <UpdateAddons server={server} those={updating} busy={busy} go={() => update(updating)} close={() => setUpdating(undefined)}/>}
+    {players && <ForPlayers server={server} close={() => setPlayers(false)}/>}</>
 }
 
 /** One of them, with what is done the most in sight: updating it and changing its settings. */

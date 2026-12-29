@@ -47,10 +47,11 @@ final class Modpack {
     /** Of who plays: a server never reads them, and they can be larger than all the rest. */
     private static final Set<String> CLIENT = Set.of("resourcepacks", "shaderpacks", "saves", "screenshots", "options.txt", "servers.dat");
     /** What comes in it for the folder of the server. The last ones are written over the others. */
-    private static final List<String> OVERRIDES = List.of("overrides", "server-overrides");
+    static final List<String> OVERRIDES = List.of("overrides", "server-overrides");
     private static final Pattern PROJECT = Pattern.compile("/data/([A-Za-z0-9]{6,12})/.+");
-    private static final String INDEX = "modrinth.index.json";
-    private static final int MOST_FILES = 5000, LARGEST_INDEX = 16 << 20, TRIES = 3, ASKED = 100, MOST_TOLD = 30;
+    static final String INDEX = "modrinth.index.json";
+    static final int LARGEST_INDEX = 16 << 20;
+    private static final int MOST_FILES = 5000, TRIES = 3, ASKED = 100, MOST_TOLD = 30;
 
     private Modpack() {
     }
@@ -70,7 +71,7 @@ final class Modpack {
                 List<String> parts = Folder.parts(one.get("path").getAsString());
                 if (parts.isEmpty()) throw new IllegalArgumentException("Este modpack tem um arquivo sem nome.");
                 if (CLIENT.contains(parts.getFirst())) continue;
-                if (one.has("env") && one.get("env").isJsonObject() && one.getAsJsonObject("env").has("server") && one.getAsJsonObject("env").get("server").getAsString().equals("unsupported")) {
+                if (isNotFor("server", one)) {
                     left.add(parts.getLast());
                     continue;
                 }
@@ -81,6 +82,16 @@ final class Modpack {
         } catch (NullPointerException | ClassCastException | IllegalStateException | UnsupportedOperationException | NumberFormatException e) {
             throw new IllegalArgumentException("A lista deste modpack está estragada.");
         }
+    }
+
+    /** @param side "client" or "server", by what the author says of the file */
+    static boolean isNotFor(String side, JsonObject file) {
+        return file.has("env") && file.get("env").isJsonObject() && file.getAsJsonObject("env").has(side) && file.getAsJsonObject("env").get(side).getAsString().equals("unsupported");
+    }
+
+    /** What the list calls the program. */
+    static String loader(String software) {
+        return PROGRAMS.entrySet().stream().filter(one -> one.getValue().equals(software)).findFirst().orElseThrow().getKey();
     }
 
     private static Item item(String path, JsonObject one) {
@@ -100,7 +111,7 @@ final class Modpack {
     }
 
     /** Many authors say that everything goes to the server, and one mod that is only of who plays doesn't let it start. The page of each mod knows better. */
-    private static Set<String> client(Index index, Modrinth modrinth) throws IOException {
+    static Set<String> client(Index index, Modrinth modrinth) throws IOException {
         List<String> projects = List.copyOf(new LinkedHashSet<>(index.files.stream().map(Item::project).filter(project -> project != null).toList()));
         Set<String> client = new HashSet<>();
         for (int i = 0; i < projects.size(); i += ASKED) {
@@ -149,7 +160,7 @@ final class Modpack {
         return path.substring(path.lastIndexOf('/') + 1);
     }
 
-    private static boolean isMod(String path) {
+    static boolean isMod(String path) {
         return path.startsWith("mods/") && path.toLowerCase().endsWith(".jar");
     }
 
@@ -188,16 +199,17 @@ final class Modpack {
         return new Whole(index, tree, client, inside);
     }
 
-    private static void open(Definition.Pack pack, Path opened, Software.Workshop workshop) throws IOException {
-        Path file = workshop.folder().temporary();
+    static void open(Definition.Pack pack, Path opened, Software.Workshop workshop) throws IOException {
+        boolean own = OwnPacks.isOwn(pack);
+        Path file = own ? workshop.sent(pack) : workshop.folder().temporary();
         try {
-            workshop.downloads().fetch(pack.file(), file, workshop::say, workshop::downloading);
+            if (!own) workshop.downloads().fetch(pack.file(), file, workshop::say, workshop::downloading);
             Files.createDirectory(opened);
             try (InputStream input = Files.newInputStream(file)) {
                 Zips.extract(input, opened, Zips.Limits.of(opened));
             }
         } finally {
-            Files.deleteIfExists(file);
+            if (!own) Files.deleteIfExists(file);
         }
     }
 
@@ -313,7 +325,7 @@ final class Modpack {
                 + String.join(", ", kept.subList(0, Math.min(MOST_TOLD, kept.size()))) + (kept.size() > MOST_TOLD ? " e mais " + (kept.size() - MOST_TOLD) : "") + ".");
     }
 
-    private static JsonObject list(Path file) throws IOException {
+    static JsonObject list(Path file) throws IOException {
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > LARGEST_INDEX) throw new IllegalArgumentException("Este modpack não tem a lista do que usa.");
         try {
             return JsonParser.parseString(Files.readString(file)).getAsJsonObject();

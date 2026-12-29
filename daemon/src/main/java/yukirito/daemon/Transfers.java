@@ -26,8 +26,20 @@ final class Transfers {
      * @return true if it was the last one
      */
     boolean receive(Folder target, String path, String id, long from, long total, InputStream input) throws IOException {
-        if (!id.matches("[a-z0-9]{8,40}") || from < 0 || total < 0 || from > total) throw new IllegalArgumentException("Pedido inválido.");
         Folder.parts(path);
+        Path file = receive(id, from, total, input);
+        if (file == null) return false;
+        try {
+            target.take(file, path);
+        } finally {
+            Files.deleteIfExists(file);
+        }
+        return true;
+    }
+
+    /** One that doesn't go to a server. @return where it is when it is whole, for who asks to take away, and null before */
+    Path receive(String id, long from, long total, InputStream input) throws IOException {
+        if (!id.matches("[a-z0-9]{8,40}") || from < 0 || total < 0 || from > total) throw new IllegalArgumentException("Pedido inválido.");
         Path file = folder.resolve("envio-" + id);
         if (from == 0) {
             clean();
@@ -45,13 +57,7 @@ final class Transfers {
             }
             throw e;
         }
-        if (size < total) return false;
-        try {
-            target.take(file, path);
-        } finally {
-            Files.deleteIfExists(file);
-        }
-        return true;
+        return size < total ? null : file;
     }
 
     private static long copy(InputStream input, OutputStream output, long most) throws IOException {

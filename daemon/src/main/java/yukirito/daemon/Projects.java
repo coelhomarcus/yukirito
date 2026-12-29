@@ -862,7 +862,7 @@ final class Projects {
                 fits(server, one);
                 Definition.Wish wish = wish(manifest, one, values);
                 Path tree = Files.createDirectory(place.resolve(one.key()));
-                bring(source, project, one, server, server.read(now -> now.followed(wish)), tree, quiet(server));
+                bring(source, project, one, server, server.read(now -> now.followed(wish)), tree, server.quiet());
                 changes.add(new Change(server, one, wish, tree, sums(tree), Merge.of(server.folder, tree, server.placed(), path -> false)));
             }
             return new Plan(version, place, values, Map.of(), changes, left);
@@ -876,35 +876,6 @@ final class Projects {
         if (!now.equals(one.version()) && !servers.software(one.software()).isProxy() && Upgrades.hasWorld(server) && Versions.ORDER.compare(one.version(), now) < 0) {
             throw new IllegalArgumentException("ela leva o servidor " + name + " do Minecraft " + now + " para o " + one.version() + ", e um mundo não volta para um Minecraft mais velho");
         }
-    }
-
-    /** Seeing what would change says nothing on the console of a server that may be on. */
-    private static Software.Workshop quiet(Server server) {
-        Software.Workshop workshop = server.workshop();
-        return new Software.Workshop() {
-            @Override
-            public Folder folder() {
-                return workshop.folder();
-            }
-
-            @Override
-            public Downloads downloads() {
-                return workshop.downloads();
-            }
-
-            @Override
-            public void say(String text) {
-            }
-
-            @Override
-            public void downloading(long done, long total) {
-            }
-
-            @Override
-            public void run(int java, String jar, String... arguments) {
-                throw new IllegalStateException();
-            }
-        };
     }
 
     /** Begins and answers at once. @param chosen by the id of the server, the files that changed here too and become those of the repository @return the name of the version */

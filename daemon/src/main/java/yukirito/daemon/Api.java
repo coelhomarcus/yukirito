@@ -52,6 +52,7 @@ final class Api {
     /** Where somebody changes the files of a server. */
     private static final Set<String> HANDS = Set.of("/save", "/move", "/erase", "/unzip", "/setoptions", "/seticon", "/player", "/command", "/install", "/uninstall", "/turnaddon");
     private static final int LARGEST_REQUEST = 8 << 20, LARGEST_TEXT = 2 << 20, LONGEST_COMMAND = 1000, WAIT = 20_000;
+    private static final long LARGEST_PACK = 2L << 30;
 
     private final Servers servers;
     private final Backups backups;
@@ -60,19 +61,21 @@ final class Api {
     private final Addons addons;
     private final Modpacks modpacks;
     private final Projects projects;
+    private final PlayerPack players;
     private final Address address;
     private final byte[] token;
     private final HttpServer server;
     /** Changes when this program starts again, and the lines of the consoles count from 0. */
     private final String start = Long.toString(System.currentTimeMillis(), 36);
 
-    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Modpacks modpacks, Upgrades upgrades, Projects projects, GitHub github, Address address, String host, int port, String token) throws IOException {
+    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Modpacks modpacks, Upgrades upgrades, PlayerPack players, Projects projects, GitHub github, Address address, String host, int port, String token) throws IOException {
         this.servers = servers;
         this.backups = backups;
         this.agenda = agenda;
         this.addons = addons;
         this.modpacks = modpacks;
         this.projects = projects;
+        this.players = players;
         this.address = address;
         this.token = token.getBytes(StandardCharsets.UTF_8);
         transfers = new Transfers(servers.temporary());
@@ -83,7 +86,7 @@ final class Api {
         json("/software", body -> software());
         json("/versions", this::versions);
         json("/create", body -> {
-            Modpacks.Choice pack = body.has("pack") ? choose(body.get("pack").getAsString()) : null;
+            Modpacks.Choice pack = chosen(body, "pack");
             JsonObject made = answer("id", servers.create(body, pack).id);
             if (pack != null) made.addProperty("pack", pack.pack().title() + " " + pack.pack().version());
             return made;
@@ -214,7 +217,7 @@ final class Api {
             return answer("name", upgrades.move(one, body.get("version").getAsString(), off));
         });
         own("/upgrades", (one, body) -> catalogue(() -> upgrades.list(one)));
-        own("/upgrade", (one, body) -> answer("name", upgrades.begin(one, choose(body.get("release").getAsString()))));
+        own("/upgrade", (one, body) -> answer("name", upgrades.begin(one, chosen(body, "release"))));
         own("/addons", (one, body) -> addons.list(one));
         own("/search", (one, body) -> catalogue(() -> addons.search(one, asked(body))));
         own("/releases", (one, body) -> catalogue(() -> addons.releases(one, body.get("project").getAsString())));
@@ -228,6 +231,7 @@ final class Api {
             return new JsonObject();
         });
         own("/changes", (one, body) -> catalogue(() -> body.has("file") ? addons.changes(one, body.get("file").getAsString(), body.get("release").getAsString()) : upgrades.changes(one, body.get("release").getAsString())));
+        own("/playerpack", (one, body) -> catalogue(() -> players.make(one, body.has("files") ? Set.copyOf(Modrinth.words(body, "files")) : null)));
         own("/backups", (one, body) -> backups.list(one));
         own("/makebackup", (one, body) -> {
             backups.begin(one, body.get("title").getAsString(), body.get("locked").getAsBoolean());
@@ -263,9 +267,11 @@ final class Api {
                 Modrinth.words(body, "with"), Modrinth.words(body, "without"), Modrinth.words(body, "hidden"), body.get("alone").getAsBoolean(), body.get("open").getAsBoolean());
     }
 
-    private Modpacks.Choice choose(String release) {
+    /** The modpack that was sent, in "own", or a release of the catalogue. Null for none. */
+    private Modpacks.Choice chosen(JsonObject body, String key) {
+        if (!body.has("own") && !body.has(key)) return null;
         try {
-            return modpacks.choose(release);
+            return body.has("own") ? servers.packs().choose(body.get("own").getAsString()) : modpacks.choose(body.get(key).getAsString());
         } catch (IOException e) {
             throw new IllegalArgumentException("Não deu para ver o modpack: " + e.getMessage() + ".");
         }
@@ -347,6 +353,7 @@ final class Api {
                 pack.addProperty("title", definition.pack.title());
                 pack.addProperty("version", definition.pack.version());
                 pack.addProperty("slug", definition.pack.slug());
+                if (OwnPacks.isOwn(definition.pack)) pack.addProperty("own", true);
                 if (definition.pack.needed()) pack.addProperty("needed", true);
                 json.add("pack", pack);
             }
@@ -616,20 +623,37 @@ final class Api {
         return new JsonObject();
     }
 
+    /** To a server or, without one, a modpack to create or update a server with. */
     private void upload(HttpExchange exchange, Map<String, String> asked) throws IOException {
-        Server one = servers.get(asked.get("server"));
-        one.settle();
-        boolean whole = transfers.receive(one.folder, asked.get("path"), asked.get("id"), Long.parseLong(asked.get("from")), Long.parseLong(asked.get("total")), exchange.getRequestBody());
-        if (whole) servers.usage().recount(one);
+        String id = asked.get("id");
+        long from = Long.parseLong(asked.get("from")), total = Long.parseLong(asked.get("total"));
         JsonObject answer = new JsonObject();
+        boolean whole;
+        if (asked.containsKey("server")) {
+            Server one = servers.get(asked.get("server"));
+            one.settle();
+            whole = transfers.receive(one.folder, asked.get("path"), id, from, total, exchange.getRequestBody());
+            if (whole) servers.usage().recount(one);
+        } else {
+            if (total > LARGEST_PACK) throw new IllegalArgumentException("O modpack passa de " + (LARGEST_PACK >> 30) + " GB.");
+            Path file = transfers.receive(id, from, total, exchange.getRequestBody());
+            whole = file != null;
+            if (whole) {
+                try {
+                    answer.add("pack", servers.packs().keep(file));
+                } finally {
+                    Files.deleteIfExists(file);
+                }
+            }
+        }
         answer.addProperty("whole", whole);
         send(exchange, 200, answer);
     }
 
-    /** A file of the server, or one of its backups. */
+    /** A file of the server, one of its backups or what who plays has to install. */
     private void download(HttpExchange exchange, Map<String, String> asked) throws IOException {
         Server one = servers.get(asked.get("server"));
-        try (SeekableByteChannel channel = asked.containsKey("backup") ? Files.newByteChannel(backups.file(one, asked.get("backup"))) : one.folder.read(asked.get("path"))) {
+        try (SeekableByteChannel channel = asked.containsKey("backup") ? Files.newByteChannel(backups.file(one, asked.get("backup"))) : asked.containsKey("players") ? Files.newByteChannel(players.file(one, asked.get("players"))) : one.folder.read(asked.get("path"))) {
             long size = channel.size();
             exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
             exchange.sendResponseHeaders(200, size == 0 ? -1 : size);

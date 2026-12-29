@@ -124,7 +124,7 @@ class ModpackTest {
         }
 
         @Override
-        public Installed install(String version, Workshop workshop) {
+        public Installed install(String version, Workshop workshop) throws IOException {
             throw new IllegalArgumentException("Faltou a versão do modpack.");
         }
 
@@ -376,6 +376,192 @@ class ModpackTest {
             }
         } finally {
             again.close();
+        }
+    }
+
+    // ---- one that somebody sent, and what who plays installs
+
+    private static String sha1(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes));
+    }
+
+    private Path sent(Servers servers, Map<String, String> entries) throws IOException {
+        return Files.write(servers.temporary().resolve("enviado"), zip(entries));
+    }
+
+    private static Map<String, String> entries(Path zip) throws IOException {
+        Map<String, String> all = new LinkedHashMap<>();
+        try (java.util.zip.ZipFile file = new java.util.zip.ZipFile(zip.toFile())) {
+            for (ZipEntry each : java.util.Collections.list(file.entries())) all.put(each.getName(), new String(file.getInputStream(each).readAllBytes(), StandardCharsets.UTF_8));
+        }
+        return all;
+    }
+
+    /** By its name: why, and if it goes. */
+    private static Map<String, String> told(JsonObject pack) {
+        Map<String, String> all = new LinkedHashMap<>();
+        for (JsonElement each : pack.getAsJsonArray("mods")) all.put(each.getAsJsonObject().get("file").getAsString(), each.getAsJsonObject().get("why").getAsString() + (each.getAsJsonObject().has("goes") ? " goes" : ""));
+        return all;
+    }
+
+    private static List<String> paths(Map<String, String> entries) {
+        return JsonParser.parseString(entries.get("modrinth.index.json")).getAsJsonObject().getAsJsonArray("files").asList().stream().map(one -> one.getAsJsonObject().get("path").getAsString()).sorted().toList();
+    }
+
+    /** The catalogue knows every file that is in `files` as a .jar, by its SHA-1. @param sides what the page of each project says of who plays */
+    private Downloads catalogue(Map<String, String> sides) {
+        return new Downloads("") {
+            @Override
+            Answer open(String url, Duration patience) {
+                return new Answer(new ByteArrayInputStream(files.get(url)), files.get(url).length);
+            }
+
+            @Override
+            JsonElement now(String url, JsonObject body) {
+                JsonArray projects = new JsonArray();
+                sides.forEach((id, side) -> {
+                    if (url.contains(id)) projects.add(JsonParser.parseString("{id: '" + id + "', slug: '" + id + "', title: '" + id + "', client_side: '" + side + "', server_side: '" + (side.equals("only") ? "unsupported" : "required") + "'}"));
+                });
+                if (body == null) return projects;
+                JsonObject known = new JsonObject();
+                files.forEach((address, content) -> {
+                    try {
+                        String project = address.substring(CDN.length()).split("/")[0];
+                        if (!sides.containsKey(project) || !body.getAsJsonArray("hashes").toString().contains(sha1(content))) return;
+                        JsonObject release = JsonParser.parseString("{project_id: '" + project + "', files: [{hashes: {sha1: '" + sha1(content) + "', sha512: '" + sum(content) + "'}}]}").getAsJsonObject();
+                        release.getAsJsonArray("files").get(0).getAsJsonObject().addProperty("url", address);
+                        known.add(sha1(content), release);
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+                return known;
+            }
+        };
+    }
+
+    private void put(Server server, String url) throws IOException {
+        Files.write(server.folder.root.resolve("mods/" + url.substring(url.lastIndexOf('/') + 1)), files.get(url));
+    }
+
+    @Test
+    void oneThatSomebodySentWorksLikeTheOthers() throws Exception {
+        JsonObject index = index("fabric-loader", mod("a-1.jar", "projectA1", "a", ""), mod("b-1.jar", "projectB1", "b", ""), mod("c-1.jar", "projectC1", "c", ""), mod("ve-1.jar", "projectD1", "ve", ""));
+        index.addProperty("name", "Meu pacote\n");
+        index.addProperty("versionId", "1.0");
+        Map<String, String> inside = Map.of("modrinth.index.json", index.toString(), "overrides/mods/casa.jar", "de casa", "overrides/mods/sai.jar", "sai", "overrides/config/a.txt", "a", "client-overrides/options.txt", "de quem joga", "server-overrides/so.txt", "do servidor");
+        Downloads downloads = catalogue(Map.of("projectA1", "required", "projectB1", "optional", "projectC1", "required", "projectD1", "only", "projectE1", "optional", "projectF1", "optional", "projectG1", "unsupported"));
+        Servers servers = new Servers(data, new Ports("41040-41042", 1), Javas.ofMachine(), downloads, Map.of("fabric", new Program()), 4096);
+        try {
+            for (Map<String, String> wrong : List.of(Map.of("manifest.json", "{}"), Map.of("a", "b"), Map.of("modrinth.index.json", "{"), Map.of("modrinth.index.json", index("quilt-loader").toString()), Map.of("modrinth.index.json", index("forge", file("../a.jar", CDN + "projectA1/versions/1/z.jar", "required")).toString()))) {
+                Path file = sent(servers, wrong);
+                assertThrows(IllegalArgumentException.class, () -> servers.packs().keep(file), wrong.toString());
+            }
+            Files.writeString(servers.temporary().resolve("enviado"), "nem é um zip");
+            assertThrows(IllegalArgumentException.class, () -> servers.packs().keep(servers.temporary().resolve("enviado")));
+            for (String id : List.of("../servers/x", "", "0".repeat(32))) assertThrows(IllegalArgumentException.class, () -> servers.packs().choose(id), id);
+
+            JsonObject kept = servers.packs().keep(sent(servers, inside));
+            assertEquals("Meu pacote 1.0, fabric 1.21.1, 6", kept.get("title").getAsString() + " " + kept.get("version").getAsString() + ", " + kept.get("software").getAsString() + " " + kept.get("minecraft").getAsString() + ", " + kept.get("mods").getAsInt());
+            String id = kept.get("id").getAsString();
+            Server server = servers.create(JsonParser.parseString("{name: 'Um', memory: 1024, eula: true, start: false}").getAsJsonObject(), servers.packs().choose(id));
+            wait(server);
+            assertEquals("", server.read(one -> one.error));
+            Path root = server.folder.root, stored = data.resolve("packs/" + id + ".mrpack");
+            assertEquals("do servidor", Files.readString(root.resolve("so.txt")));
+            assertTrue(Files.exists(root.resolve("mods/a-1.jar")) && Files.exists(root.resolve("mods/casa.jar")) && !Files.exists(root.resolve("mods/ve-1.jar")));
+
+            //b is off, c went to another version, sai was removed, and there are four more
+            mod("c-2.jar", "projectC1", "c", "elib: '*', outra");
+            mod("elib.jar", "projectE1", "elib", "");
+            mod("opcional.jar", "projectF1", "opcional", "");
+            mod("servidor.jar", "projectG1", "servidor", "");
+            Modrinth modrinth = new Modrinth(downloads);
+            Addons addons = new Addons(servers, modrinth);
+            PlayerPack players = new PlayerPack(servers, addons, modrinth);
+            assertEquals(Map.of(), told(players.make(server, null)), "nothing besides the modpack");
+            addons.turn(server, "b-1.jar", false);
+            addons.remove(server, "c-1.jar");
+            addons.remove(server, "sai.jar");
+            for (String each : List.of("projectC1/versions/c-2.jar/c-2.jar", "projectE1/versions/elib.jar/elib.jar", "projectF1/versions/opcional.jar/opcional.jar", "projectG1/versions/servidor.jar/servidor.jar")) put(server, CDN + each);
+            write(root, "mods/minha.jar", "feito em casa");
+            JsonObject made = players.make(server, null);
+            assertEquals(Map.of("c-2.jar", "required goes", "elib.jar", "needed goes", "opcional.jar", "optional", "servidor.jar", "unsupported", "minha.jar", "own goes"), told(made));
+            assertEquals("[\"b-1.jar\",\"sai.jar\"]", made.getAsJsonObject("base").getAsJsonArray("removed").toString());
+            Map<String, String> whole = entries(players.file(server, made.get("id").getAsString()));
+            assertEquals(List.of("mods/a-1.jar", "mods/c-2.jar", "mods/elib.jar", "mods/ve-1.jar"), paths(whole));
+            assertEquals("feito em casa", whole.get("overrides/mods/minha.jar"));
+            assertTrue(whole.containsKey("overrides/mods/casa.jar") && whole.containsKey("client-overrides/options.txt") && !whole.containsKey("overrides/mods/sai.jar") && !whole.containsKey("server-overrides/so.txt"));
+            JsonObject list = JsonParser.parseString(whole.get("modrinth.index.json")).getAsJsonObject();
+            assertEquals("Um, 1.21.1, 0.17.2", list.get("name").getAsString() + ", " + list.getAsJsonObject("dependencies").get("minecraft").getAsString() + ", " + list.getAsJsonObject("dependencies").get("fabric-loader").getAsString());
+            assertEquals("fabric", Modpack.read(list).software(), "the same format that is read here");
+
+            String before = made.get("id").getAsString();
+            made = players.make(server, Set.of("opcional.jar", "../server.jar"));
+            whole = entries(players.file(server, made.get("id").getAsString()));
+            assertEquals(List.of("mods/a-1.jar", "mods/opcional.jar", "mods/ve-1.jar"), paths(whole), "what the person chose");
+            assertThrows(IllegalArgumentException.class, () -> players.file(server, before));
+
+            //another version of it, which is also sent
+            Backups backups = new Backups(servers);
+            Upgrades upgrades = new Upgrades(servers, backups, addons, new Modpacks(modrinth), modrinth);
+            assertEquals(0, upgrades.list(server).getAsJsonArray("releases").size());
+            index.addProperty("versionId", "2.0");
+            index.getAsJsonArray("files").remove(0);
+            Map<String, String> next = new LinkedHashMap<>(inside);
+            next.put("modrinth.index.json", index.toString());
+            String second = servers.packs().keep(sent(servers, next)).get("id").getAsString();
+            assertThrows(IllegalArgumentException.class, () -> upgrades.begin(server, servers.packs().choose(id)), "the one it has");
+            upgrades.begin(server, servers.packs().choose(second));
+            wait(server);
+            assertFalse(upgrades.list(server).has("error"), () -> String.join("\n", server.console.last(50)));
+            assertEquals("2.0", server.read(one -> one.pack.version()));
+            assertFalse(Files.exists(root.resolve("mods/a-1.jar")));
+            assertTrue(Files.exists(root.resolve("mods/minha.jar")));
+
+            Path unused = data.resolve("packs/" + "a".repeat(32) + ".mrpack");
+            Files.writeString(unused, "de ninguém");
+            for (Path each : List.of(unused, stored, data.resolve("packs/" + second + ".mrpack"))) Files.setLastModifiedTime(each, java.nio.file.attribute.FileTime.fromMillis(0));
+            servers.packs().sweep();
+            assertTrue(Files.exists(stored), "a backup goes back to it");
+            assertFalse(Files.exists(unused));
+            servers.delete(server);
+            try (var left = Files.list(data.resolve("packs"))) {
+                assertEquals(0, left.count());
+            }
+        } finally {
+            servers.close();
+        }
+    }
+
+    @Test
+    void whoPlaysGetsTheSameModsOfAServerWithoutAModpack() throws Exception {
+        mod("a.jar", "projectA1", "a", "lib");
+        mod("lib.jar", "projectB1", "lib", "");
+        Downloads downloads = catalogue(Map.of("projectA1", "required", "projectB1", "unknown"));
+        Program program = new Program() {
+            @Override
+            public Installed install(String version, Workshop workshop) throws IOException {
+                return super.install(version, "0.18.1", workshop);
+            }
+        };
+        Servers servers = new Servers(data, new Ports("41050-41052", 1), Javas.ofMachine(), downloads, Map.of("fabric", program), 4096);
+        try {
+            Server server = servers.create(JsonParser.parseString("{name: 'Um', software: 'fabric', version: '1.21.1', memory: 1024, eula: true, start: false}").getAsJsonObject());
+            wait(server);
+            Files.createDirectories(server.folder.root.resolve("mods"));
+            Modrinth modrinth = new Modrinth(downloads);
+            PlayerPack players = new PlayerPack(servers, new Addons(servers, modrinth), modrinth);
+            put(server, CDN + "projectA1/versions/a.jar/a.jar");
+            put(server, CDN + "projectB1/versions/lib.jar/lib.jar");
+            JsonObject made = players.make(server, null);
+            assertFalse(made.has("base"));
+            assertEquals(Map.of("a.jar", "required goes", "lib.jar", "unknown goes"), told(made));
+            Map<String, String> whole = entries(players.file(server, made.get("id").getAsString()));
+            assertEquals(1, whole.size());
+            assertEquals("0.18.1", JsonParser.parseString(whole.get("modrinth.index.json")).getAsJsonObject().getAsJsonObject("dependencies").get("fabric-loader").getAsString());
+        } finally {
+            servers.close();
         }
     }
 }
