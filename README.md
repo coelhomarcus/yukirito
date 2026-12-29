@@ -30,6 +30,7 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 - **Resource pack**: paste the link, and the panel checks the file and fills in the hash that the game asks for.
 - **Plugins and mods** from Modrinth, in a search with filters by category, with the page, versions and pictures of each one. They are installed with what they need, turned on and off with a switch, and updated after showing what changed since your version. Their settings open in the editor.
 - **Files** in a code editor: the folders on the side, each file in a tab, what is left to save in sight, drag and drop, large uploads, and zip and unzip.
+- **Extra ports**, in TCP and UDP, for voice chat, players of Bedrock or a map in the browser.
 - **Backups** to download, lock and restore, and **schedules** that run commands, restarts and backups by themselves.
 - **Safe by default**, with two-factor sign-in and, on Linux, a separate system user for each server.
 

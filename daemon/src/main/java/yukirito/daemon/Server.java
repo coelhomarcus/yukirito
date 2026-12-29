@@ -142,6 +142,11 @@ final class Server {
         return unit.state() != Unit.State.OFF && (touched || !started.isEmpty() && !started.equals(read(Server::fingerprint)));
     }
 
+    /** Where it is asked who is on. */
+    int query() {
+        return servers.ports().hidden(read(one -> one.user) - Identity.FIRST);
+    }
+
     private static String fingerprint(Definition one) {
         return one.memory + "|" + one.java + "|" + one.port + "|" + one.internal + "|" + one.flags + "|" + one.environment;
     }
@@ -210,7 +215,7 @@ final class Server {
             Options.write(folder, read(definition -> Map.copyOf(definition.options)));
             change(definition -> definition.options.clear());
         }
-        Properties.listen(folder, software.isProxy(), port, one.internal);
+        Properties.listen(folder, software.isProxy(), port, one.internal, query());
         if (one.eulaAt > 0 && !folder.has("eula.txt")) Properties.acceptEula(folder);
         begin();
         Path java = servers.javas().program(one.java > 0 ? one.java : servers.javas().pick(one.needs));

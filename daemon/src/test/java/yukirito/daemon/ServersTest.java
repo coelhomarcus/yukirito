@@ -1,5 +1,6 @@
 package yukirito.daemon;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -179,6 +180,40 @@ class ServersTest {
         assertEquals("antes", Files.readString(server.folder.root.resolve("mundo/a.txt")));
         assertFalse(server.folder.has("mundo/b.txt"), "exactly what it was");
         assertThrows(IllegalArgumentException.class, () -> backups.file(server, "../../servers/x"));
+    }
+
+    private static JsonObject extra(int... ports) {
+        JsonArray list = new JsonArray();
+        for (int port : ports) {
+            JsonObject one = new JsonObject();
+            one.addProperty("port", port);
+            one.addProperty("use", "Chat de voz");
+            list.add(one);
+        }
+        JsonObject body = new JsonObject();
+        body.add("extra", list);
+        return body;
+    }
+
+    @Test
+    void noPortIsOfTwo() throws Exception {
+        Server a = ready("A"), b = ready("B");
+        servers.change(a, extra(0));
+        List<Definition.Extra> own = a.read(one -> one.extra);
+        assertEquals(List.of(new Definition.Extra(41002, "Chat de voz")), own);
+        for (int wrong : new int[]{41000, 41001, 80, 50000}) assertThrows(IllegalArgumentException.class, () -> servers.change(a, extra(wrong)), "" + wrong);
+        assertThrows(IllegalArgumentException.class, () -> servers.change(a, extra(41002, 41002)));
+        assertThrows(IllegalArgumentException.class, () -> servers.change(a, extra(41002, 0)), "there are no more");
+        for (Server each : List.of(a, b)) {
+            JsonObject port = new JsonObject();
+            port.addProperty("port", 41002);
+            assertThrows(IllegalArgumentException.class, () -> servers.change(each, port));
+        }
+        assertThrows(IllegalArgumentException.class, () -> servers.create(body("C", "fake")));
+        assertNotEquals(a.query(), b.query());
+        servers.change(a, extra());
+        assertEquals(41002, ready("C").<Integer>read(one -> one.port));
+        assertEquals(List.of(40000, 40003), List.of(new Ports("40001-40002", 1).hidden(0), new Ports("40001-40002", 1).hidden(1)));
     }
 
     @Test

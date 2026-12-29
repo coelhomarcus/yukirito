@@ -14,10 +14,10 @@ test('each program only has the tabs that make sense for it', () => {
 })
 test('the search says which setting was found', () => {
   expect(found('')).toHaveLength(8)
-  expect(found('porta')).toEqual([['Endereço', 'Porta']])
+  expect(found('porta')).toEqual([['Endereço', 'Porta, Portas extras']])
   expect(found('DISTANCIA')).toEqual([['Jogo', 'Distância em chunks']])
   expect(found('motd')).toEqual([['Mensagem e ícone', 'Mensagem (MOTD)']])
-  expect(found('dns')).toEqual([['Endereço', 'Porta e quem conecta']])
+  expect(found('dns')).toEqual([['Endereço', 'Portas e quem conecta']])
   expect(found('nada disso')).toEqual([])
 })
 test('the tabs that no longer exist lead to a part that does', () => {

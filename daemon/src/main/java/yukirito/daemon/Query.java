@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Asks a server of Minecraft who is on, by the protocol it has for that. Only this machine reaches it: the port is open to the outside in TCP alone. */
+/** Asks a server of Minecraft who is on, by the protocol it has for that. Only this machine reaches it: the port isn't one of those open to the outside. */
 final class Query {
 
     record Answer(int count, int most, List<String> names) {

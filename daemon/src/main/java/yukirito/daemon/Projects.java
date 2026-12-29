@@ -706,7 +706,7 @@ final class Projects {
         fill(source, project, one, server, environment, tree);
         //the lines that the panel keeps in them are already as it will write, or they would look like changed by somebody
         boolean game = Files.exists(tree.resolve("server.properties")), velocity = Files.exists(tree.resolve("velocity.toml"));
-        if (game || velocity) Properties.listen(new Folder(tree, servers.temporary(), 0), !game, server.read(now -> now.port), server.read(now -> now.internal));
+        if (game || velocity) Properties.listen(new Folder(tree, servers.temporary(), 0), !game, server.read(now -> now.port), server.read(now -> now.internal), server.query());
     }
 
     private void unpack(Source source, String name, Path tree, Software.Workshop workshop) throws IOException {

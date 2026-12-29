@@ -16,7 +16,7 @@ All the variables are explained in [.env.example](../.env.example). Nothing is c
 1. Create a **Docker Compose** service (not Stack) with this repository and the file `docker-compose.daemon.yml`.
 2. In Environment, set `DAEMON_TOKEN` and `MEMORY`, and the optional ones you want to change.
 3. Turn **Auto Deploy off**: a deploy of the daemon restarts the servers, so choose when. They have 90 seconds to save the worlds.
-4. Open the ports of `PORTS` (TCP) in the firewall of the machine, and deploy.
+4. Open the ports of `PORTS` (TCP and UDP) in the firewall of the machine, and deploy.
 
 Erasing the service in Dokploy doesn't erase the worlds: they are in `DATA_FOLDER`. Include this folder in the backup of your machine.
 

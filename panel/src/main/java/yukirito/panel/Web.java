@@ -331,6 +331,7 @@ final class Web {
         known.put("java", "Java");
         known.put("port", "porta");
         known.put("internal", "quem conecta");
+        known.put("extra", "portas extras");
         known.put("flags", "opções do Java");
         known.put("environment", "variáveis");
         known.put("again", "o que faz quando desliga sozinho");

@@ -50,8 +50,8 @@ final class Properties {
         return ports;
     }
 
-    /** @param internal only this machine reaches it */
-    static void listen(Folder folder, boolean proxy, int port, boolean internal) throws IOException {
+    /** @param internal only this machine reaches it @param query where it says who is on, which is never open to the outside */
+    static void listen(Folder folder, boolean proxy, int port, boolean internal, int query) throws IOException {
         byte[] velocity = folder.read(VELOCITY, LARGEST);
         if (velocity != null) {
             String text = new String(velocity, StandardCharsets.UTF_8), bind = "bind = \"" + (internal ? "127.0.0.1" : "0.0.0.0") + ":" + port + "\"";
@@ -64,7 +64,7 @@ final class Properties {
         Map<String, String> wanted = new LinkedHashMap<>();
         wanted.put("server-port", String.valueOf(port));
         wanted.put("server-ip", internal ? "127.0.0.1" : "");
-        wanted.put("query.port", String.valueOf(port));
+        wanted.put("query.port", String.valueOf(query));
         wanted.put("enable-query", "true"); //how the daemon knows who is on
         String next = with(text, wanted);
         if (!next.equals(text)) folder.write("server.properties", next.getBytes(StandardCharsets.UTF_8));

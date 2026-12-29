@@ -6,6 +6,8 @@ import java.util.TreeSet;
 /** The ports the servers may use from outside: those that the container publishes. */
 final class Ports {
 
+    private static final int HIDDEN = 40_000;
+
     private final String text;
     private final List<Integer> all;
     private final int own;
@@ -32,6 +34,13 @@ final class Ports {
 
     int own() {
         return own;
+    }
+
+    /** One that nobody reaches from outside, where the n-th server says in UDP who is on. */
+    int hidden(int n) {
+        int port = HIDDEN - 1;
+        for (int i = 0; i <= n; i++) do port++; while (all.contains(port));
+        return port;
     }
 
     @Override

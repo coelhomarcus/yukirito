@@ -39,6 +39,10 @@ final class Definition {
     record Origin(String project, String key, String version, String label, Wish wish, boolean placed) {
     }
 
+    /** One more port open to the outside, for something of it that isn't the game. @param use what somebody wrote that it is for */
+    record Extra(int port, String use) {
+    }
+
     /** Becomes as another version of the repository says, except in what somebody changed here. */
     void follow(Wish next) {
         Wish now = origin.wish();
@@ -78,6 +82,7 @@ final class Definition {
     /** What the program may use, in megabytes: its -Xmx. */
     int memory;
     int port;
+    List<Extra> extra = new ArrayList<>();
     /** Only this machine reaches it, as behind a proxy. */
     boolean internal;
     /** Turned on by somebody, so it comes back when the daemon starts. */

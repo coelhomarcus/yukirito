@@ -2,6 +2,7 @@ package yukirito.daemon;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
@@ -14,15 +15,18 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** All the servers. Each one is a file in data/servers, which is all that is needed to bring it back. */
 final class Servers {
 
-    static final int LEAST_MEMORY = 512, LEAST_PROXY_MEMORY = 128, LONGEST_NAME = 40, MOST_VARIABLES = 50, LONGEST_VARIABLE = 4000;
+    static final int LEAST_MEMORY = 512, LEAST_PROXY_MEMORY = 128, LONGEST_NAME = 40, MOST_VARIABLES = 50, MOST_EXTRA = 10, LONGEST_VARIABLE = 4000;
     static final String VARIABLE = "[A-Za-z_][A-Za-z0-9_]{0,99}";
     /** Kept for the daemon itself, in megabytes. */
     private static final int OWN = 256;
@@ -332,7 +336,7 @@ final class Servers {
     }
 
     private List<Integer> taken(Server except) {
-        return all.values().stream().filter(server -> server != except).map(server -> server.read(one -> one.port)).toList();
+        return all.values().stream().filter(server -> server != except).flatMap(server -> server.read(one -> Stream.concat(Stream.of(one.port), one.extra.stream().map(Definition.Extra::port)).toList()).stream()).toList();
     }
 
     private int nextPort() {
@@ -342,7 +346,7 @@ final class Servers {
     }
 
     /** The one asked for, or the next that somebody can have. @param others of who comes together */
-    synchronized int freePort(int wanted, boolean internal, java.util.Set<Integer> others) {
+    synchronized int freePort(int wanted, boolean internal, Set<Integer> others) {
         List<Integer> taken = taken(null);
         if (wanted > 0 && !taken.contains(wanted) && (internal ? wanted >= 1024 && wanted != ports.own() : ports.all().contains(wanted))) return wanted;
         if (!internal) return ports.all().stream().filter(port -> !taken.contains(port) && !others.contains(port)).findFirst().orElseThrow(() -> new IllegalArgumentException("As portas acabaram: são " + ports.all().size() + ". Apague um servidor ou aumente PORTS."));
@@ -379,6 +383,9 @@ final class Servers {
         Boolean internal = body.has("internal") ? body.get("internal").getAsBoolean() : null;
         boolean inside = internal == null ? server.read(one -> one.internal) : internal;
         Integer port = body.has("port") || internal != null ? checkPort(body.has("port") ? body.get("port").getAsInt() : server.read(one -> one.port), inside, server) : null;
+        int main = port == null ? server.read(one -> one.port) : port;
+        List<Definition.Extra> extra = body.has("extra") ? checkExtra(body.getAsJsonArray("extra"), main, server) : null;
+        if (extra == null && server.read(one -> one.extra.stream().anyMatch(each -> each.port() == main))) throw new IllegalArgumentException("A porta " + main + " já é uma das extras deste servidor.");
         Boolean again = body.has("again") ? body.get("again").getAsBoolean() : null;
         String flags = body.has("flags") ? checkFlags(body.get("flags").getAsString()) : null;
         Map<String, String> environment = body.has("environment") ? checkEnvironment(body.getAsJsonObject("environment")) : null;
@@ -388,10 +395,27 @@ final class Servers {
             if (java != null) one.java = java;
             if (internal != null) one.internal = internal;
             if (port != null) one.port = port;
+            if (extra != null) one.extra = extra;
             if (flags != null) one.flags = flags;
             if (again != null) one.again = again;
             if (environment != null) one.environment = environment;
         });
+    }
+
+    /** @param main the one of the game. One without a number is the next that is free */
+    private List<Definition.Extra> checkExtra(JsonArray given, int main, Server own) {
+        if (given.size() > MOST_EXTRA) throw new IllegalArgumentException("São " + MOST_EXTRA + " portas extras no máximo.");
+        List<Integer> wanted = given.asList().stream().map(each -> each.getAsJsonObject().get("port").getAsInt()).toList(), taken = taken(own);
+        List<Definition.Extra> extra = new ArrayList<>();
+        Set<Integer> used = new HashSet<>(Set.of(main));
+        for (int i = 0; i < wanted.size(); i++) {
+            String use = given.get(i).getAsJsonObject().get("use").getAsString().replaceAll("\\p{Cntrl}", " ").strip();
+            if (use.length() > LONGEST_NAME) throw new IllegalArgumentException("O nome de uma porta passa de " + LONGEST_NAME + " letras.");
+            int port = wanted.get(i) != 0 ? checkPort(wanted.get(i), false, own) : ports.all().stream().filter(one -> !taken.contains(one) && !used.contains(one) && !wanted.contains(one)).findFirst().orElseThrow(() -> new IllegalArgumentException("Não sobra nenhuma porta: são " + ports.all().size() + ". Aumente PORTS."));
+            if (!used.add(port)) throw new IllegalArgumentException("A porta " + port + " está duas vezes neste servidor.");
+            extra.add(new Definition.Extra(port, use));
+        }
+        return extra;
     }
 
     static String checkFlags(String given) {

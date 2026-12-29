@@ -48,9 +48,13 @@ export interface Server {
   /** What is reserved of the machine for it, with the slack. */
   limit: number
   port: number
+  /** Other ports of its own, open in TCP and UDP, for what its plugins or mods open. */
+  extra?: Extra[]
   /** It is only reached from inside the machine. */
   internal?: boolean
 }
+
+export interface Extra { port: number, /** What it is for, as somebody wrote. */ use: string }
 
 export interface Machine {
   cores: number
@@ -122,6 +126,7 @@ export interface Details {
   needs: number
   build: string
   port: number
+  extra: Extra[]
   internal: boolean
   flags: string
   /** If it starts again when it turns itself off, as after a match. */
@@ -136,7 +141,7 @@ export interface Details {
   ports: string
   javas: number[]
 }
-export type Change = Partial<Pick<Details, 'memory' | 'java' | 'port' | 'internal' | 'flags' | 'again' | 'environment'>> & {name?: string}
+export type Change = Partial<Pick<Details, 'memory' | 'java' | 'port' | 'extra' | 'internal' | 'flags' | 'again' | 'environment'>> & {name?: string}
 
 export interface Entry {
   name: string

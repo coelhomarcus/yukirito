@@ -20,6 +20,8 @@ services:
     ports:
       # only those of the servers. Never 8090, of the daemon
       - "${PORTS:-25565-25600}:${PORTS:-25565-25600}"
+      # voice chat and the players of Bedrock come in UDP
+      - "${PORTS:-25565-25600}:${PORTS:-25565-25600}/udp"
     volumes:
       # outside of Docker, so that erasing the service doesn't erase the worlds
       - ${DATA_FOLDER:-/opt/yukirito}:/data

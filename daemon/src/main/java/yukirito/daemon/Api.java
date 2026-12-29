@@ -371,10 +371,22 @@ final class Api {
                 if (origin != null) json.add("origin", origin);
             }
             json.addProperty("port", definition.port);
+            if (!definition.extra.isEmpty()) json.add("extra", extra(definition));
             if (definition.internal) json.addProperty("internal", true);
             return null;
         });
         return json;
+    }
+
+    private static JsonArray extra(Definition definition) {
+        JsonArray list = new JsonArray();
+        definition.extra.forEach(one -> {
+            JsonObject json = new JsonObject();
+            json.addProperty("port", one.port());
+            json.addProperty("use", one.use());
+            list.add(json);
+        });
+        return list;
     }
 
     /** What Configurações shows. */
@@ -387,6 +399,7 @@ final class Api {
             json.addProperty("needs", definition.needs);
             json.addProperty("build", definition.build);
             json.addProperty("port", definition.port);
+            json.add("extra", extra(definition));
             json.addProperty("internal", definition.internal);
             json.addProperty("flags", definition.flags);
             json.addProperty("again", definition.again);

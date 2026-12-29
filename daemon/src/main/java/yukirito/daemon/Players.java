@@ -41,7 +41,7 @@ final class Players {
         JsonObject answer = new JsonObject();
         if (server.unit.state() == Unit.State.ON) {
             try {
-                Query.Answer now = Query.ask(server.read(one -> one.port));
+                Query.Answer now = Query.ask(server.query());
                 JsonArray names = new JsonArray();
                 now.names().stream().sorted(String.CASE_INSENSITIVE_ORDER).forEach(names::add);
                 answer.add("online", names);

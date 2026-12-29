@@ -32,7 +32,7 @@ const PARTS = [
   {path: 'texturas', name: 'Pacote de texturas', icon: Palette, about: 'O que o jogador baixa ao entrar', game: true, has: ['Link do pacote de texturas', 'Obrigatório', 'Aviso ao entrar'], also: 'resource pack textura sha1 som'},
   {path: 'memoria', name: 'Memória RAM', icon: MemoryStick, about: 'Quanto ele pode usar', has: ['Memória RAM'], also: 'gb limite lag'},
   {path: 'programa', name: 'Programa', icon: Package, about: 'Versão, Java e reinstalar', has: ['Trocar a versão', 'Versão do Java', 'Reinstalar', 'Opções do Java', 'Quando ele desliga sozinho', 'Variáveis de ambiente', 'Comando que liga o servidor'], also: 'compilação atualizar flags inicialização religar minigame partida'},
-  {path: 'endereco', name: 'Endereço', icon: EthernetPort, about: 'Porta e quem conecta', has: ['Endereço', 'Porta', 'Quem conecta nele'], also: 'ip rede dns domínio proxy'},
+  {path: 'endereco', name: 'Endereço', icon: EthernetPort, about: 'Portas e quem conecta', has: ['Endereço', 'Porta', 'Quem conecta nele', 'Portas extras'], also: 'ip rede dns domínio proxy udp tcp bedrock geyser voz voice chat mapa'},
   {path: 'atividade', name: 'Atividade', icon: History, about: 'O que foi feito no painel', has: ['Atividade'], also: 'registro quem mudou histórico log'}
 ] as const satisfies readonly {path: string, name: string, icon: LucideIcon, about: string, has: readonly string[], also: string, game?: true}[]
 export type PartPath = typeof PARTS[number]['path']
