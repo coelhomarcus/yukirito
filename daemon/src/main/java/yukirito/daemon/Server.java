@@ -1,5 +1,7 @@
 package yukirito.daemon;
 
+import com.google.gson.Gson;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -9,6 +11,7 @@ import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -24,6 +27,9 @@ final class Server {
     record Progress(long done, long total, boolean setup) {
     }
 
+    private static final Gson GSON = new Gson();
+    /** Some plugins still write their settings a little after it is ready. */
+    private static final Duration SETTLING = Duration.ofSeconds(10);
     private static final Duration LONGEST_INSTALL = Duration.ofMinutes(20);
 
     final String id;
@@ -45,6 +51,8 @@ final class Server {
     /** If something in its files changed since it was started, which it only reads at the next one. */
     private volatile boolean touched;
     private volatile int missing;
+    /** What the program found in the first start with new files of a repository, null in the others. */
+    private volatile Map<String, String> found;
 
     Server(Servers servers, Definition definition, Folder folder, Path log) {
         this.servers = servers;
@@ -72,6 +80,13 @@ final class Server {
             @Override
             public boolean again() {
                 return read(one -> one.again);
+            }
+
+            @Override
+            public void ready() {
+                Map<String, String> untouched = found;
+                found = null;
+                if (untouched != null) Thread.startVirtualThread(() -> settle(untouched));
             }
 
             @Override
@@ -191,6 +206,10 @@ final class Server {
         }
         Properties.listen(folder, software.isProxy(), port, one.internal);
         if (one.eulaAt > 0 && !folder.has("eula.txt")) Properties.acceptEula(folder);
+        if (one.origin != null) {
+            Placed placed = placed();
+            found = placed.settled() ? null : placed.untouched(folder);
+        }
         Path java = servers.javas().program(one.java > 0 ? one.java : servers.javas().pick(one.needs));
         List<String> command = new ArrayList<>(List.of(java.toString(), "-Xms128M", "-Xmx" + one.memory + "M", "-Dlog4j2.formatMsgNoLookups=true", "-Dterminal.jline=false", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstdin.encoding=UTF-8"));
         if (!one.flags.isBlank()) command.addAll(List.of(one.flags.strip().split("\\s+")));
@@ -334,6 +353,7 @@ final class Server {
                     one.pack = new Definition.Pack(pack.project(), pack.slug(), pack.title(), pack.version(), pack.file(), pack.needed(), index.build());
                 });
             }
+            if (read(one -> one.origin != null && !one.origin.placed())) servers.projects().install(this, workshop);
             progress = null;
             Software software = servers.software(read(one -> one.software));
             String version = read(one -> one.version), build = read(one -> one.pack == null ? null : one.pack.build());
@@ -353,6 +373,31 @@ final class Server {
             return message.endsWith(".") ? message : message + ".";
         } finally {
             progress = null;
+        }
+    }
+
+    /** What the repository it came from put in its folder. */
+    Placed placed() throws IOException {
+        Path file = servers.placed(id);
+        return Files.exists(file) ? GSON.fromJson(Files.readString(file), Placed.class) : Placed.NOTHING;
+    }
+
+    synchronized void placed(Placed placed) throws IOException {
+        if (gone) return;
+        Path file = servers.placed(id), fresh = file.resolveSibling(id + ".novo");
+        Files.writeString(fresh, GSON.toJson(placed));
+        Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** The first start with new files of a repository is over: what is different in them now was written by the program. */
+    private void settle(Map<String, String> untouched) {
+        try {
+            Thread.sleep(SETTLING);
+            Placed placed = placed();
+            if (unit.state() == Unit.State.ON && !placed.settled()) placed(placed.settle(folder, untouched));
+        } catch (IOException e) {
+            System.err.println("Não deu para ver o que o programa de " + id + " escreveu: " + e.getMessage());
+        } catch (InterruptedException ignored) {
         }
     }
 

@@ -27,9 +27,13 @@ public final class Main {
         Addons addons = new Addons(servers, modrinth);
         Modpacks modpacks = new Modpacks(modrinth);
         backups.recover();
-        Api api = new Api(servers, backups, agenda, addons, modpacks, new Upgrades(servers, backups, addons, modpacks, modrinth), address, env("DAEMON_HOST", "127.0.0.1"), port, token);
+        Upgrades upgrades = new Upgrades(servers, backups, addons, modpacks, modrinth);
+        GitHub github = new GitHub(servers.data());
+        Projects projects = new Projects(servers, backups, upgrades, github);
+        Api api = new Api(servers, backups, agenda, addons, modpacks, upgrades, projects, github, address, env("DAEMON_HOST", "127.0.0.1"), port, token);
         servers.start();
         agenda.start();
+        projects.start();
         address.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.out.println("Desligando os servidores...");

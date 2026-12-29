@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /** What is kept of a server, in data/servers. Whoever changes it holds the lock of its Server, and saves it. */
 final class Definition {
@@ -22,12 +23,51 @@ final class Definition {
     record Pack(String project, String slug, String title, String version, Downloads.File file, boolean needed, String build) {
     }
 
+    /** What a repository says of how a server is started. @param variables with their values, those of all its servers included */
+    record Wish(int java, String flags, boolean again, Map<String, String> variables) {
+    }
+
+    /**
+     * The repository it came from.
+     *
+     * @param project the id of one of the Projects
+     * @param key what the server is called in its yukirito.json
+     * @param version the id of the version it has, and what people call it
+     * @param wish what that version says. What is no longer as it says was changed by somebody, and stays
+     * @param placed false until its files are in the folder
+     */
+    record Origin(String project, String key, String version, String label, Wish wish, boolean placed) {
+    }
+
+    /** Becomes as another version of the repository says, except in what somebody changed here. */
+    void follow(Wish next) {
+        Wish now = origin.wish();
+        environment = followed(next);
+        if (java == now.java()) java = next.java();
+        if (flags.equals(now.flags())) flags = next.flags();
+        if (again == now.again()) again = next.again();
+    }
+
+    /** The variables it would have. */
+    Map<String, String> followed(Wish next) {
+        Map<String, String> before = origin.wish().variables(), all = new LinkedHashMap<>(environment);
+        before.forEach((name, value) -> {
+            if (!next.variables().containsKey(name)) all.remove(name, value);
+        });
+        next.variables().forEach((name, value) -> {
+            if (Objects.equals(all.get(name), before.get(name))) all.put(name, value);
+        });
+        return all;
+    }
+
     /** Never changes. The name is only what people read. */
     String id, name;
     /** The id of a Software, a version of it, and which build of that version. */
     String software, version = "", build = "";
     /** Null in one made without a modpack. */
     Pack pack;
+    /** Null in one that somebody created here. */
+    Origin origin;
     /** The backup it goes back to if the daemon stops while its version or its modpack is being changed, empty out of that. */
     String undo = "";
     Install install = Install.INSTALLING;
@@ -42,6 +82,8 @@ final class Definition {
     boolean internal;
     /** Turned on by somebody, so it comes back when the daemon starts. */
     boolean wanted;
+    /** Turned off only for an update, after which it comes back. */
+    boolean paused;
     /** Comes back by itself also when it ends well, as after a match. */
     boolean again;
     /** What comes after the options of Java, as -jar server.jar. */

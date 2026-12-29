@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /** Takes a server to another version of its program, or of its modpack. It has a backup of just before, and goes back to it by itself if anything fails. */
 final class Upgrades {
@@ -22,10 +23,10 @@ final class Upgrades {
      * @param backup the name of the backup of before
      * @param failed what didn't happen
      */
-    private record Words(String doing, String begun, String backup, String done, String failed) {
+    record Words(String doing, String begun, String backup, String done, String failed) {
     }
 
-    private interface Work {
+    interface Work {
         /** Downloads what it can, before the backup. Nothing of the server changes here. @param opened a new folder of the daemon, erased in the end */
         void prepare(Path opened, Software.Workshop workshop) throws IOException;
 
@@ -53,11 +54,12 @@ final class Upgrades {
 
     private Software movable(Server server) {
         if (server.read(one -> one.pack) != null) throw new IllegalArgumentException("A versão vem do modpack: atualize o modpack em Mods.");
+        if (server.read(one -> one.origin) != null) throw new IllegalArgumentException("A versão vem do repositório: mude lá, e atualize em Administração, GitHub.");
         if (server.read(one -> one.software).equals("custom")) throw new IllegalArgumentException("O programa deste servidor é seu: envie outro server.jar em Arquivos.");
         return servers.software(server.read(one -> one.software));
     }
 
-    private static boolean hasWorld(Server server) throws IOException {
+    static boolean hasWorld(Server server) throws IOException {
         for (Folder.Entry one : server.folder.list("")) if (one.folder() && !one.link() && server.folder.has(one.name() + "/level.dat")) return true;
         return false;
     }
@@ -119,7 +121,7 @@ final class Upgrades {
             @Override
             public void place(Software.Workshop workshop) throws IOException {
                 move[0].place(server);
-                install(server, software, version, null, workshop, null);
+                install(server, software, version, null, workshop, one -> one.pack = null);
                 try {
                     addons.recount(server);
                 } catch (IOException e) { //only a number on the page
@@ -161,7 +163,7 @@ final class Upgrades {
             public void place(Software.Workshop workshop) throws IOException {
                 Modpack.place(update[0], workshop);
                 Modpack.Index index = update[0].index();
-                install(server, servers.software(index.software()), index.version(), index.build(), workshop, new Definition.Pack(next.project(), next.slug(), next.title(), next.version(), next.file(), next.needed(), index.build()));
+                install(server, servers.software(index.software()), index.version(), index.build(), workshop, one -> one.pack = new Definition.Pack(next.project(), next.slug(), next.title(), next.version(), next.file(), next.needed(), index.build()));
                 server.missing(update[0].missing());
             }
         });
@@ -170,8 +172,8 @@ final class Upgrades {
 
     // ---- what both do
 
-    /** @param build null for the newest @param pack null if it has none */
-    private void install(Server server, Software software, String version, String build, Software.Workshop workshop, Definition.Pack pack) throws IOException {
+    /** @param build null for the newest @param more what else changes with it, together */
+    void install(Server server, Software software, String version, String build, Software.Workshop workshop, Consumer<Definition> more) throws IOException {
         server.forgetProgress();
         server.say("Instalando " + software.name() + " " + version + ".");
         for (String old : List.of("libraries", "versions")) if (server.folder.has(old)) server.folder.delete(old); //of the program from before, which would only take space
@@ -182,13 +184,36 @@ final class Upgrades {
             one.build = done.build();
             one.needs = done.needs();
             one.launch = new ArrayList<>(done.launch());
+            more.accept(one);
             if (one.java > 0 && one.java < done.needs()) one.java = 0; //the chosen one no longer serves
-            one.pack = pack;
             one.undo = "";
         });
     }
 
+    /** Begins and answers at once. */
     private void begin(Server server, Words words, Work work) {
+        take(server, words);
+        Thread.ofVirtual().name("atualiza-" + server.id).start(() -> work(server, words, work));
+    }
+
+    /** Does it before answering. @return why it failed, null if it didn't */
+    String now(Server server, Words words, Work work) {
+        take(server, words);
+        work(server, words, work);
+        return errors.get(server.id);
+    }
+
+    private void work(Server server, Words words, Work work) {
+        try {
+            change(server, words, work);
+        } finally {
+            server.forgetProgress();
+            server.release();
+            servers.usage().recount(server);
+        }
+    }
+
+    private void take(Server server, Words words) {
         if (server.read(one -> one.install) != Definition.Install.READY) throw new IllegalArgumentException("O servidor não está instalado.");
         server.hold(words.doing);
         if (addons.isWorking(server) || backups.isMaking(server)) {
@@ -196,15 +221,6 @@ final class Upgrades {
             throw new IllegalArgumentException(backups.isMaking(server) ? "Espere o backup que está sendo feito." : "Espere a instalação que está sendo feita.");
         }
         errors.remove(server.id);
-        Thread.ofVirtual().name("atualiza-" + server.id).start(() -> {
-            try {
-                change(server, words, work);
-            } finally {
-                server.forgetProgress();
-                server.release();
-                servers.usage().recount(server);
-            }
-        });
     }
 
     private void change(Server server, Words words, Work work) {

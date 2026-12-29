@@ -29,9 +29,10 @@ final class Backups {
     }
 
     /** What the server ran when it was made, without which its files may not even start. */
-    private record Program(String version, String build, int needs, List<String> launch, Definition.Pack pack) {
-        static Program of(Server server) {
-            return server.read(one -> new Program(one.version, one.build, one.needs, List.copyOf(one.launch), one.pack));
+    private record Program(String version, String build, int needs, List<String> launch, Definition.Pack pack, Definition.Origin origin, Placed placed) {
+        static Program of(Server server) throws IOException {
+            Placed placed = server.placed();
+            return server.read(one -> new Program(one.version, one.build, one.needs, List.copyOf(one.launch), one.pack, one.origin, one.origin == null ? null : placed));
         }
     }
 
@@ -245,6 +246,10 @@ final class Backups {
 
     /** The folder becomes exactly what it was. The one of now only goes away when the other is whole. */
     void restore(Server server, String name) throws IOException {
+        restore(server, name, () -> { });
+    }
+
+    private void restore(Server server, String name, Runnable after) throws IOException {
         Path file = file(server, name);
         if (making.containsKey(server.id)) throw new IllegalArgumentException("Espere o backup que está sendo feito.");
         server.hold("Restaurando um backup");
@@ -261,6 +266,7 @@ final class Backups {
                 server.release();
                 servers.usage().recount(server);
             }
+            after.run();
         });
     }
 
@@ -282,6 +288,8 @@ final class Backups {
                 Files.move(old, server.folder.root);
                 throw e;
             }
+            boolean same = program != null && program.origin != null && server.read(one -> one.origin != null && one.origin.project().equals(program.origin.project()));
+            if (same) server.placed(program.placed);
             server.change(one -> {
                 one.undo = "";
                 if (program == null) return;
@@ -290,6 +298,9 @@ final class Backups {
                 one.needs = program.needs;
                 one.launch = new ArrayList<>(program.launch);
                 one.pack = program.pack;
+                if (!same) return;
+                one.follow(program.origin.wish());
+                one.origin = program.origin;
             });
         } finally {
             try {
@@ -301,13 +312,24 @@ final class Backups {
         }
     }
 
-    /** Those whose version or modpack was being changed when the daemon stopped go back to what they were. */
+    /** Those that were being changed when the daemon stopped go back to what they were, and to being on if they were. */
     void recover() {
         for (Server server : servers.all()) {
             String name = server.read(one -> one.undo);
-            if (name.isEmpty()) continue;
+            boolean paused = server.read(one -> one.paused);
             try {
-                restore(server, name);
+                if (paused) server.change(one -> {
+                    one.paused = false;
+                    one.wanted = one.undo.isEmpty(); //as any other that was on, or only after going back
+                });
+                if (name.isEmpty()) continue;
+                restore(server, name, () -> {
+                    try {
+                        if (paused) server.turn("start");
+                    } catch (IOException | IllegalArgumentException e) {
+                        server.say("Não ligou de novo: " + e.getMessage());
+                    }
+                });
             } catch (IOException | IllegalArgumentException e) {
                 server.console.add("[yukirito] A troca de versão parou no meio, e não deu para voltar ao backup: " + e.getMessage());
             }

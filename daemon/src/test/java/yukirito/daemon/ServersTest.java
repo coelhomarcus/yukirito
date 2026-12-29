@@ -265,6 +265,10 @@ class ServersTest {
             }
 
             @Override
+            public void ready() {
+            }
+
+            @Override
             public void ended() {
                 ended.add("fim");
             }

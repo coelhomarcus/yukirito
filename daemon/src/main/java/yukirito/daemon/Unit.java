@@ -32,6 +32,9 @@ final class Unit {
         /** If it starts again when it ends well without anybody having asked here, as a minigame does after each match. */
         boolean again();
 
+        /** It is ready for who plays. */
+        void ready();
+
         /** It ended and does not come back: by itself, or because it kept crashing. */
         void ended();
     }
@@ -273,8 +276,12 @@ final class Unit {
         return current.waitFor();
     }
 
-    private synchronized void ready() {
-        if (state == State.STARTING) set(State.ON);
+    private void ready() {
+        synchronized (this) {
+            if (state != State.STARTING) return;
+            set(State.ON);
+        }
+        launch.ready();
     }
 
     private void probe(Process current, int port) {

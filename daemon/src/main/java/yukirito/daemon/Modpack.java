@@ -9,27 +9,21 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
-import java.nio.channels.Channels;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /** What is inside of a .mrpack: a list of files to download, some that come in it, and exactly which program it was made with. Anybody can write one, so nothing in it is trusted. */
 final class Modpack {
@@ -126,8 +120,8 @@ final class Modpack {
      */
     private static int drop(Whole whole, Set<String> doubtful, Map<String, Needs> more, Software.Workshop workshop) throws IOException {
         Map<String, Needs> maybe = new LinkedHashMap<>(), stays = new LinkedHashMap<>(more);
-        for (String path : files(whole.tree)) {
-            if (isMod(path)) (doubtful.contains(path) ? maybe : stays).put(path, Needs.of(at(whole.tree, path), whole.index.software));
+        for (String path : Merge.files(whole.tree)) {
+            if (isMod(path)) (doubtful.contains(path) ? maybe : stays).put(path, Needs.of(Merge.at(whole.tree, path), whole.index.software));
         }
         while (true) {
             Set<String> asked = Needs.missing(stays).keySet();
@@ -138,7 +132,7 @@ final class Modpack {
         List<String> left = new ArrayList<>(whole.index.left);
         for (String path : doubtful) {
             if (isMod(path) && !maybe.containsKey(path)) continue;
-            Files.deleteIfExists(at(whole.tree, path));
+            Files.deleteIfExists(Merge.at(whole.tree, path));
             if (whole.client.contains(path)) left.add(name(path));
         }
         if (!left.isEmpty()) workshop.say(left.size() + (left.size() == 1 ? " mod ficou" : " mods ficaram") + " de fora, por ser só de quem joga: " + String.join(", ", left) + ".");
@@ -157,19 +151,6 @@ final class Modpack {
 
     private static boolean isMod(String path) {
         return path.startsWith("mods/") && path.toLowerCase().endsWith(".jar");
-    }
-
-    private static Path at(Path folder, String path) {
-        Path file = folder;
-        for (String part : Folder.parts(path)) file = file.resolve(part);
-        return file;
-    }
-
-    /** The paths of all that is in a folder of the daemon. */
-    private static List<String> files(Path folder) throws IOException {
-        try (Stream<Path> all = Files.walk(folder)) {
-            return all.filter(one -> Files.isRegularFile(one, LinkOption.NOFOLLOW_LINKS)).map(one -> folder.relativize(one).toString()).sorted().toList();
-        }
     }
 
     /** @param missing how many mods the others ask for and it doesn't bring */
@@ -198,7 +179,7 @@ final class Modpack {
         download(index.files, tree, workshop);
         List<String> inside = new ArrayList<>();
         for (Map.Entry<String, Path> each : overrides(opened).entrySet()) {
-            Path file = at(tree, each.getKey());
+            Path file = Merge.at(tree, each.getKey());
             Files.createDirectories(file.getParent());
             Files.move(each.getValue(), file, StandardCopyOption.REPLACE_EXISTING);
             if (isMod(each.getKey())) inside.add(each.getKey());
@@ -226,7 +207,7 @@ final class Modpack {
         for (String name : OVERRIDES) {
             Path folder = opened.resolve(name);
             if (!Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)) continue;
-            for (String path : files(folder)) if (!CLIENT.contains(Folder.parts(path).getFirst())) all.put(path, at(folder, path));
+            for (String path : Merge.files(folder)) if (!CLIENT.contains(Folder.parts(path).getFirst())) all.put(path, Merge.at(folder, path));
         }
         return all;
     }
@@ -260,11 +241,11 @@ final class Modpack {
         if (!whole.index.software.equals(software)) throw new IllegalArgumentException("Esta versão do modpack usa outro programa. Crie outro servidor com ela.");
         if (Versions.ORDER.compare(whole.index.version, version) < 0) throw new IllegalArgumentException("Esta versão do modpack é para o Minecraft " + whole.index.version + ", e um mundo não volta para um Minecraft mais velho.");
         Map<String, Needs> added = new LinkedHashMap<>(); //by who takes care of the server, or in the place of one of the modpack
-        for (String path : mods(folder)) if (!before.sums.containsKey(path) && !Files.exists(at(whole.tree, path))) added.put(path, needs(folder, path, software));
+        for (String path : mods(folder)) if (!before.sums.containsKey(path) && !Files.exists(Merge.at(whole.tree, path))) added.put(path, needs(folder, path, software));
         Set<String> doubtful = new LinkedHashSet<>(whole.client), fresh = new HashSet<>();
-        for (String path : files(whole.tree)) {
+        for (String path : Merge.files(whole.tree)) {
             if (!isMod(path)) continue;
-            Set<String> own = Needs.of(at(whole.tree, path), software).own();
+            Set<String> own = Needs.of(Merge.at(whole.tree, path), software).own();
             fresh.addAll(own);
             if (added.values().stream().noneMatch(one -> one.own().stream().anyMatch(own::contains)) && wasRemoved(folder, before, whole.index, path, own)) doubtful.add(path);
         }
@@ -272,7 +253,7 @@ final class Modpack {
         replaced.forEach(added::remove);
         int missing = drop(whole, doubtful, added, workshop);
         for (String path : replaced) {
-            String sum = sum(folder, path);
+            String sum = Merge.sum(folder, path);
             if (sum != null) before.sums.put(path, sum); //goes away as one of the version before
         }
         if (!added.isEmpty()) workshop.say("Ficam os mods que não são do modpack: " + String.join(", ", added.keySet().stream().map(Modpack::name).toList()) + (whole.index.version.equals(version) ? "." : ". Confira se servem no Minecraft " + whole.index.version + "."));
@@ -288,9 +269,7 @@ final class Modpack {
             if (one.project != null) before.projects.computeIfAbsent(one.project, key -> new ArrayList<>()).add(one.path);
         }
         for (Map.Entry<String, Path> each : overrides(opened).entrySet()) {
-            try (InputStream input = Files.newInputStream(each.getValue())) {
-                before.sums.put(each.getKey(), sum(input));
-            }
+            before.sums.put(each.getKey(), Merge.sum(each.getValue()));
             if (isMod(each.getKey())) before.own.put(each.getKey(), Needs.of(each.getValue(), index.software).own());
         }
         return before;
@@ -325,59 +304,13 @@ final class Modpack {
         }
     }
 
-    /** What is still as the version before had put it becomes what the new one brings. What was changed here stays, and so do the worlds. */
+    /** What is still as the version before had put it becomes what the new one brings. What was changed here stays, except the mods, and so do the worlds. */
     static void place(Update update, Software.Workshop workshop) throws IOException {
-        Folder folder = workshop.folder();
-        Set<String> worlds = new HashSet<>();
-        for (Folder.Entry one : folder.list("")) if (one.folder() && folder.has(one.name() + "/level.dat")) worlds.add(one.name());
-        List<String> kept = new ArrayList<>(), fresh = files(update.tree);
-        for (String path : fresh) {
-            if (isWorld(worlds, path)) continue;
-            String old = update.before.get(path), now = sum(folder, path), next;
-            try (InputStream input = Files.newInputStream(at(update.tree, path))) {
-                next = sum(input);
-            }
-            if (next.equals(now)) continue;
-            if (!isMod(path) && !Objects.equals(old, now)) { //changed here, taken out, or never of the modpack
-                if (!next.equals(old)) kept.add(path);
-                continue;
-            }
-            Path file = folder.temporary();
-            Files.move(at(update.tree, path), file);
-            folder.take(file, path);
-        }
-        Set<String> stays = new HashSet<>(fresh);
-        for (Map.Entry<String, String> old : update.before.entrySet()) {
-            if (!stays.contains(old.getKey()) && !isWorld(worlds, old.getKey()) && old.getValue().equals(sum(folder, old.getKey()))) folder.delete(old.getKey());
-        }
+        Merge merge = Merge.of(workshop.folder(), update.tree, new Placed(update.before, Map.of(), true), Modpack::isMod);
+        merge.apply(workshop.folder(), update.tree, Set.of());
+        List<String> kept = merge.both();
         if (!kept.isEmpty()) workshop.say((kept.size() == 1 ? "Um arquivo mudou no modpack e ficou como estava aqui" : kept.size() + " arquivos mudaram no modpack e ficaram como estavam aqui") + ", porque não eram mais os que ele trouxe: "
                 + String.join(", ", kept.subList(0, Math.min(MOST_TOLD, kept.size()))) + (kept.size() > MOST_TOLD ? " e mais " + (kept.size() - MOST_TOLD) : "") + ".");
-    }
-
-    /** The datapacks of a world are of the modpack, and the rest is of who plays there. */
-    private static boolean isWorld(Set<String> worlds, String path) {
-        int end = path.indexOf('/');
-        return end > 0 && worlds.contains(path.substring(0, end)) && !path.startsWith("datapacks/", end + 1);
-    }
-
-    /** Null if there is no such file. */
-    private static String sum(Folder folder, String path) throws IOException {
-        Folder.Entry entry = folder.find(path);
-        if (entry == null || entry.folder() || entry.link()) return null;
-        try (InputStream input = Channels.newInputStream(folder.read(path))) {
-            return sum(input);
-        }
-    }
-
-    private static String sum(InputStream input) throws IOException {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-512");
-            byte[] buffer = new byte[1 << 16];
-            for (int count; (count = input.read(buffer)) > 0; ) digest.update(buffer, 0, count);
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static JsonObject list(Path file) throws IOException {
@@ -395,7 +328,7 @@ final class Modpack {
         workshop.say("Baixando " + files.size() + (files.size() == 1 ? " arquivo" : " arquivos") + " do modpack, " + Math.max(1, total >> 20) + " MB...");
         for (Item one : files) {
             if (Zips.Limits.of(target).bytes() == 0) throw new IllegalArgumentException("Este modpack não cabe no disco.");
-            Path file = at(target, one.path);
+            Path file = Merge.at(target, one.path);
             Files.createDirectories(file.getParent());
             long before = done;
             fetch(one, file, workshop, (now, size) -> workshop.downloading(Math.min(total, before + now), total));

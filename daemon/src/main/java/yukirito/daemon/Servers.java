@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -21,7 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /** All the servers. Each one is a file in data/servers, which is all that is needed to bring it back. */
 final class Servers {
 
-    static final int LEAST_MEMORY = 512, LEAST_PROXY_MEMORY = 128, LONGEST_NAME = 40;
+    static final int LEAST_MEMORY = 512, LEAST_PROXY_MEMORY = 128, LONGEST_NAME = 40, MOST_VARIABLES = 50, LONGEST_VARIABLE = 4000;
+    static final String VARIABLE = "[A-Za-z_][A-Za-z0-9_]{0,99}";
     /** Kept for the daemon itself, in megabytes. */
     private static final int OWN = 256;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -37,6 +39,7 @@ final class Servers {
     private final Usage usage;
     final Memory meter = new Memory();
     private volatile boolean closing;
+    private volatile Projects projects;
 
     /** @param memory how much all of them may use together, in megabytes, 0 if it is not known */
     Servers(Path data, Ports ports, Javas javas, Downloads downloads, Map<String, Software> software, int memory) throws IOException {
@@ -49,7 +52,7 @@ final class Servers {
         usage = new Usage(this, meter, Runtime.getRuntime().availableProcessors());
         Folder.erase(temporary()); //what was left in the middle by the time before
         Folder.erase(copies());
-        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies"}) {
+        for (String name : new String[]{"servers", "files", "backups", "logs", "temporary", "copies", "projects", "origins"}) {
             Path folder = Files.createDirectories(this.data.resolve(name));
             Identity.permit(folder, name.equals("files") || name.equals("copies") ? "rwx--x--x" : "rwx------");
         }
@@ -133,6 +136,19 @@ final class Servers {
         return data.resolve("backups").resolve(server.id);
     }
 
+    /** Where it is kept what a repository put in a server. */
+    Path placed(String id) {
+        return data.resolve("origins").resolve(id + ".json");
+    }
+
+    Projects projects() {
+        return projects;
+    }
+
+    void projects(Projects projects) {
+        this.projects = projects;
+    }
+
     Usage usage() {
         return usage;
     }
@@ -211,6 +227,42 @@ final class Servers {
 
     /** @param chosen the modpack that says the program and the version, null for none */
     synchronized Server create(JsonObject body, Modpacks.Choice chosen) throws IOException {
+        Server server = add(body, chosen, null);
+        try {
+            server.install(!server.read(one -> one.software).equals("custom") && starts(body));
+        } catch (IOException | RuntimeException e) {
+            drop(server);
+            throw e;
+        }
+        return server;
+    }
+
+    /** Those of a repository, all or none. @param bodies as those of create, by where each one comes from */
+    synchronized List<Server> create(Map<Definition.Origin, JsonObject> bodies) throws IOException {
+        List<Server> made = new ArrayList<>();
+        try {
+            for (Map.Entry<Definition.Origin, JsonObject> each : bodies.entrySet()) made.add(add(each.getValue(), null, each.getKey()));
+        } catch (IOException | RuntimeException e) {
+            for (Server server : made) drop(server);
+            throw e;
+        }
+        List<JsonObject> given = List.copyOf(bodies.values());
+        for (int i = 0; i < made.size(); i++) made.get(i).install(starts(given.get(i)));
+        return made;
+    }
+
+    private static boolean starts(JsonObject body) {
+        return !body.has("start") || body.get("start").getAsBoolean();
+    }
+
+    /** Of one that never came to be. */
+    private void drop(Server server) throws IOException {
+        all.remove(server.id);
+        Folder.erase(server.folder.root);
+        Files.deleteIfExists(data.resolve("servers").resolve(server.id + ".json"));
+    }
+
+    private Server add(JsonObject body, Modpacks.Choice chosen, Definition.Origin origin) throws IOException {
         if (closing) throw new IllegalArgumentException("O daemon está desligando.");
         Definition one = new Definition();
         one.name = checkName(body.get("name").getAsString(), null);
@@ -230,6 +282,12 @@ final class Servers {
             one.eulaBy = body.has("user") ? body.get("user").getAsString() : "";
             one.eulaAt = System.currentTimeMillis();
         }
+        if (origin != null) {
+            one.origin = origin;
+            one.flags = origin.wish().flags();
+            one.again = origin.wish().again();
+            one.environment = new LinkedHashMap<>(origin.wish().variables());
+        }
         one.created = System.currentTimeMillis();
         one.id = newId();
         one.user = all.values().stream().mapToInt(server -> server.read(other -> other.user)).max().orElse(Identity.FIRST - 1) + 1;
@@ -237,11 +295,8 @@ final class Servers {
         try {
             server.folder.create();
             save(one);
-            server.install(!custom && (!body.has("start") || body.get("start").getAsBoolean()));
         } catch (IOException | RuntimeException e) {
-            all.remove(one.id);
-            Folder.erase(server.folder.root);
-            Files.deleteIfExists(data.resolve("servers").resolve(one.id + ".json"));
+            drop(server);
             throw e;
         }
         return server;
@@ -260,7 +315,7 @@ final class Servers {
         String name = given.replaceAll("\\p{Cntrl}", " ").strip();
         if (name.isEmpty()) throw new IllegalArgumentException("Dê um nome ao servidor.");
         if (name.length() > LONGEST_NAME) throw new IllegalArgumentException("O nome passa de " + LONGEST_NAME + " letras.");
-        for (Server server : all.values()) if (server != own && server.name().equalsIgnoreCase(name)) throw new IllegalArgumentException("Já existe um servidor com esse nome.");
+        if (isTaken(name, own)) throw new IllegalArgumentException("Já existe um servidor com esse nome.");
         return name;
     }
 
@@ -277,6 +332,27 @@ final class Servers {
         List<Integer> taken = taken(null);
         for (int port : ports.all()) if (!taken.contains(port)) return port;
         throw new IllegalArgumentException("As portas acabaram: são " + ports.all().size() + ". Apague um servidor ou aumente PORTS.");
+    }
+
+    /** The one asked for, or the next that somebody can have. @param others of who comes together */
+    synchronized int freePort(int wanted, boolean internal, java.util.Set<Integer> others) {
+        List<Integer> taken = taken(null);
+        if (wanted > 0 && !taken.contains(wanted) && (internal ? wanted >= 1024 && wanted != ports.own() : ports.all().contains(wanted))) return wanted;
+        if (!internal) return ports.all().stream().filter(port -> !taken.contains(port) && !others.contains(port)).findFirst().orElseThrow(() -> new IllegalArgumentException("As portas acabaram: são " + ports.all().size() + ". Apague um servidor ou aumente PORTS."));
+        int port = Math.max(wanted, 25601);
+        while (taken.contains(port) || others.contains(port) || port == ports.own() || ports.all().contains(port)) port++;
+        return port;
+    }
+
+    /** The one asked for, or with a number after it. */
+    synchronized String freeName(String wanted) {
+        String name = wanted;
+        for (int i = 2; isTaken(name, null); i++) name = (wanted.length() > LONGEST_NAME - 4 ? wanted.substring(0, LONGEST_NAME - 4) : wanted) + " " + i;
+        return name;
+    }
+
+    private boolean isTaken(String name, Server own) {
+        return all.values().stream().anyMatch(server -> server != own && server.name().equalsIgnoreCase(name));
     }
 
     private int checkPort(int port, boolean internal, Server own) {
@@ -324,11 +400,11 @@ final class Servers {
 
     private static Map<String, String> checkEnvironment(JsonObject given) {
         Map<String, String> environment = new LinkedHashMap<>();
-        if (given.size() > 50) throw new IllegalArgumentException("São variáveis demais.");
+        if (given.size() > MOST_VARIABLES) throw new IllegalArgumentException("São variáveis demais.");
         given.asMap().forEach((name, value) -> {
-            if (!name.matches("[A-Za-z_][A-Za-z0-9_]{0,99}")) throw new IllegalArgumentException("Esse nome não vale para uma variável: " + name);
+            if (!name.matches(VARIABLE)) throw new IllegalArgumentException("Esse nome não vale para uma variável: " + name);
             String text = value.getAsString();
-            if (text.length() > 4000 || text.indexOf('\0') >= 0) throw new IllegalArgumentException("O valor de " + name + " é grande demais.");
+            if (text.length() > LONGEST_VARIABLE || text.indexOf('\0') >= 0) throw new IllegalArgumentException("O valor de " + name + " é grande demais.");
             environment.put(name, text);
         });
         return environment;
@@ -343,6 +419,7 @@ final class Servers {
         Folder.erase(server.folder.root);
         Folder.erase(backups(server));
         Files.deleteIfExists(data.resolve("logs").resolve(server.id + ".log"));
+        Files.deleteIfExists(placed(server.id));
         Files.deleteIfExists(data.resolve("servers").resolve(server.id + ".json")); //last, so that it can be tried again if something fails before
         usage.forgetAll(server.id);
     }

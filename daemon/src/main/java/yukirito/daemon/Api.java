@@ -57,18 +57,20 @@ final class Api {
     private final Transfers transfers;
     private final Addons addons;
     private final Modpacks modpacks;
+    private final Projects projects;
     private final Address address;
     private final byte[] token;
     private final HttpServer server;
     /** Changes when this program starts again, and the lines of the consoles count from 0. */
     private final String start = Long.toString(System.currentTimeMillis(), 36);
 
-    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Modpacks modpacks, Upgrades upgrades, Address address, String host, int port, String token) throws IOException {
+    Api(Servers servers, Backups backups, Agenda agenda, Addons addons, Modpacks modpacks, Upgrades upgrades, Projects projects, GitHub github, Address address, String host, int port, String token) throws IOException {
         this.servers = servers;
         this.backups = backups;
         this.agenda = agenda;
         this.addons = addons;
         this.modpacks = modpacks;
+        this.projects = projects;
         this.address = address;
         this.token = token.getBytes(StandardCharsets.UTF_8);
         transfers = new Transfers(servers.temporary());
@@ -88,6 +90,53 @@ final class Api {
         json("/modpack", body -> catalogue(() -> modpacks.releases(body.get("project").getAsString())));
         json("/project", body -> catalogue(() -> addons.project(body.get("project").getAsString())));
         json("/news", body -> catalogue(() -> addons.news(body.get("release").getAsString())));
+        json("/github", body -> github.status());
+        json("/connectgithub", body -> github.connect(body.get("origin").getAsString(), body.get("organization").getAsString().strip()));
+        json("/connectedgithub", body -> repositories(() -> github.connected(body.get("code").getAsString(), body.get("state").getAsString())));
+        json("/dropgithub", body -> {
+            github.forget();
+            return github.status();
+        });
+        json("/repositories", body -> repositories(projects::repositories));
+        json("/preview", body -> repositories(() -> projects.preview(body.get("repository").getAsString(), body.has("branch") ? body.get("branch").getAsString() : null, body.get("version").getAsString())));
+        json("/createproject", body -> repositories(() -> projects.create(body)));
+        json("/projects", body -> projects.list());
+        json("/lookproject", body -> {
+            projects.refresh(body.get("project").getAsString());
+            return projects.list();
+        });
+        json("/absentproject", body -> repositories(() -> projects.absent(body.get("project").getAsString())));
+        json("/moreproject", body -> repositories(() -> {
+            projects.more(body.get("project").getAsString(), body);
+            return projects.list();
+        }));
+        json("/planproject", body -> {
+            Map<String, String> given = new HashMap<>();
+            body.getAsJsonObject("variables").asMap().forEach((name, value) -> given.put(name, value.getAsString()));
+            projects.prepare(body.get("project").getAsString(), body.get("version").getAsString(), given);
+            return projects.list();
+        });
+        json("/dismissproject", body -> {
+            projects.dismiss(body.get("project").getAsString());
+            return projects.list();
+        });
+        json("/updateproject", body -> {
+            Map<String, Set<String>> chosen = new HashMap<>();
+            body.getAsJsonObject("chosen").asMap().forEach((id, paths) -> {
+                Set<String> own = new HashSet<>();
+                paths.getAsJsonArray().forEach(path -> own.add(path.getAsString()));
+                chosen.put(id, own);
+            });
+            String id = body.get("project").getAsString();
+            JsonObject answer = answer("version", projects.update(id, body.get("version").getAsString(), chosen));
+            answer.addProperty("name", projects.nameOf(id));
+            return answer;
+        });
+        json("/dropproject", body -> {
+            String id = body.get("project").getAsString(), name = projects.nameOf(id);
+            projects.drop(id);
+            return answer("name", name);
+        });
         own("/console", this::console);
         own("/command", this::command);
         own("/power", (one, body) -> {
@@ -231,6 +280,8 @@ final class Api {
         answer.add("servers", list);
         answer.addProperty("memory", total);
         answer.add("machine", machine);
+        JsonArray repositories = projects.summary();
+        if (!repositories.isEmpty()) answer.add("projects", repositories);
         if (address.get() != null) answer.addProperty("address", address.get());
         return answer;
     }
@@ -281,6 +332,10 @@ final class Api {
                 pack.addProperty("slug", definition.pack.slug());
                 if (definition.pack.needed()) pack.addProperty("needed", true);
                 json.add("pack", pack);
+            }
+            if (definition.origin != null) {
+                JsonObject origin = projects.tell(definition.origin);
+                if (origin != null) json.add("origin", origin);
             }
             json.addProperty("port", definition.port);
             if (definition.internal) json.addProperty("internal", true);
@@ -378,6 +433,14 @@ final class Api {
 
     private interface Asked {
         JsonObject answer() throws IOException;
+    }
+
+    private static JsonObject repositories(Asked asked) {
+        try {
+            return asked.answer();
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Não deu para ver o GitHub: " + e.getMessage() + ".");
+        }
     }
 
     private static JsonObject catalogue(Asked asked) {
