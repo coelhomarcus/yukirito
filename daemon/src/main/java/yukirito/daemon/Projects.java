@@ -57,6 +57,8 @@ final class Projects {
         String silent = "", error = "";
         /** What is being done now, null if nothing. */
         String doing;
+        /** If the plan is being made, and if whoever asked for it gave up in the meantime. */
+        boolean preparing, unwanted;
         Plan plan;
 
         Live(Project project) {
@@ -778,6 +780,8 @@ final class Projects {
             chosen = live.versions.stream().filter(one -> one.id().equals(version)).findFirst().orElseThrow(() -> new IllegalArgumentException("Esta versão não está mais no GitHub. Procure de novo."));
             hold(live, "Baixando a " + chosen.label());
             live.error = "";
+            live.unwanted = false;
+            live.preparing = true;
         }
         Thread.ofVirtual().name("repositorio-" + id).start(() -> {
             Plan plan = null;
@@ -793,11 +797,15 @@ final class Projects {
                 if (e instanceof IOException) error = "Nada mudou, porque a " + chosen.label() + " não veio inteira: " + sentence(e.getMessage());
                 erase(place);
             }
+            boolean unwanted;
             synchronized (live) {
-                live.plan = plan;
-                live.error = error;
+                unwanted = live.unwanted;
+                live.plan = unwanted ? null : plan;
+                live.error = unwanted ? "" : error;
+                live.preparing = false;
                 live.doing = null;
             }
+            if (unwanted) erase(place);
         });
     }
 
@@ -827,6 +835,10 @@ final class Projects {
     void dismiss(String id) {
         Live live = get(id);
         synchronized (live) {
+            if (live.preparing) { //it is thrown away when it is ready
+                live.unwanted = true;
+                return;
+            }
             if (live.doing != null) throw new IllegalArgumentException(live.doing + ". Espere acabar.");
             live.error = "";
         }

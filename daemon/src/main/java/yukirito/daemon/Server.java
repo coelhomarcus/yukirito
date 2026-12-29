@@ -51,7 +51,7 @@ final class Server {
     /** If something in its files changed since it was started, which it only reads at the next one. */
     private volatile boolean touched;
     private volatile int missing;
-    /** What the program found in the first start with new files of a repository, null in the others. */
+    /** What the program found in the first start with new files of a repository, until it is known how it left them. Null in the others. */
     private volatile Map<String, String> found;
 
     Server(Servers servers, Definition definition, Folder folder, Path log) {
@@ -85,8 +85,14 @@ final class Server {
             @Override
             public void ready() {
                 Map<String, String> untouched = found;
-                found = null;
-                if (untouched != null) Thread.startVirtualThread(() -> settle(untouched));
+                if (untouched != null) Thread.startVirtualThread(() -> {
+                    try {
+                        Thread.sleep(SETTLING);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                    if (unit.state() == Unit.State.ON && found == untouched) settle();
+                });
             }
 
             @Override
@@ -206,10 +212,7 @@ final class Server {
         }
         Properties.listen(folder, software.isProxy(), port, one.internal);
         if (one.eulaAt > 0 && !folder.has("eula.txt")) Properties.acceptEula(folder);
-        if (one.origin != null) {
-            Placed placed = placed();
-            found = placed.settled() ? null : placed.untouched(folder);
-        }
+        begin();
         Path java = servers.javas().program(one.java > 0 ? one.java : servers.javas().pick(one.needs));
         List<String> command = new ArrayList<>(List.of(java.toString(), "-Xms128M", "-Xmx" + one.memory + "M", "-Dlog4j2.formatMsgNoLookups=true", "-Dterminal.jline=false", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstdin.encoding=UTF-8"));
         if (!one.flags.isBlank()) command.addAll(List.of(one.flags.strip().split("\\s+")));
@@ -389,15 +392,25 @@ final class Server {
         Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /** The first start with new files of a repository is over: what is different in them now was written by the program. */
-    private void settle(Map<String, String> untouched) {
+    /** What is in the files of a repository, before the program sees them for the first time. */
+    void begin() throws IOException {
+        Placed placed = placed();
+        found = read(one -> one.origin) == null || placed.settled() ? null : placed.untouched(folder);
+    }
+
+    /**
+     * What is different in the files of a repository since the first start with them was written by the program. Whoever is going to change
+     * something of the server calls it before, so that their change is never taken for one of the program.
+     */
+    synchronized void settle() {
+        Map<String, String> untouched = found;
+        if (untouched == null) return;
+        found = null;
         try {
-            Thread.sleep(SETTLING);
             Placed placed = placed();
-            if (unit.state() == Unit.State.ON && !placed.settled()) placed(placed.settle(folder, untouched));
+            if (!placed.settled()) placed(placed.settle(folder, untouched));
         } catch (IOException e) {
             System.err.println("Não deu para ver o que o programa de " + id + " escreveu: " + e.getMessage());
-        } catch (InterruptedException ignored) {
         }
     }
 

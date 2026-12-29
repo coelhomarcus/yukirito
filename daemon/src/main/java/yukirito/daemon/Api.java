@@ -49,6 +49,8 @@ final class Api {
         void handle(HttpExchange exchange, Map<String, String> asked) throws Exception;
     }
 
+    /** Where somebody changes the files of a server. */
+    private static final Set<String> HANDS = Set.of("/save", "/move", "/erase", "/unzip", "/setoptions", "/seticon", "/player", "/command", "/install", "/uninstall");
     private static final int LARGEST_REQUEST = 8 << 20, LARGEST_TEXT = 2 << 20, LONGEST_COMMAND = 1000, WAIT = 20_000;
 
     private final Servers servers;
@@ -601,6 +603,7 @@ final class Api {
 
     private void upload(HttpExchange exchange, Map<String, String> asked) throws IOException {
         Server one = servers.get(asked.get("server"));
+        one.settle();
         boolean whole = transfers.receive(one.folder, asked.get("path"), asked.get("id"), Long.parseLong(asked.get("from")), Long.parseLong(asked.get("total")), exchange.getRequestBody());
         if (whole) servers.usage().recount(one);
         JsonObject answer = new JsonObject();
@@ -637,7 +640,11 @@ final class Api {
     }
 
     private void own(String path, Own handler) {
-        json(path, body -> handler.handle(servers.get(body.get("server").getAsString()), body));
+        json(path, body -> {
+            Server one = servers.get(body.get("server").getAsString());
+            if (HANDS.contains(path)) one.settle();
+            return handler.handle(one, body);
+        });
     }
 
     private void json(String path, Handler handler) {

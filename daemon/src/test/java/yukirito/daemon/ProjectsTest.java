@@ -411,6 +411,36 @@ class ProjectsTest {
         assertEquals(List.of("b.yml"), merge.both());
     }
 
+    /** Somebody may be faster than the program. */
+    @Test
+    void aChangeRightAfterTheFirstStartIsOfWhoMadeIt() throws Exception {
+        String id = create("lobby");
+        Server lobby = made("lobby");
+        lobby.begin();
+        lobby.folder.write("config.yml", "one, by the program".getBytes(StandardCharsets.UTF_8));
+        lobby.folder.write("old.txt", "old, by the program".getBytes(StandardCharsets.UTF_8));
+        lobby.settle();
+        lobby.folder.write("config.yml", "mine".getBytes(StandardCharsets.UTF_8));
+        release("v2", MANIFEST, Map.of("lobby/config.yml", "two", "lobby/plugins/a.jar", "a1", "lobby/secret.txt", "s=${SECRET} p=${port.game} $${kept}", "lobby/old.txt", "new", "game/x.txt", "x"), Map.of("server.txt", "g1"));
+        JsonObject change = plan(id, "release-2", Map.of()).getAsJsonArray("changes").get(0).getAsJsonObject();
+        assertEquals("[\"config.yml\"]", change.get("both").toString());
+        assertEquals("[\"old.txt\"]", change.get("put").toString());
+    }
+
+    /** Whoever closes the window while it is being downloaded doesn't leave anything behind. */
+    @Test
+    void givingUpLeavesNothing() throws Exception {
+        String id = create("lobby");
+        projects.prepare(id, "release-1", Map.of());
+        projects.dismiss(id);
+        until(() -> !state().has("doing"));
+        assertFalse(state().has("plan") || state().has("error"));
+        until(() -> {
+            String[] left = data.resolve("temporary").toFile().list();
+            return left != null && left.length == 0;
+        });
+    }
+
     @Test
     void nothingLeavesTheFolderAndNothingIsTakenWrong() throws Exception {
         assets.put("v1", Map.of("../../out.txt", "x"));
