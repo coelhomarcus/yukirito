@@ -17,6 +17,8 @@ The daemon, with its tests:
 ./mvnw package
 ```
 
+`yukirito/ticks` is compiled apart, for Java 8, because it runs inside the servers and not in the daemon: it can't use anything of `yukirito.daemon`.
+
 The panel and its page, with their types and tests:
 
 ```bash

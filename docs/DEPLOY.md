@@ -49,7 +49,9 @@ To use a name, point another one at the IP, with the cloud off, and set it in `A
 
 ## Lost the password or the phone?
 
-In the terminal of the panel's container:
+If you are still signed in somewhere, **Conta**, **Trocar o aplicativo** puts the authenticator in another phone with only your password, and **Sessões abertas** ends the session of the one you lost.
+
+If you can't sign in any more, in the terminal of the panel's container:
 
 ```bash
 bun src/main.ts redefinir

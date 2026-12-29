@@ -22,11 +22,13 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 - **Servers** with Paper, Purpur, Vanilla, Fabric, Forge, NeoForge, Velocity or your own jar, installed from the official source with the right Java.
 - **Modpacks** from Modrinth, or a `.mrpack` of your own: the server is created with its mods, its settings and the exact program it asks for. Later it goes to a newer version of the modpack, with a backup made just before.
 - **Bring a server you already have**: send its `.zip` and follow the steps. Its world, plugins, mods and settings come, and the RAM, who can join and the ports are for you to choose.
+- **Take a server away**: one `.zip` with its files, databases, schedules and extra ports, which another Yukirito opens.
 - **A pack for the players** of a server with mods: one file with the same mods in the same versions, which each friend opens in their launcher.
 - **Another version of Minecraft** in one click: it says before which plugins and mods work there, updates the ones that need it, and makes a backup first.
 - **From GitHub**: a repository with a `yukirito.json` becomes a whole network of servers, and each new version of it arrives with one button. See [servers from GitHub](docs/GITHUB.md).
-- **Console** live, with colors, search, warnings and errors apart, and the RAM, processor and disk each server uses. Tab completes the commands, also those of your plugins.
-- **History** of the RAM, the processor and the players, for the last 7 days.
+- **Console** live, with colors, search, warnings and errors apart, and the RAM, processor and disk each server uses, with its TPS, which shows the lag. Tab completes the commands, also those of your plugins.
+- **History** of the RAM, the processor, the TPS and the players, for the last 7 days.
+- **A warning in the chat** before a server stops or restarts, with a countdown that you can cancel.
 - **The reason of a crash** in plain words, with a button that solves it, such as changing the Java or giving more RAM.
 - **Notices on Discord** when a server crashes and doesn't come back, a backup fails, the disk is filling or GitHub has a new version.
 - **Players** online with the head of their skin, which opens in 3D, and the whitelist, operators and bans.
@@ -36,8 +38,8 @@ The name is a tribute to Yukirito, a Minecraft YouTuber I followed as a child.
 - **Files** in a code editor: the folders on the side, each file in a tab, what is left to save in sight, drag and drop, large uploads, and zip and unzip.
 - **Copies**: duplicate a server, or create one from a backup, to try something without touching the original.
 - **Extra ports**, in TCP and UDP, for voice chat, players of Bedrock or a map in the browser.
-- **Backups** of the whole server or only of the world, to download, lock and restore, and **schedules** that run commands, restarts and backups by themselves.
-- **Safe by default**, with two-factor sign-in and, on Linux, a separate system user for each server.
+- **Backups** of the whole server or only of the world, to download, lock and restore, and **schedules** that run commands, restarts and backups by themselves. A new server already has a daily backup.
+- **Safe by default**, with two-factor sign-in, the open sessions in sight and, on Linux, a separate system user for each server.
 
 It is made for one person: a single account, with no sub-users. The interface is in Portuguese.
 

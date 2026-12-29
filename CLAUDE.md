@@ -50,6 +50,8 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - A server never receives the `DAEMON_TOKEN` or anything else of the daemon's environment.
 - Every path of a file goes through `Folder`, which refuses `..` and symbolic links. Something new that touches files comes with a test that tries to get out of the folder.
 - The console only shows. Nothing is decided by what a server prints, except if it is ready. The reason of a crash (`Causes`) is read from there, but it only suggests: what solves it (`Fix`) is done when the person presses the button.
+- The TPS comes from `yukirito.ticks.Reader`, which runs inside the server as a `-javaagent`, only reads, and is compiled for Java 8. Its line begins with `Ticks.MARK` and `Unit` takes it out before the console: a plugin can print the same, so it is only a number to show, and nothing is decided by it. The daemon writes `enable-jmx-monitoring` in `server.properties` for this.
+- Stopping or restarting with a warning is `Countdown`, for the button and for the agenda. It ends when the server stops by any other way, and until then it can be cancelled.
 - Who is on comes from `Query`, and the lists of players from the files of the game, which only the game writes: the daemon types the command and waits for the file to change.
   A name or a reason that goes in a command is always checked first: it can't become another command.
 - An option of the game (`Options`) is written in `server.properties` and kept in `Definition.options` until the next start, because the server writes its old values over the file. A new option goes in `Options.RULES` in `config/Game.tsx` and in the `has` of its part, in `servers/tabs.ts`.
@@ -70,21 +72,24 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
   The authors say that almost everything goes to the server: what the page of each mod says doesn't work there is left out, except what another mod needs (`Needs`), and the console says what was left out.
 - What comes in a server from another place (`Imports`) only suggests: the RAM, the options of Java, the accounts, the operators and the ports never count without the person choosing them, and both the page (`home/steps.ts`) and the daemon refuse when one is missing.
   Its program is only recognized by its files (`Detected`), which are read and never run, and what isn't certain is asked. The program itself never comes: it is downloaded again, in the same build if the person wants (`Definition.pinned`).
+- An exported server (`Exports`) is the whole folder and `yukirito-server.json`, which anyone may have written: `Exports.read` checks everything in it, and it only suggests, as the rest of an import. What is new in `Definition` and should go with a server goes in `tell`, in `read` and in a choice of the page. The variables only go if the person asks, because they may have passwords. A Velocity and a jar of one's own are only imported from one of these.
 - An upload goes on from what already arrived, which only the daemon knows (`Transfers.arrived`). No request of the page may be bigger than a piece or wait for a long job, because of what may be in front of the panel.
 - A repository (`Projects`) is written by anyone: `Manifest` refuses a field it doesn't know, and nothing in it leads out of the folder of the server. A new field goes in `Manifest`, `docs/yukirito.schema.json` and `docs/GITHUB.md` together.
   The daemon only reads GitHub, never writes there, and its key and tokens never go to the page, to a server, nor to where a download is redirected.
 - An update from a repository only happens when the person presses the button, and only stops the servers that change. What isn't as the repository brought it (`Placed`, `Merge`) belongs to the person: it stays, or the window asks. A server that left the file is never erased.
 - Whatever changes a file of a server for a person calls `Server.settle` before (`HANDS`, in `Api`), or their change is taken for one of the program.
+- A new server has a daily backup in its schedules, unless the person turns it off.
 - No containers per server and no access to the Docker socket: it runs beside Dokploy.
 
 ## The page
 
 - What is of one server goes in it, the rest in **Administração**,
   and nothing is changed in two places. When in doubt, less on the page.
-- A server has the same header on all of its tabs (`servers/Header.tsx`): its mark, its name, how it is, its address and the buttons that turn it on and off. Only the buttons that work now are there: never a disabled **Ligar**. Nothing in the header is repeated below it.
+- A server has the same header on all of its tabs (`servers/Header.tsx`): its mark, its name, how it is, who is playing, its address and the buttons that turn it on and off. Only the buttons that work now are there: never a disabled **Ligar**. Nothing in the header is repeated below it.
 - The tabs are what one does with a server: **Console**, **Jogadores**, **Plugins**, **Datapacks**, **Arquivos**, **Backups**, **Agenda** and **Configurações**. What is configured is never a tab of its own: it is a part of **Configurações** (`src/config`, `servers/tabs.ts`), in the menu
   on the side (`SideLink`, which the groups of **Jogadores** use too), with a line that says what is in it and its settings in `has`, which its search finds. A part is a single column of blocks.
-- The list of servers is in groups: the networks, and then the others, those that are on first. A row only has what is needed to choose: the name, the program, the address, the RAM of one that is on and the button of one that is off.
+- Whatever stops a server with people in it asks first, by `askLeave` (`servers/Leave.tsx`). How many are playing comes from `servers/playing.ts`, and one that didn't answer is never said to be empty.
+- The list of servers is in groups: the networks, and then the others, those that are on first. A row only has what is needed to choose: the name, the program, the address, who is playing and the RAM of one that is on, and the button of one that is off.
 - A network (`home/networks.ts`) is a proxy with what came from the same repository and with the servers of this machine that its `velocity.toml` leads to (`Properties.behind`). Nobody says that it is one: it is only what is seen in the files, and nothing is kept.
   It is a single card in the list (`NetworkCard`), which opens to show each server in a line, and the browser remembers if it was open. The card says who isn't well by its name, and its buttons are for all of them.
 - What comes from GitHub (`src/github`) is created in `/github`, and followed in **Administração**, **GitHub**. The list of servers says that there is a new version and, in the card of a network, opens the same window (`Update`).
@@ -100,7 +105,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
   Every one opens by itself when reloaded: a new first part also goes in `nameOf`, in `panel/src/page.ts`. An address that changes keeps leading to the new one.
 - Styles are Tailwind classes, written where they are used. What more than one place uses is a piece of `src/ui` or a name in `src/ui/looks.ts`, never a new class in CSS. `src/styles.css` only has the theme, the base of the page and what classes can't reach: the
   list of a `select` and the elements that CodeMirror writes. Colors, corners and sizes of text come from the theme, and `max-md` is the phone.
-- There is a single kind of account, without permissions or sub-users.
+- There is a single kind of account, without permissions or sub-users. Its sessions are shown in **Conta** by a number of their own: neither the token nor its hash goes to the page.
 - Text of the page in Portuguese, short.
 - An effect that calls `scrollIntoView` goes in braces: new browsers answer a promise, and React takes what an effect returns for what undoes it.
 - The commands that Tab completes are written in `servers/commands.ts`, with the version each one came in.
