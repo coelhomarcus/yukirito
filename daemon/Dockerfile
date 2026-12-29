@@ -4,7 +4,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl unzip && r
 WORKDIR /yukirito
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-COPY panel/pom.xml panel/pom.xml
 COPY daemon daemon
 COPY examples examples
 # the packages are kept between one deploy and the next

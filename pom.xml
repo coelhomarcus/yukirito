@@ -12,7 +12,6 @@
 
     <modules>
         <module>daemon</module>
-        <module>panel</module>
     </modules>
 
     <properties>

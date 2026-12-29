@@ -55,12 +55,12 @@ The [deploy guide](docs/DEPLOY.md) has each step, with Dokploy or only with Dock
 See the [development guide](docs/DEVELOPMENT.md). With everything set up:
 
 ```bash
-cd panel/web
+cd panel
 bun run dev    # the page, reloading as you edit
-bun run check  # its tests, types and build
+bun run check  # the types, the build and the tests
 ```
 
-Yukirito uses Bun, TypeScript, React, React Router, Vite and Tailwind CSS on the page, and Java and PostgreSQL behind it.
+The panel is TypeScript on Bun, with PostgreSQL, and its page uses React, React Router, Vite and Tailwind CSS. The daemon, which runs the servers, is Java.
 
 ## 📄 License
 

@@ -10,5 +10,5 @@ test('each name has the picture of what it is', () => {
 test('every picture exists, and goes to the page', () => {
   const [, listed = ''] = /\{([\w,-]+)\}\.svg/.exec(readFileSync(import.meta.dir + '/FileIcon.tsx', 'utf8')) || []
   expect(listed.split(',').toSorted()).toEqual([...new Set(ICONS)].toSorted())
-  expect(ICONS.filter(icon => !existsSync(`${import.meta.dir}/../../node_modules/material-icon-theme/icons/${icon}.svg`))).toEqual([])
+  expect(ICONS.filter(icon => !existsSync(`${import.meta.dir}/../../../node_modules/material-icon-theme/icons/${icon}.svg`))).toEqual([])
 })

@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "panel": "bun --watch src/main.ts",
     "build": "tsc --noEmit && vite build",
-    "check": "bun test && bun run build",
+    "check": "bun run build && bun test",
     "preview": "vite preview"
   },
   "dependencies": {

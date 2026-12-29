@@ -1,4 +1,4 @@
-// What the panel answers, the same that `Web.java` and the daemon write.
+// What the panel answers, the same that the daemon writes. The panel itself (src/routes.ts) uses these types too.
 
 /** LOST is of the page: the daemon stopped answering, and nobody knows about the server. */
 export type ServerState = 'OFF' | 'STARTING' | 'ON' | 'STOPPING' | 'LOST'

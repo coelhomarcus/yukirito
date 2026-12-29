@@ -52,7 +52,7 @@ To use a name, point another one at the IP, with the cloud off, and set it in `A
 In the terminal of the panel's container:
 
 ```bash
-java -jar panel.jar redefinir
+bun src/main.ts redefinir
 ```
 
 It erases the accounts, and the logs show a new code. The servers don't change.

@@ -7,9 +7,9 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 
 - `daemon` (Java, package `yukirito.daemon`): owns the servers. Installs, starts, watches and stops them, and has their files, backups and schedules.
   It keeps everything in its `data` folder and has no database: it brings the servers up even with the panel off.
-- `panel` (Java, package `yukirito.panel`): the accounts, the activity and who serves the page. PostgreSQL is only its own. It never touches a server directly:
-  it asks the daemon, with the `DAEMON_TOKEN`.
-- `panel/web`: the page, in React, TypeScript, React Router and Tailwind CSS, with Bun. Node isn't used.
+- `panel/src` (TypeScript, on Bun): the accounts, the activity and who serves the page. PostgreSQL is only its own. It never touches a server directly:
+  it asks the daemon, with the `DAEMON_TOKEN`. It has no packages, only what comes with Bun: those of `panel/package.json` are of the page, and don't go in its image.
+- `panel/web`: the page, in React, TypeScript, React Router and Tailwind CSS. Node isn't used.
 - `examples/network`: a network that people copy to create servers from a repository. A test reads it, so it always follows the format.
 
 ## Language
@@ -34,9 +34,11 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 
 - Before any change: `git pull --ff-only`. If it refuses, never discard or force anything: tell the user.
 - Ask before adding a package, of the page or of Maven, or downloading a program for the project.
-- Tests: `./mvnw package` for the Java and, in `panel/web`, `bun run check`. Check the page on the computer and at 375 px wide.
-- When a request changes in `Web.java`, change `panel/web/src/api/types.ts` with it. No script or style written in the page: the security policy refuses it.
+- Tests: `./mvnw package` for the daemon and, in `panel`, `bun run check`. Check the page on the computer and at 375 px wide.
+- Each request is in `Calls`, in `panel/web/src/api/types.ts`, and in `routes`, in `panel/src/routes.ts`: with one of them missing it doesn't compile. The types don't check what arrives: what the panel itself reads from a request goes through `Asked`. No script or style written in the page: the security policy refuses it.
 - Every change to the database is a new file in `panel/migrations`. Never edit one that was already applied.
+- A file that passes through the panel is never kept in its memory, and its answer always says the size, or a download that was cut looks whole: that is why `web.ts` uses `node:http` and not `Bun.serve`, which leaves the size out.
+- The passwords, the sessions and the codes in the database came from before the panel was in TypeScript: another way of keeping them has to accept the ones that are there.
 - Stop only the programs you started, by their id. Never `pkill -f`.
 - At the end, say what changed, what was tested and what wasn't.
 
@@ -92,7 +94,7 @@ Always answer in Brazilian Portuguese. Read README.md and docs/SERVERS.md before
 - A time of the agenda is always in words (`said`, in `agenda/plan.ts`), and the cron itself only when there are no short words for it.
 - In the top bar each place has its name written, and on the phone only the icon. What is of the account is behind its letter.
 - Addresses are paths, never with a `#`, and in Portuguese: `/servidor/<id>/arquivos`. They are made by `serverPath` and the names in `src/address.ts`, read by React Router's `Routes`, and opened by `Link` or `useNavigate`.
-  Every one opens by itself when reloaded: a new first part also goes in `Assets.PLACE`, in the panel. An address that changes keeps leading to the new one.
+  Every one opens by itself when reloaded: a new first part also goes in `nameOf`, in `panel/src/page.ts`. An address that changes keeps leading to the new one.
 - Styles are Tailwind classes, written where they are used. What more than one place uses is a piece of `src/ui` or a name in `src/ui/looks.ts`, never a new class in CSS. `src/styles.css` only has the theme, the base of the page and what classes can't reach: the
   list of a `select` and the elements that CodeMirror writes. Colors, corners and sizes of text come from the theme, and `max-md` is the phone.
 - There is a single kind of account, without permissions or sub-users.
