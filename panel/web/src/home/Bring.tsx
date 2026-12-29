@@ -16,7 +16,7 @@ import {EULA, Progress} from './Create'
 import {fits, reserved, toGigabytes} from './memory'
 import {Share} from './Share'
 
-const FORM = 'bringing', KEPT = 'yukirito-envio', TITLE = 'Trazer um servidor'
+const FORM = 'bringing', KEPT = 'yukirito-envio', TITLE = 'Importar um servidor'
 const PROGRAMS = ['paper', 'purpur', 'vanilla', 'fabric', 'forge', 'neoforge']
 const sending = store(false)
 guard(sending.get)

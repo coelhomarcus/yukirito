@@ -29,7 +29,7 @@ export type Mood = 'on' | 'busy' | 'fail' | 'off'
 /** The state of a server in words. */
 export function status(server: Server): [Mood, string] {
   if (server.state === 'LOST') return ['fail', 'Sem resposta']
-  if (server.install === 'INSTALLING') return ['busy', server.copying ? 'Copiando' : server.bringing ? 'Trazendo os arquivos' : 'Instalando']
+  if (server.install === 'INSTALLING') return ['busy', server.copying ? 'Copiando' : server.bringing ? 'Importando os arquivos' : 'Instalando']
   if (server.install === 'FAILED') return ['fail', server.copying ? 'A cópia falhou' : 'A instalação falhou']
   if (server.busy) return ['busy', server.busy]
   if (server.state === 'STARTING') return ['busy', 'Ligando']
@@ -50,7 +50,7 @@ export function installing({install, busy, progress, copying, bringing}: Pick<Se
   if (!progress) return {name: 'Preparando', value: copying || bringing ? 'Lendo os arquivos' : 'Procurando o arquivo'}
   const {done, total, setup} = progress
   if (setup) return {name: 'Último passo', value: 'Rodando o instalador'}
-  const name = copying ? 'Copiando' : bringing ? 'Trazendo' : 'Baixando'
+  const name = copying ? 'Copiando' : bringing ? 'Importando' : 'Baixando'
   return total ? {name, value: bytes(done), of: 'de ' + bytes(total), part: done, whole: total} : {name, value: bytes(done)}
 }
 

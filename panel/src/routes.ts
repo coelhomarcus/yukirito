@@ -181,7 +181,7 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
       const {pack, ...answer} = await daemon.ask<{id: string, pack?: string}>('create', {...asked.body, user: asked.account.username}, 90)
       const what = pack ? 'modpack ' + pack : `${asked.text('software')} ${asked.has('version') ? asked.text('version') : ''}`.trim()
       names.set(answer.id, asked.text('name').trim())
-      await log(asked, 'servidor', asked.has('brought') ? 'Trouxe o servidor' : 'Criou o servidor', what + (asked.is('eula') ? ', e aceitou a EULA' : ''), answer.id)
+      await log(asked, 'servidor', asked.has('brought') ? 'Importou o servidor' : 'Criou o servidor', what + (asked.is('eula') ? ', e aceitou a EULA' : ''), answer.id)
       return answer
     },
     duplicate: async asked => {
