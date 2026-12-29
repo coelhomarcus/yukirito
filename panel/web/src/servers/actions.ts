@@ -24,3 +24,12 @@ export async function act({id, name}: Server, action: Verb) {
   await attempt(() => api('power', {server: id, action}))
   await refresh('state')
 }
+
+/** What is done with several at once. */
+export type Together = Exclude<Verb, 'kill'>
+
+/** The same with several, one after the other. One that refuses doesn't stop the next ones. */
+export async function actAll(servers: Server[], action: Together) {
+  for (const {id, name} of servers) await attempt(() => api('power', {server: id, action}).catch((e: Error) => { throw new Error(name + ': ' + e.message) }))
+  await refresh('state')
+}

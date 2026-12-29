@@ -66,6 +66,15 @@ Some modpacks don't bring all their mods, because the author sends each person t
 - **You choose** the name, the RAM and the port, and anything you change in the files stays after an update.
 - **Nothing updates by itself.** The daemon looks for a new version every 15 minutes, and only shows that there is one.
 
+## Networks
+
+In the list, a proxy and the servers behind it are a single card, with how many are on, the address where the players enter and the RAM of all of them. A click on it shows each server, and its menu turns on, restarts or turns off all of them at once. The panel recognizes a network by itself:
+
+- **From GitHub**: a proxy and everything that came from the same repository, with the name in its `yukirito.json`.
+- **Made by hand**: a proxy and the servers in `[servers]`, in its `velocity.toml`, with an address of this machine, like `127.0.0.1:25601`. It has the name of the proxy.
+
+A proxy with nobody behind it, and servers without a proxy, stay in the list like any other.
+
 ## Each server
 
 - **Address.** Each one has a port, the first free one in `PORTS`. With **Só o proxy** it only listens inside the daemon, to stay behind a proxy such as Velocity.

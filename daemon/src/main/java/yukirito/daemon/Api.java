@@ -274,6 +274,8 @@ final class Api {
         for (Server one : servers.sorted()) {
             JsonObject json = describe(one);
             total += json.get("memory").getAsInt();
+            JsonArray behind = json.has("proxy") ? behind(one) : new JsonArray();
+            if (!behind.isEmpty()) json.add("behind", behind);
             list.add(json);
         }
         JsonObject answer = new JsonObject(), machine = servers.usage().machine(servers.data());
@@ -286,6 +288,14 @@ final class Api {
         if (!repositories.isEmpty()) answer.add("projects", repositories);
         if (address.get() != null) answer.addProperty("address", address.get());
         return answer;
+    }
+
+    /** The servers here that a proxy leads to. */
+    private JsonArray behind(Server proxy) {
+        Set<Integer> ports = Properties.behind(proxy.folder);
+        JsonArray list = new JsonArray();
+        if (!ports.isEmpty()) for (Server one : servers.sorted()) if (one != proxy && ports.contains(one.read(definition -> definition.port))) list.add(one.id);
+        return list;
     }
 
     private JsonObject describe(Server one) {

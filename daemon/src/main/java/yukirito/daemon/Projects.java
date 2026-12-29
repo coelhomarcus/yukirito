@@ -316,6 +316,7 @@ final class Projects {
                 GitHub.Version next = next(live);
                 if (next != null) json.addProperty("next", next.label());
                 if (live.doing != null) json.addProperty("doing", live.doing);
+                else if (!live.error.isEmpty()) json.addProperty("error", live.error);
             }
             list.add(json);
         }

@@ -12,6 +12,8 @@ export interface Server {
   program: string
   /** It joins servers, and isn't one: it has no world, players or whitelist. */
   proxy?: boolean
+  /** The ids of the servers here that this proxy leads to, as its own file says. */
+  behind?: string[]
   /** Empty in a jar of one's own. */
   version: string
   /** The modpack it has. With `needed`, who plays has to have the same one. */
@@ -65,8 +67,8 @@ export interface State {
   servers: Server[]
   memory: number
   machine: Machine
-  /** The repositories with servers here. `next` is the newer version, and `doing` what is happening now. */
-  projects?: {id: string, name: string, next?: string, doing?: string}[]
+  /** The repositories with servers here. `next` is the newer version, and `doing` what is happening now. `error` is why the last update stopped. */
+  projects?: {id: string, name: string, next?: string, doing?: string, error?: string}[]
   /** Where the players find the machine: its IP, or what was chosen in ADDRESS. Missing while it isn't known. */
   address?: string
   /** The version of the page that the panel has. */

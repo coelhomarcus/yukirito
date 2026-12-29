@@ -9,9 +9,12 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -23,7 +26,28 @@ final class Properties {
     private static final String VELOCITY = "velocity.toml", SECRET = "forwarding.secret";
     private static final Pattern BIND = Pattern.compile("(?m)^\\s*bind\\s*=.*$");
 
+    /** A line of the list of servers of a Velocity, which leads to one on this same machine. */
+    private static final Pattern BEHIND = Pattern.compile("[^#=]+=\\s*[\"'](?:127\\.0\\.0\\.1|localhost|\\[::1]):(\\d{1,5})[\"'].*");
+
     private Properties() {
+    }
+
+    /** The ports of this machine that a Velocity leads to, as its file says. */
+    static Set<Integer> behind(Folder folder) {
+        Set<Integer> ports = new HashSet<>();
+        try {
+            byte[] velocity = folder.read(VELOCITY, LARGEST);
+            if (velocity == null) return ports;
+            boolean listed = false;
+            for (String line : new String(velocity, StandardCharsets.UTF_8).lines().map(String::strip).toList()) {
+                if (line.startsWith("[")) listed = line.startsWith("[servers]");
+                Matcher one = BEHIND.matcher(line);
+                if (listed && one.matches()) ports.add(Integer.parseInt(one.group(1)));
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            return Set.of(); //what it is can be changed by anybody who edits it
+        }
+        return ports;
     }
 
     /** @param internal only this machine reaches it */
