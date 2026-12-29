@@ -207,13 +207,17 @@ test('what is done is written down, with the name of the server and only if it w
   await act('command', {text: ' say oi\nop eu '})
   await act('erase', {paths: ['a', 'b', 'c', 'd', 'e']})
   await act('change', {memory: 2048, environment: {TOKEN: 'segredo'}})
+  await act('power', {action: 'restart', after: 60})
+  answers.power = () => Response.json({error: 'Não cabe na memória RAM.'}, {status: 400})
+  expect((await act('power', {action: 'start'})).status).toBe(400)
   answers.save = () => Response.json({error: 'O disco encheu.'}, {status: 400})
   const refused = await act('save', {path: 'a.txt', text: ''})
   expect([refused.status, await refused.json()]).toEqual([400, {error: 'O disco encheu.'}])
   expect(store.done.slice(1).map(({user, kind, action, detail, name}) => [user, kind, action, detail, name])).toEqual([
     ['maria', 'comando', 'Comando', 'say oi op eu', 'Sobrevivência'],
     ['maria', 'arquivo', 'Apagou', 'a, b, c e mais 2', 'Sobrevivência'],
-    ['maria', 'servidor', 'Mudou a configuração', 'memória RAM, variáveis', 'Sobrevivência']
+    ['maria', 'servidor', 'Mudou a configuração', 'memória RAM, variáveis', 'Sobrevivência'],
+    ['maria', 'servidor', 'Mandou reiniciar com aviso', 'em 60 segundos', 'Sobrevivência']
   ])
 })
 test('a server is only erased with its name', async () => {

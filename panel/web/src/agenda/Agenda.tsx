@@ -1,4 +1,4 @@
-import {Archive, CalendarClock, CircleAlert, Globe, Pause, Pencil, Play, Plus, Power, RotateCw, Square, TerminalSquare, Trash2, type LucideIcon} from 'lucide-react'
+import {CalendarClock, CircleAlert, Pause, Pencil, Play, Plus, Trash2} from 'lucide-react'
 import {useState, type FormEvent} from 'react'
 import {api} from '../api/client'
 import type {Schedule, ScheduleDraft, Server, Task, TaskAction} from '../api/types'
@@ -7,19 +7,13 @@ import {Link, useNavigate, useParams, useSearchParams} from 'react-router'
 import {serverPath} from '../address'
 import {ask, attempt, Back, Block, Button, Choice, Choices, Empty, Failed, Field, Glyph, Heading, Input, Loading, Modal, More, Note, Switch, Tag, tell, Toggle} from '../ui'
 import {AT_END, cx, LINE, SURFACE} from '../ui/looks'
-import {moment} from '../words'
+import {duration, moment} from '../words'
+import {ACTIONS, deeds} from './deeds'
 import {dayOf, DAYS, EVERY, fromCron, near, said, toCron, type Simple} from './plan'
 
-/** What can happen by itself. */
-const ACTIONS: Record<TaskAction, {name: string, icon: LucideIcon, about: string}> = {
-  COMMAND: {name: 'Mandar um comando', icon: TerminalSquare, about: 'O mesmo que digitar no console.'},
-  BACKUP: {name: 'Fazer backup', icon: Archive, about: 'Com o nome que você der. Os mais velhos saem sozinhos, menos os protegidos.'},
-  WORLD: {name: 'Fazer backup só do mundo', icon: Globe, about: 'Menor que um de tudo: sem os plugins, os mods e as configurações.'},
-  RESTART: {name: 'Reiniciar', icon: RotateCw, about: 'Quem estiver jogando sai. Para avisar antes, ponha um comando say numa tarefa de cima.'},
-  STOP: {name: 'Desligar', icon: Square, about: 'Continua desligado até alguém ligar, ou até outra tarefa.'},
-  START: {name: 'Ligar', icon: Power, about: 'Não faz nada se ele já estiver ligado.'}
-}
 const hasText = (action: TaskAction) => action === 'COMMAND' || action === 'BACKUP' || action === 'WORLD'
+/** In seconds. */
+const WARNS = [['0', 'Não avisar'], ['60', '1 minuto antes'], ['300', '5 minutos antes'], ['600', '10 minutos antes']] as const
 const MOST_TASKS = 10, LONGEST_PAUSE = 900
 
 const to = (server: string, id?: number) => serverPath(server, 'agenda' + (id === undefined ? '' : '/' + id))
@@ -38,9 +32,9 @@ export function OpenedPage({server}: {server: Server}) {
 
 /** What is worth setting up in a server that has nothing yet. */
 const IDEAS: [name: string, about: string, plan: Pick<ScheduleDraft, 'minute' | 'hour'>, task: Task][] = [
-  ['Backup todo dia', 'Às 05:00, com o servidor ligado ou não.', {minute: '0', hour: '5'}, {action: 'BACKUP', text: 'Da madrugada', pause: 0}],
-  ['Reiniciar todo dia', 'Às 06:00, para o servidor não ficar pesado.', {minute: '0', hour: '6'}, {action: 'RESTART', text: '', pause: 0}],
-  ['Avisar no chat', 'De hora em hora, com a mensagem que você quiser.', {minute: '0', hour: '*'}, {action: 'COMMAND', text: 'say Obrigado por jogar!', pause: 0}]
+  ['Backup todo dia', 'Às 05:00, com o servidor ligado ou não.', {minute: '0', hour: '5'}, {action: 'BACKUP', text: 'Da madrugada', pause: 0, warn: 0}],
+  ['Reiniciar todo dia', 'Às 06:00, com aviso no chat 5 minutos antes.', {minute: '0', hour: '6'}, {action: 'RESTART', text: '', pause: 0, warn: 300}],
+  ['Avisar no chat', 'De hora em hora, com a mensagem que você quiser.', {minute: '0', hour: '*'}, {action: 'COMMAND', text: 'say Obrigado por jogar!', pause: 0, warn: 0}]
 ]
 const draftOf = ([name, , plan, task]: typeof IDEAS[number]): ScheduleDraft => ({name, ...plan, day: '*', month: '*', week: '*', active: true, once: false, online: task.action !== 'BACKUP', tasks: [task]})
 
@@ -58,8 +52,6 @@ export function AgendaPage({server}: {server: Server}) {
   </>
 }
 
-/** What it does, in a phrase. */
-const deeds = (tasks: Task[]) => tasks.map(({action, text}) => action === 'COMMAND' ? `Mandar o comando “${text}”` : ACTIONS[action].name).join(', depois ')
 
 /** The things done to a schedule, from the list and from its page. */
 function useDeeds(server: string, schedule: Schedule) {
@@ -104,7 +96,7 @@ function Opened({server, schedule}: {server: Server, schedule: Schedule}) {
     <dl className={cx(SURFACE, 'mb-gap grid grid-cols-3 gap-x-8 gap-y-4 max-md:grid-cols-1')}>{[['Quando', when], ['Próxima vez', running ? 'Acontecendo agora' : next && active ? near(next) : 'Nenhuma'], ['Última vez', last ? moment(last) : 'Nunca']].map(([what, value]) => <div key={what}><dt className="text-md text-soft">{what}</dt><dd className="mt-0.5 text-lg wrap-anywhere">{value}</dd></div>)}</dl>
     <Block title="O que acontece" note={tasks.length > 1 && 'uma tarefa depois da outra, até a primeira que falhar'} flush aside={<Button small icon={Plus} disabled={busy || tasks.length >= MOST_TASKS} onClick={() => setOpen(tasks.length)}>Nova tarefa</Button>}><ol>{tasks.map((task, i) => {
       const {name, icon} = ACTIONS[task.action]
-      return <li key={i} className={LINE + ' min-h-17!'}><Glyph icon={icon}/><span className="min-w-0 flex-1 wrap-anywhere"><b>{name}</b>{task.text && (task.action === 'COMMAND' ? <code className="mt-0.5 block font-mono text-sm text-soft">{task.text}</code> : <small className="mt-0.5 block text-md text-faint">{task.text}</small>)}</span>{task.pause > 0 && <Tag>espera {task.pause} s antes</Tag>}
+      return <li key={i} className={LINE + ' min-h-17!'}><Glyph icon={icon}/><span className="min-w-0 flex-1 wrap-anywhere"><b>{name}</b>{task.text && (task.action === 'COMMAND' ? <code className="mt-0.5 block font-mono text-sm text-soft">{task.text}</code> : <small className="mt-0.5 block text-md text-faint">{task.text}</small>)}</span>{task.pause > 0 && <Tag>espera {task.pause} s antes</Tag>}{task.warn > 0 && <Tag>avisa {duration(task.warn)} antes</Tag>}
         <span className="flex flex-none"><Button look="quiet" icon={Pencil} title="Mudar a tarefa" disabled={busy} onClick={() => setOpen(i)}/><Button className={AT_END} look="quiet" icon={Trash2} title={tasks.length === 1 ? 'A única tarefa não sai: apague o agendamento' : 'Tirar a tarefa'} disabled={busy || tasks.length === 1} onClick={async () => { if (await ask('Tirar esta tarefa?', `“${name}” sai deste agendamento.`, 'Tirar')) await change(tasks.filter((_, at) => at !== i), 'Tarefa tirada.') }}/></span></li>
     })}</ol></Block>
     {open === 'edit' && <Form server={server} schedule={schedule} close={() => setOpen(undefined)}/>}
@@ -112,7 +104,7 @@ function Opened({server, schedule}: {server: Server, schedule: Schedule}) {
   </>
 }
 
-const BLANK: Task = {action: 'COMMAND', text: '', pause: 0}
+const BLANK: Task = {action: 'COMMAND', text: '', pause: 0, warn: 0}
 const isReady = (task: Task) => task.action !== 'COMMAND' || !!task.text.trim()
 
 /** The name and the time. A new one starts from what happens, its first task. @param idea what a new one already comes with */
@@ -166,11 +158,13 @@ function TaskForm({first, proxy, task, busy, send, close}: {first: boolean, prox
 }
 
 /** What happens, the text if it has one, and how long it waits. A proxy has no world. The first one has nothing to wait for. */
-function TaskFields({first, proxy, task: {action, text, pause}, change}: {first: boolean, proxy?: boolean, task: Task, change: (task: Task) => void}) {
+function TaskFields({first, proxy, task, change}: {first: boolean, proxy?: boolean, task: Task, change: (task: Task) => void}) {
+  const {action, text, pause, warn} = task, leaves = action === 'STOP' || action === 'RESTART'
   return <>
-    <Field group label="O que acontece" hint={ACTIONS[action].about}><div className="grid grid-cols-2 gap-2 max-md:grid-cols-1" role="radiogroup" aria-label="O que acontece">{(Object.keys(ACTIONS) as TaskAction[]).filter(one => one !== 'WORLD' || !proxy).map(one => { const {name, icon: Icon} = ACTIONS[one]; return <button key={one} type="button" role="radio" aria-checked={one === action} className="flex min-h-12 items-center gap-3 rounded-field bg-raised px-4 text-left font-medium text-soft outline-2 -outline-offset-2 outline-transparent transition hover:bg-hover hover:text-ink aria-checked:text-ink aria-checked:outline-ink" onClick={() => one === action || change({action: one, text: '', pause})}><Icon className="flex-none text-faint" size={18} aria-hidden/>{name}</button> })}</div></Field>
-    {action === 'COMMAND' ? <Field label="Comando"><Input required maxLength={1000} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="say Oi" value={text} onChange={event => change({action, text: event.target.value, pause})}/></Field>
-      : hasText(action) && <Field label="Nome do backup" hint="Pode ficar vazio."><Input maxLength={60} autoComplete="off" placeholder="Da madrugada" value={text} onChange={event => change({action, text: event.target.value, pause})}/></Field>}
-    {!first && <Field label="Esperar antes, em segundos" hint="Conta do fim da tarefa de cima."><Input type="number" required min={0} max={LONGEST_PAUSE} value={pause} onChange={event => change({action, text, pause: event.target.valueAsNumber || 0})}/></Field>}
+    <Field group label="O que acontece" hint={ACTIONS[action].about}><div className="grid grid-cols-2 gap-2 max-md:grid-cols-1" role="radiogroup" aria-label="O que acontece">{(Object.keys(ACTIONS) as TaskAction[]).filter(one => one !== 'WORLD' || !proxy).map(one => { const {name, icon: Icon} = ACTIONS[one]; return <button key={one} type="button" role="radio" aria-checked={one === action} className="flex min-h-12 items-center gap-3 rounded-field bg-raised px-4 text-left font-medium text-soft outline-2 -outline-offset-2 outline-transparent transition hover:bg-hover hover:text-ink aria-checked:text-ink aria-checked:outline-ink" onClick={() => one === action || change({action: one, text: '', pause, warn: one === 'STOP' || one === 'RESTART' ? proxy ? 0 : leaves ? warn : 300 : 0})}><Icon className="flex-none text-faint" size={18} aria-hidden/>{name}</button> })}</div></Field>
+    {action === 'COMMAND' ? <Field label="Comando"><Input required maxLength={1000} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="say Oi" value={text} onChange={event => change({...task, text: event.target.value})}/></Field>
+      : hasText(action) && <Field label="Nome do backup" hint="Pode ficar vazio."><Input maxLength={60} autoComplete="off" placeholder="Da madrugada" value={text} onChange={event => change({...task, text: event.target.value})}/></Field>}
+    {leaves && !proxy && <Field group label="Avisar no chat" hint={warn ? `Na hora marcada, o chat avisa que ele vai ${action === 'STOP' ? 'desligar' : 'reiniciar'} em ${duration(warn)}, e de novo quando faltar pouco. Só então acontece.` : 'Quem está jogando cai na hora marcada, sem aviso.'}><Choices label="Avisar no chat" options={[...WARNS, ...WARNS.some(([seconds]) => seconds === String(warn)) ? [] : [[String(warn), warn + ' segundos antes'] as const]]} value={String(warn)} change={next => change({...task, warn: Number(next)})}/></Field>}
+    {!first && <Field label="Esperar antes, em segundos" hint="Conta do fim da tarefa de cima."><Input type="number" required min={0} max={LONGEST_PAUSE} value={pause} onChange={event => change({...task, pause: event.target.valueAsNumber || 0})}/></Field>}
   </>
 }

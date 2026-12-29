@@ -49,6 +49,20 @@ export interface Server {
   /** How many times it crashed in 24 hours, and when the last one was. */
   crashes?: number
   crashed?: number
+  /** Why it was, when it is known. */
+  crashedBy?: string
+  /** How many are playing and how many fit, as of some seconds ago. Missing in a proxy, with it off, or if it doesn't answer. */
+  players?: number
+  most?: number
+  /** Ticks of the game in a second, 20 when nothing is late, and how long each one takes, in milliseconds. Missing if it isn't known. */
+  tps?: number
+  tick?: number
+  /** Its version says how late the game is, once it is on. */
+  ticks?: boolean
+  /** It was told in the chat that it will stop or restart, in so many seconds. */
+  leaving?: {action: 'stop' | 'restart', seconds: number}
+  /** How many of its plugins or mods have a newer version, as of the last time somebody looked. */
+  updates?: number
   /** In MB, like `limit` and `disk`. */
   memory: number
   processor?: number
@@ -91,8 +105,8 @@ export type NoticeKind = 'CRASH' | 'BACKUP' | 'DISK' | 'VERSION'
 /** What is told to a channel of Discord. `name` is what the webhook is called there, and `error` why the last one didn't arrive. */
 export interface Notices { connected: boolean, name?: string, kinds?: NoticeKind[], error?: string }
 
-/** One for each minute of the last hour, or for each ten of the last seven days. Without `players` while nobody knows how many there were. */
-export interface Usage { points: {at: number, memory: number, processor: number, players?: number}[] }
+/** One for each minute of the last hour, or for each ten of the last seven days. Without `players` or `tps` while nobody knows how many there were. `tps` is the worst of that time. */
+export interface Usage { points: {at: number, memory: number, processor: number, players?: number, tps?: number}[] }
 
 export interface Program {
   id: string
@@ -341,6 +355,8 @@ export interface Task {
   text: string
   /** How many seconds after the one above. */
   pause: number
+  /** For how many seconds stopping or restarting is told in the chat before, 0 for not at all. */
+  warn: number
 }
 export interface CronFields { minute: string, hour: string, day: string, month: string, week: string }
 export interface ScheduleDraft extends CronFields {
@@ -499,7 +515,8 @@ export interface Calls {
   /** Another one like it, off. Without `backup`, as it is now. */
   duplicate: [Of<{name: string, backup?: string}>, {id: string}]
   delete: [Of<{name: string}>, None]
-  power: [Of<{action: 'start' | 'stop' | 'restart' | 'kill'}>, None]
+  /** With `after`, stopping and restarting are told in the chat and only happen after so many seconds, until `cancel`. */
+  power: [Of<{action: 'start' | 'stop' | 'restart' | 'kill' | 'cancel', after?: number}>, None]
   command: [Of<{text: string}>, None]
   /** Those that its plugins say they have. */
   commands: [Of, {commands: string[]}]

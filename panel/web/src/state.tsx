@@ -1,7 +1,7 @@
 import {createContext, use, type ReactNode} from 'react'
 import {useWatch} from './api/watch'
 import type {Server, State} from './api/types'
-import {bytes} from './words'
+import {bytes, left} from './words'
 
 export interface Now {
   /** Missing until the first answer. Without contact, it is the last one, with the servers not answering. */
@@ -35,6 +35,7 @@ export function status(server: Server): [Mood, string] {
   if (server.state === 'STARTING') return ['busy', 'Ligando']
   if (server.state === 'STOPPING') return ['busy', 'Desligando']
   if (server.state === 'OFF') return server.wanted ? ['fail', 'Caiu, vai ligar de novo'] : server.problem ? ['fail', 'Não ficou ligado'] : ['off', 'Desligado']
+  if (server.leaving) return ['busy', (server.leaving.action === 'stop' ? 'Desliga em ' : 'Reinicia em ') + left(server.leaving.seconds)]
   return ['on', server.outdated ? 'Ligado, falta reiniciar' : 'Ligado']
 }
 

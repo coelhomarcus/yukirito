@@ -14,6 +14,9 @@ export function duration(seconds: number) {
   return days < 60 ? plural(days, 'dia', 'dias') : days < 730 ? plural(Math.floor(days / 30.44), 'mês', 'meses') : plural(Math.floor(days / 365.25), 'ano', 'anos')
 }
 
+/** "4:05", for what is about to happen. */
+export const left = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+
 export const decimal = (value: number) => value.toLocaleString('pt-BR', {maximumFractionDigits: 1})
 export const percent = (part: number, whole: number) => whole ? Math.round(part / whole * 100) + '%' : '0%'
 /** "118 mi", for when the exact number doesn't matter. */

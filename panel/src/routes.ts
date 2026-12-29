@@ -60,7 +60,9 @@ const KINDS = ['servidor', 'comando', 'arquivo', 'jogador', 'backup', 'acesso'] 
 type Kind = typeof KINDS[number]
 
 const LOG_PAGE = 100
-const POWER: Record<string, string> = {start: 'Ligou', stop: 'Desligou', restart: 'Reiniciou', kill: 'Encerrou à força'}
+const POWER: Record<string, string> = {start: 'Ligou', stop: 'Desligou', restart: 'Reiniciou', kill: 'Encerrou à força', cancel: 'Cancelou o aviso de desligar ou reiniciar'}
+/** With a warning in the chat, it only happens later. */
+const LATER: Record<string, string> = {stop: 'Mandou desligar com aviso', restart: 'Mandou reiniciar com aviso'}
 const PLAYERS: Record<string, string> = {op: 'Deu OP a', deop: 'Tirou o OP de', allow: 'Pôs na whitelist', disallow: 'Tirou da whitelist', kick: 'Expulsou', ban: 'Baniu', pardon: 'Desbaniu'}
 /** Which things changed, without the values: a variable may be a password. */
 const SETTINGS = {memory: 'memória RAM', java: 'Java', port: 'porta', internal: 'quem conecta', extra: 'portas extras', flags: 'opções do Java', environment: 'variáveis', again: 'o que faz quando desliga sozinho'} as const
@@ -216,7 +218,7 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
       names.delete(server)
       return answer
     },
-    /** What is asked of a server that is running is written down before it happens. */
+    /** Written down before it goes: what it does isn't known here, not even if it turns the server off. */
     command: async asked => {
       await log(asked, 'comando', 'Comando', asked.text('text').trim().slice(0, 1000))
       return pass(asked)
@@ -224,8 +226,10 @@ export function routesOf(accounts: Accounts, store: Kept, daemon: Daemon, versio
     power: async asked => {
       const action = asked.text('action')
       if (!Object.hasOwn(POWER, action)) throw new Refusal(400, 'Ação desconhecida.')
-      await log(asked, 'servidor', POWER[action]!)
-      return pass(asked)
+      const answer = await pass(asked)
+      if (asked.has('after') && Object.hasOwn(LATER, action)) await log(asked, 'servidor', LATER[action]!, `em ${asked.text('after')} segundos`)
+      else await log(asked, 'servidor', POWER[action]!)
+      return answer
     },
     eula: async asked => {
       await daemon.ask('eula', {...asked.body, user: asked.account.username})

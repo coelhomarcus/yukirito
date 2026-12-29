@@ -8,8 +8,10 @@ import {Update} from '../github/Update'
 import {Mark} from '../marks/Mark'
 import {actAll, useBusy, type Together} from '../servers/actions'
 import {Address} from '../servers/Header'
+import {askLeave, type Leaving} from '../servers/Leave'
+import {playersOf} from '../servers/playing'
 import {isReady, isRunning, useServers} from '../state'
-import {ask, Button, Choice, More} from '../ui'
+import {Button, Choice, More} from '../ui'
 import {cx} from '../ui/looks'
 import {ABOVE, CARD, COVER, FACTS, Line, Memory, Said} from './Card'
 import {memoryOf, told, type Network} from './networks'
@@ -19,7 +21,7 @@ const kept = (id: string) => 'network-' + id
 
 /** A network: a single card, by its proxy, which opens to show who is in it. */
 export function NetworkCard({network}: {network: Network}) {
-  const {id, name, proxy, servers, project} = network, [open, setOpen] = useState(() => localStorage.getItem(kept(id)) === 'open'), [mood, said] = told(servers), {used, limit} = memoryOf(servers)
+  const {id, name, proxy, servers, project} = network, [open, setOpen] = useState(() => localStorage.getItem(kept(id)) === 'open'), [mood, said] = told(servers), {used, limit} = memoryOf(servers), {count} = playersOf(servers)
   function flip() {
     if (open) localStorage.removeItem(kept(id))
     else localStorage.setItem(kept(id), 'open')
@@ -29,7 +31,7 @@ export function NetworkCard({network}: {network: Network}) {
     <div className={cx(CARD, 'min-h-20 rounded-t-surface py-3.5 only:rounded-b-surface')}>
       <Folder servers={servers} dim={mood === 'off'}/>
       <div className="min-w-0 flex-1"><button type="button" className={'flex max-w-full items-center gap-1.5 rounded-[inherit] text-left text-lg leading-tight font-medium tracking-name wrap-anywhere ' + COVER} aria-expanded={open} onClick={flip}>{name}<ChevronDown className={cx('flex-none text-faint transition-[rotate] duration-200 ease-soft group-hover:text-ink', open && 'rotate-180')} size={18} aria-hidden/></button>
-        <div className={'mt-1 ' + FACTS}><Said mood={mood}>{said}</Said><Address server={proxy}/></div></div>
+        <div className={'mt-1 ' + FACTS}><Said mood={mood}>{said}</Said>{count > 0 && <span className="text-ink">{count} jogando</span>}<Address server={proxy}/></div></div>
       {limit > 0 && <Memory used={used} limit={limit}/>}<Powers network={network}/></div>
     {project && <News project={project} now={new Set(servers.flatMap(({origin}) => origin?.project === project ? origin.version : []))}/>}
     {open && <ul>{servers.map(server => <Line key={server.id} server={server}/>)}</ul>}</div>
@@ -42,13 +44,14 @@ const Folder = ({servers, dim}: {servers: Server[], dim: boolean}) => <span clas
 function Powers({network: {name, servers}}: {network: Network}) {
   const [busy, work] = useBusy(), off = servers.filter(one => !isRunning(one) && isReady(one)), on = servers.filter(one => one.state === 'ON' && isReady(one)), up = servers.filter(one => isRunning(one) && one.state !== 'STOPPING' && one.state !== 'LOST')
   const all = (action: Together, some: Server[]) => work(() => actAll(some, action))
-  async function sure(title: string, action: Together, some: Server[], button: string) {
-    if (await ask(title, 'Quem está jogando sai.', button)) await all(action, some)
+  async function sure(title: string, action: Leaving, some: Server[]) {
+    const after = await askLeave(action, some, [], title)
+    if (after !== undefined) await work(() => actAll(some, action, after))
   }
   if (!servers.some(isRunning)) return off.length > 0 && <Button className={ABOVE} look="go" icon={Power} disabled={busy} onClick={() => all('start', off)}>Ligar todos</Button>
   if (!up.length) return //all of them are on their way down
-  return <More className={ABOVE} title={'Mais de ' + name}>{off.length > 0 && <Choice icon={Power} disabled={busy} onClick={() => all('start', off)}>Ligar todos</Choice>}{on.length > 0 && <Choice icon={RotateCw} disabled={busy} onClick={() => sure(`Reiniciar a rede ${name}?`, 'restart', on, 'Reiniciar todos')}>Reiniciar todos</Choice>}
-    <Choice icon={Square} bad disabled={busy} onClick={() => sure(`Desligar a rede ${name}?`, 'stop', up, 'Desligar todos')}>Desligar todos</Choice></More>
+  return <More className={ABOVE} title={'Mais de ' + name}>{off.length > 0 && <Choice icon={Power} disabled={busy} onClick={() => all('start', off)}>Ligar todos</Choice>}{on.length > 0 && <Choice icon={RotateCw} disabled={busy} onClick={() => sure(`Reiniciar ${name}?`, 'restart', on)}>Reiniciar todos</Choice>}
+    <Choice icon={Square} bad disabled={busy} onClick={() => sure(`Desligar ${name}?`, 'stop', up)}>Desligar todos</Choice></More>
 }
 
 /** What its repository has to say: a newer version, the one that is arriving, or why it stopped. @param now the versions its servers are in, more than one if an update stopped in the middle */

@@ -7,6 +7,7 @@ import {Admin} from '../admin/Admin'
 import {Choose} from '../github/Choose'
 import {Review} from '../github/Review'
 import {Create} from '../home/Create'
+import {Leave} from '../servers/Leave'
 import {Dashboard} from '../home/Dashboard'
 import {PackPage} from '../modpacks/PackPage'
 import {Packs} from '../modpacks/Packs'
@@ -40,7 +41,7 @@ export function Shell({user, leave}: {user: string, leave: () => void}) {
         <Person user={user} on={'/' + page === ACCOUNT} leave={leave}/>
       </nav>
     </div></header>
-    <Palette/><Create/>
+    <Palette/><Create/><Leave/>
     {(old || lost) && <div className={cx('frame grid gap-2', server ? 'my-2.5' : 'mt-4 -mb-2')}>
       {old && <Strip icon={RotateCw} role="status" act={<Button small onClick={() => location.reload()}>Recarregar</Button>}>O painel foi atualizado.</Strip>}
       {lost && <Strip icon={WifiOff} role="alert" bad>{error}</Strip>}</div>}

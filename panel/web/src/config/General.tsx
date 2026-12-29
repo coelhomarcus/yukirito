@@ -12,12 +12,12 @@ import {change, useDetails, useDraft} from './changes'
 
 /** The name, what is known about it, and what can't be undone. */
 export function GeneralPage({server}: {server: Server}) {
-  const {id, crashes, crashed} = server, {data} = useDetails(id), [opened, open] = useState(false)
+  const {id, crashes, crashed, crashedBy} = server, {data} = useDetails(id), [opened, open] = useState(false)
   const facts: [string, string | undefined][] = [['Id', id], ['Criado', data && moment(data.created)], ['EULA aceita', data?.eulaAt ? [data.eulaBy && 'por ' + data.eulaBy, 'em ' + moment(data.eulaAt)].filter(Boolean).join(' ') : undefined]]
   return <><Name server={server}/>
       <Block title="Informações" flush aside={<Button className="-mr-3.5" small look="quiet" icon={Copy} title="Copiar tudo" onClick={() => copy(facts.filter(one => one[1]).map(one => one.join(': ')).join('\n'))}/>}>
         <dl className="*:flex *:min-h-11.5 *:flex-wrap *:items-center *:justify-between *:gap-x-5 *:gap-y-0.5 *:border-line *:py-2.5 *:not-first:border-t [&_dd]:tabular-nums [&_dd]:wrap-anywhere [&_dt]:text-soft">{facts.map(([what, value]) => value && <div key={what}><dt>{what}</dt><dd>{value}</dd></div>)}
-          <div><dt>Quedas em 24 horas</dt><dd className={crashes ? 'text-red' : undefined}>{crashes && crashed ? <>{plural(crashes, 'queda', 'quedas')}, a última <Since at={crashed}/></> : 'Nenhuma'}</dd></div></dl></Block>
+          <div><dt>Quedas em 24 horas</dt><dd className={crashes ? 'text-right text-red max-md:text-left' : undefined}>{crashes && crashed ? <>{plural(crashes, 'queda', 'quedas')}, a última <Since at={crashed}/>{crashedBy && <span className="block text-md text-soft">{crashedBy}</span>}</> : 'Nenhuma'}</dd></div></dl></Block>
     <Block title="Duplicar"><p className="max-w-[75ch] text-soft">Cria outro servidor igual, com o mundo e tudo, para testar um plugin ou uma versão nova sem mexer neste.</p><Button className="mt-3.5" icon={CopyPlus} disabled={server.install !== 'READY' || !!server.busy || server.state === 'LOST'} onClick={() => open(true)}>Duplicar o servidor</Button></Block>
     {opened && <Duplicate server={server} close={() => open(false)}/>}
     <Delete server={server}/></>
